@@ -47,6 +47,10 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
           <span class="face back"><b>${esc(phrase.vi)}</b><small>${esc(phrase.tip)}</small></span>
         </button>
         ${speaker(phrase.en)}
+        ${canListen
+          ? `<button class="btn mic" data-mic>🎤 Thử đọc câu này</button>
+             <div id="heard" class="heard"></div>`
+          : ''}
         <button class="btn big" data-next>Nhớ rồi, tiếp →</button>`,
       auto: phrase.en,
     }),
@@ -168,11 +172,15 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
       });
       if (mine !== token) return;
       const result = scoreReading(step.phrase.en, heard);
-      if (result.score >= PASS) {
+      if (step.type === 'learn') {
+        // Học câu mới: chỉ luyện đọc thử, có điểm nhưng không tính đúng/sai.
+        note.innerHTML = `${ringHtml(result)}<div class="tokens">${tokensHtml(result.tokens)}</div>`;
+      } else if (result.score >= PASS) {
         return judge(true, null, `<div class="onlight">${ringHtml(result)}<div class="tokens">${tokensHtml(result.tokens)}</div></div>`);
+      } else {
+        $('#line').innerHTML = tokensHtml(result.tokens);
+        note.innerHTML = ringHtml(result);
       }
-      $('#line').innerHTML = tokensHtml(result.tokens);
-      note.innerHTML = ringHtml(result);
     } catch (err) {
       if (mine !== token) return;
       note.textContent = micMessage(err);
