@@ -1,0 +1,8 @@
+{
+  "name": "pho-tieng-anh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

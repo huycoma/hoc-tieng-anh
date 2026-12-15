@@ -1,0 +1,72 @@
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: #efe6ff; }
+/* Nền cố định bằng lớp riêng: background-attachment: fixed làm iPhone bị nháy khi cuộn. */
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: linear-gradient(160deg, #ffe3ec, #e5dbff 50%, #c5f6fa); }
+body {
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #241b45; min-height: 100dvh; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent;
+}
+main { max-width: 960px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+.head { text-align: center; margin-bottom: 22px; }
+.head h1 { font-size: 2rem; line-height: 1.2; color: #47279f; }
+.head p { color: #5d567a; }
+
+.picks { display: grid; gap: 22px; }
+.pick {
+  --c: #ff4fa3; --dark: #a61e4d; display: grid; justify-items: center; gap: 6px; text-align: center; text-decoration: none; color: #fff;
+  padding: 22px 20px 20px; border-radius: 30px; text-shadow: 0 1px 2px rgba(0, 0, 0, .25);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 78%, white), var(--c) 55%, color-mix(in srgb, var(--c) 72%, black));
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), 0 12px 0 var(--dark), 0 24px 34px rgba(60, 40, 120, .25);
+  transition: transform .1s, box-shadow .1s;
+}
+.pick:active { transform: translateY(8px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), 0 4px 0 var(--dark), 0 10px 16px rgba(60, 40, 120, .2); }
+.pick.mia { --c: #ff5cab; --dark: #a61e6a; }
+.pick.adult { --c: #7048e8; --dark: #3b2380; }
+.pick h2 { font-size: 1.9rem; line-height: 1.2; }
+.pick p { max-width: 30ch; opacity: .95; }
+.stat { background: rgba(255, 255, 255, .25); padding: 3px 14px; border-radius: 99px; font-weight: 800; font-size: .92rem; text-shadow: none; }
+.go {
+  margin-top: 10px; background: #fff; color: #241b45; padding: 12px 24px; border-radius: 18px; font-weight: 800; font-size: 1.1rem; text-shadow: none;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, .28);
+}
+
+/* Khối lập phương 3D xoay chậm */
+.scene { width: 84px; height: 84px; margin: 6px 0 20px; perspective: 560px; }
+.cube { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: spin 20s linear infinite; will-change: transform; }
+.cube i {
+  position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 2.5rem; text-shadow: none;
+  border-radius: 16px; border: 2px solid rgba(255, 255, 255, .85); background: color-mix(in srgb, var(--c) 35%, white);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.cube i:nth-child(2n) { background: color-mix(in srgb, var(--c) 55%, white); }
+.cube i:nth-child(5) { background: #fff; }
+.cube i:nth-child(6) { background: color-mix(in srgb, var(--c) 75%, white); }
+.cube i:nth-child(1) { transform: translateZ(42px); }
+.cube i:nth-child(2) { transform: rotateY(90deg) translateZ(42px); }
+.cube i:nth-child(3) { transform: rotateY(180deg) translateZ(42px); }
+.cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(42px); }
+.cube i:nth-child(5) { transform: rotateX(90deg) translateZ(42px); }
+.cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(42px); }
+@keyframes spin { from { transform: rotateX(-20deg) rotateY(0); } to { transform: rotateX(-20deg) rotateY(360deg); } }
+
+.install { margin-top: 34px; background: #fff; border-radius: 26px; padding: 18px; box-shadow: 0 8px 0 rgba(103, 65, 217, .18), 0 16px 28px rgba(60, 40, 120, .12); }
+.install h3 { font-size: 1.1rem; margin-bottom: 8px; }
+.install ol { padding-left: 1.3em; display: grid; gap: 6px; margin: 8px 0; }
+.install .warn { background: #fff3bf; border-radius: 14px; padding: 10px 14px; margin: 8px 0; font-weight: 700; }
+.install .muted { color: #5d567a; font-size: .92rem; }
+.btn {
+  border: 0; border-radius: 16px; padding: 12px 20px; font: inherit; font-weight: 800; color: #fff; cursor: pointer; margin-top: 8px;
+  background: linear-gradient(#8662f0, #6741d9); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .3), 0 5px 0 #47279f;
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #47279f; }
+.btn.ghost { background: #efeaff; color: #241b45; box-shadow: 0 5px 0 #c9bdf0; }
+.btn:focus-visible, .pick:focus-visible { outline: 3px solid #1c7ed6; outline-offset: 4px; }
+
+@media (min-width: 760px) {
+  .picks { grid-template-columns: 1fr 1fr; }
+  .head h1 { font-size: 2.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

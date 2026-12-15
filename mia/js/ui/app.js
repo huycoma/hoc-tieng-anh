@@ -1,0 +1,117 @@
+import { h, toast } from './dom.js';
+import { mapView, levelView, reviewView, cambridgeView } from './views.js';
+import { parentView, lockParent } from './parent.js';
+import { arcadeView } from './arcade.js';
+import { giftsView } from './gifts.js';
+import { createStore, parseImport, KEY } from '../core/state.js';
+import { buildLevels, wordId } from '../core/levels.js';
+import { decodeText } from '../core/codec.js';
+import { SYNC_KEY, syncOnce } from '../core/sync.js';
+import { LEVEL_TITLES, CORE_WORDS } from '../data/index.js';
+import { FIREBASE } from '../config.js';
+
+const store = createStore(localStorage);
+const root = document.getElementById('app');
+const views = { map: mapView, level: levelView, review: reviewView, cambridge: cambridgeView, gifts: giftsView, parent: parentView, race: arcadeView };
+const TABS = [['map', '🗺️', 'Bản đồ'], ['review', '🔁', 'Ôn tập'], ['race', '🎮', 'Game'], ['cambridge', '🎓', 'Cambridge'], ['gifts', '🎁', 'Quà'], ['parent', '👩', 'Góc của mẹ']];
+
+let busy = false;
+let current = ['map'];
+
+const ctx = {
+  root, store, levels: [], words: [],
+  rebuild() {
+    const custom = store.state.custom.map((w) => ({ ...w, id: wordId(w.en) }));
+    ctx.words = CORE_WORDS.concat(custom);
+    ctx.levels = buildLevels(LEVEL_TITLES, CORE_WORDS, custom);
+  },
+  busy(v) { busy = v; },
+  go(name, arg) {
+    busy = false;
+    window.speechSynthesis?.cancel();
+    if (name !== 'parent') lockParent();
+    current = [name, arg];
+    for (const b of document.querySelectorAll('nav button')) b.classList.toggle('active', b.dataset.view === name || (name === 'level' && b.dataset.view === 'map'));
+    window.scrollTo(0, 0);
+    views[name](ctx, arg);
+  },
+};
+
+// ---- Đồng bộ ----
+let syncStatus = 'Chưa đồng bộ lần nào.';
+let timer;
+let running = false;
+const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; } };
+
+ctx.sync = {
+  config: () => ({ ...FIREBASE, ...readSync() }),
+  status: () => syncStatus,
+  save(cfg) {
+    if (cfg) localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+    else localStorage.removeItem(SYNC_KEY);
+  },
+  async run() {
+    const cfg = ctx.sync.config();
+    if (!cfg.code || !cfg.projectId || !cfg.apiKey || running) return;
+    running = true;
+    try {
+      const action = await syncOnce(store, cfg, { joining: !!cfg.joining, canApply: () => !busy });
+      if (action === 'later') return;
+      if (cfg.joining) ctx.sync.save({ ...cfg, joining: false });
+      syncStatus = `Đã đồng bộ lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
+      if (action === 'pull') {
+        ctx.rebuild();
+        if (current[0] !== 'parent') ctx.go(...current);
+        toast('Đã nhận tiến độ mới');
+      }
+    } catch (e) {
+      syncStatus = `Chưa đồng bộ được: ${e.message}`;
+    } finally {
+      running = false;
+    }
+  },
+};
+
+const schedule = () => { clearTimeout(timer); timer = setTimeout(() => ctx.sync.run(), 3000); };
+store.onChange(schedule);
+document.addEventListener('visibilitychange', () => ctx.sync.run());
+window.addEventListener('online', () => ctx.sync.run());
+// Tab khác cùng máy đổi dữ liệu thì tải lại để không ghi đè.
+window.addEventListener('storage', (e) => { if (e.key === KEY) location.reload(); });
+
+// ---- Liên kết nhập / ghép nối ----
+async function handleLink() {
+  const m = location.hash.match(/^#(import|pair)=(.+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const text = await decodeText(m[2]);
+    if (m[1] === 'import') {
+      const next = parseImport(text, store.state.pin);
+      if (confirm('Nhập tiến độ từ liên kết này? Tiến độ hiện tại được giữ trong bản dự phòng.')) {
+        store.replace(next, 'before-import');
+        ctx.rebuild();
+        toast('Đã nhập tiến độ');
+      }
+    } else {
+      const { p, k, c } = JSON.parse(text);
+      if (confirm('Ghép nối máy này để đồng bộ? Tiến độ của máy kia sẽ được dùng ở đây.')) {
+        ctx.sync.save({ projectId: p, apiKey: k, code: c, joining: true });
+      }
+    }
+  } catch {
+    toast('Liên kết không đọc được');
+  }
+}
+
+document.body.append(h('nav', {}, TABS.map(([view, icon, label]) =>
+  h('button', { type: 'button', 'data-view': view, onclick: () => ctx.go(view) }, h('span', {}, icon), label))));
+
+ctx.rebuild();
+await handleLink();
+ctx.go('map');
+ctx.sync.run();
+window.addEventListener('hashchange', async () => { await handleLink(); ctx.go('map'); ctx.sync.run(); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+navigator.storage?.persist?.();

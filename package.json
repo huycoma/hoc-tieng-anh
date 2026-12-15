@@ -1,0 +1,9 @@
+{
+  "name": "hoc-tieng-anh",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/ && node --test adult/tests/ && node mia/scripts/validate-data.js && node --test mia/test/"
+  }
+}

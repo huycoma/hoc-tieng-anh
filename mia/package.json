@@ -1,0 +1,10 @@
+{
+  "name": "mia-chocolate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node scripts/validate-data.js && node --test test/*.test.js",
+    "e2e": "playwright test"
+  }
+}

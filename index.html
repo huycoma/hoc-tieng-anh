@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Học Tiếng Anh</title>
+  <meta name="description" content="Học tiếng Anh mỗi ngày: chương trình cho bé Mia và chương trình giao tiếp cho người lớn.">
+  <meta name="theme-color" content="#6741d9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Học Tiếng Anh">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/hub.css">
+</head>
+<body>
+  <main>
+    <header class="head">
+      <h1>Học Tiếng Anh</h1>
+      <p>Hôm nay ai sẽ học? Chọn một bên để vào.</p>
+    </header>
+
+    <div class="picks">
+      <a class="pick mia" href="mia/">
+        <div class="scene" aria-hidden="true"><div class="cube"><i>🍫</i><i>🧸</i><i>⭐</i><i>🎀</i><i>🍭</i><i>🌈</i></div></div>
+        <h2>Mia</h2>
+        <p>Từ vựng, trò chơi 3D và quà tặng dành cho bé.</p>
+        <span class="stat" id="mia-stat">Bắt đầu nào!</span>
+        <span class="go">Vào học cùng Mia →</span>
+      </a>
+      <a class="pick adult" href="adult/">
+        <div class="scene" aria-hidden="true"><div class="cube"><i>💬</i><i>✈️</i><i>☕</i><i>🎤</i><i>🏙️</i><i>📚</i></div></div>
+        <h2>Người lớn</h2>
+        <p>Giao tiếp mỗi ngày, luyện đọc có chấm điểm, đi du lịch và công tác nước ngoài.</p>
+        <span class="stat" id="adult-stat">Bắt đầu nào!</span>
+        <span class="go">Vào học →</span>
+      </a>
+    </div>
+
+    <section class="install" id="install" hidden>
+      <h3>📲 Cài lên điện thoại như một ứng dụng</h3>
+      <div id="install-body"></div>
+    </section>
+  </main>
+  <script type="module" src="js/hub.js"></script>
+</body>
+</html>

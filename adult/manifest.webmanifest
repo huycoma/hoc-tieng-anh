@@ -1,0 +1,9 @@
+{
+  "name": "Phố Tiếng Anh",
+  "short_name": "Phố Tiếng Anh",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#e5dbff",
+  "theme_color": "#6741d9",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }]
+}

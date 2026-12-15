@@ -1,0 +1,160 @@
+import { LESSONS, lessonSession, reviewSession } from './core/course.js';
+import { TOPICS } from './data/lessons.js';
+import { TRIP_TOPICS } from './data/trips.js';
+import * as P from './core/progress.js';
+import * as screens from './ui/screens.js';
+import { startPlay } from './ui/play.js';
+import { startReader } from './ui/reader.js';
+import { say, useVoice } from './ui/speech.js';
+
+const root = document.getElementById('app');
+const nav = document.getElementById('nav');
+const TRIP_IDS = new Set(TRIP_TOPICS.map(t => t.id));
+let state = P.load();
+let tab = 'today';
+useVoice(state.voice);
+
+function draw(next = tab) {
+  tab = next;
+  root.onclick = onClick;
+  root.innerHTML = screens[tab](state, P.dayNumber());
+  nav.hidden = false;
+  nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  window.scrollTo(0, 0);
+}
+
+// starter: các câu làm quen, chỉ ghi vào lịch ôn khi chơi xong.
+function play(steps, lesson, starter = []) {
+  nav.hidden = true;
+  startPlay(root, {
+    steps,
+    state,
+    onAnswer: (id, ok) => { P.answer(state, id, ok, P.dayNumber()); P.save(state); },
+    onQuit: () => draw(),
+    onFinish: ({ right, asked }) => {
+      const today = P.dayNumber();
+      const firstTime = lesson && !state.done.includes(lesson.id);
+      const xp = right * 5 + (lesson ? 10 : 0);
+      if (lesson) P.completeLesson(state, lesson, today);
+      for (const p of starter) state.cards[p.id] ||= { box: 1, due: today + 1 };
+      P.finishSession(state, today, xp);
+      P.save(state);
+      celebrate({ right, asked, xp, house: firstTime ? lesson.topic.icon : null });
+    },
+  });
+}
+
+function celebrate({ right, asked, xp, house }) {
+  const confetti = Array.from({ length: 24 }, (_, i) =>
+    `<i style="left:${(i * 37) % 100}%;background:hsl(${(i * 47) % 360} 90% 60%);animation-delay:${(i % 8) * 0.12}s"></i>`).join('');
+  root.onclick = onClick;
+  root.innerHTML = `
+    <div class="confetti" aria-hidden="true">${confetti}</div>
+    <section class="card party">
+      <div class="trophy">${house || '🏆'}</div>
+      <h1>${house ? 'Bạn vừa xây thêm một ngôi nhà!' : 'Xong rồi!'}</h1>
+      <p>Đúng ${right}/${asked} câu · +${xp} điểm · Chuỗi ${state.streak} ngày 🔥</p>
+      <button class="btn big" data-act="home">Về trang chính</button>
+      <button class="btn ghost" data-act="city">Xem phố của tôi</button>
+    </section>`;
+}
+
+function openReader(id) {
+  nav.hidden = true;
+  startReader(root, {
+    state,
+    topic: TOPICS.find(t => t.id === id),
+    onScore: (itemId, score) => {
+      const bonus = P.recordRead(state, itemId, score, P.dayNumber());
+      P.save(state);
+      return bonus;
+    },
+    onExit: () => draw('read'),
+  });
+}
+
+const actions = {
+  lesson: el => {
+    const lesson = LESSONS.find(l => l.id === el.dataset.id);
+    play(lessonSession(lesson, P.dueIds(state, P.dayNumber())), lesson);
+  },
+  trip: () => {
+    const mine = LESSONS.filter(l => TRIP_IDS.has(l.topic.id));
+    const lesson = mine.find(l => !state.done.includes(l.id)) || mine[0];
+    play(lessonSession(lesson, P.dueIds(state, P.dayNumber())), lesson);
+  },
+  review: () => startReview(10),
+  lazy: () => {
+    if (Object.keys(state.cards).length) return startReview(5);
+    const first = LESSONS[0].phrases.slice(0, 3);
+    play([
+      ...first.map(phrase => ({ type: 'learn', phrase })),
+      ...first.map(phrase => ({ type: 'meaning', phrase })),
+    ], null, first);
+  },
+  goread: () => draw('read'),
+  readtopic: el => openReader(el.dataset.id),
+  home: () => draw('today'),
+  city: () => draw('city'),
+  rate: el => { state.rate = Number(el.dataset.rate); P.save(state); draw(); },
+  sound: () => { state.sound = !state.sound; P.save(state); draw(); },
+  testvoice: () => say('Hello! Nice to meet you. How is it going?', state.rate),
+  export: async () => {
+    const box = root.querySelector('#backup');
+    box.value = JSON.stringify(state);
+    box.select();
+    let message = 'Đã hiện mã. Hãy chép và cất ở Ghi chú.';
+    try { await navigator.clipboard.writeText(box.value); message = 'Đã chép mã. Dán vào Ghi chú để cất.'; } catch { /* tự chép tay */ }
+    root.querySelector('#note').textContent = message;
+  },
+  import: () => {
+    const note = root.querySelector('#note');
+    let data;
+    try {
+      data = P.parseBackup(root.querySelector('#backup').value);
+    } catch {
+      note.textContent = 'Mã chưa đúng. Hãy dán lại đủ cả đoạn mã.';
+      return;
+    }
+    if (!confirm('Tiến độ trên máy này sẽ được thay bằng tiến độ trong mã. Tiếp tục?')) return;
+    state = data;
+    useVoice(state.voice);
+    P.save(state);
+    draw('today');
+  },
+};
+
+function onClick(e) {
+  const el = e.target.closest('[data-act]');
+  if (el && !el.disabled) actions[el.dataset.act](el);
+}
+
+function startReview(size) {
+  const due = P.dueIds(state, P.dayNumber());
+  const rest = P.weakestIds(state).filter(id => !due.includes(id));
+  const ids = [...due, ...rest];
+  if (ids.length) play(reviewSession(ids, size));
+}
+
+nav.onclick = e => {
+  const button = e.target.closest('button');
+  if (button) draw(button.dataset.tab);
+};
+
+root.addEventListener('input', e => {
+  if (e.target.id === 'name') { state.name = e.target.value.trim(); P.save(state); }
+});
+
+root.addEventListener('change', e => {
+  if (e.target.id !== 'voice') return;
+  state.voice = e.target.value;
+  useVoice(state.voice);
+  P.save(state);
+  say('Hello! Nice to meet you.', state.rate);
+});
+
+draw('today');
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
