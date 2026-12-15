@@ -3,11 +3,12 @@ const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // Bỏ các giọng "vui" của Apple vì nghe rất khó chịu khi học.
-const NOVELTY = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Eddy|Flo\b|Fred|Good News|Grandma|Grandpa|Hysterical|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox/i;
+// Giọng "Siri" trên iPhone có trong danh sách nhưng trong Safari thường im lặng hoàn toàn, nên bỏ luôn.
+const NOVELTY = /Siri|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Eddy|Flo\b|Fred|Good News|Grandma|Grandpa|Hysterical|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox/i;
 
 function rank(v) {
   let n = 0;
-  if (/premium|enhanced|siri|natural|neural/i.test(v.name)) n += 4;
+  if (/premium|enhanced|natural|neural/i.test(v.name)) n += 4;
   if (/Samantha|Ava\b|Allison|Evan|Nicky|Zoe|Aria|Jenny|Guy|Google US English/i.test(v.name)) n += 2;
   if (/^en[-_]US/i.test(v.lang)) n += 1;
   return n;
@@ -50,10 +51,13 @@ function showSilentHint() {
   toastTimer = setTimeout(() => { toast.hidden = true; }, 7000);
 }
 
-function speakNow(text, rate) {
+// Nếu giọng đã chọn không phát được tiếng nào thì chuyển sang giọng mặc định của máy.
+let voiceBroken = false;
+
+function speakNow(text, rate, plain = voiceBroken) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = chosen?.lang || 'en-US';
-  if (chosen) u.voice = chosen;
+  if (chosen && !plain) u.voice = chosen;
   u.rate = rate;
   u.pitch = 1;
   u.volume = 1;
@@ -63,8 +67,18 @@ function speakNow(text, rate) {
   current = u;
   synth.resume?.();
   synth.speak(u);
-  // Sau 2 giây vẫn chưa phát tiếng thì nhắc người dùng kiểm tra công tắc im lặng.
-  setTimeout(() => { if (!started && current === u) showSilentHint(); }, 2000);
+  setTimeout(() => {
+    if (started || current !== u) return;
+    if (!plain && chosen) {
+      // Giọng đã chọn im lặng: bỏ nó và đọc lại bằng giọng mặc định.
+      voiceBroken = true;
+      synth.cancel();
+      setTimeout(() => speakNow(text, rate, true), 90);
+    } else {
+      // Giọng mặc định cũng im lặng: nhắc người dùng kiểm tra công tắc im lặng.
+      showSilentHint();
+    }
+  }, 1500);
 }
 
 export function say(text, rate = 0.85) {
