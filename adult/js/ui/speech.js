@@ -35,23 +35,64 @@ export function useVoice(id) { wanted = id || ''; pick(); }
 // Giữ tham chiếu để trình duyệt không thu hồi giữa chừng làm câu bị cụt.
 let current = null;
 let timer = 0;
+let toast = null;
+let toastTimer = 0;
+function showSilentHint() {
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
+    toast.style.cssText = 'position:fixed;left:12px;right:12px;bottom:16px;z-index:99;padding:12px 14px;border-radius:14px;background:#2b2250;color:#fff;font:600 15px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+    toast.textContent = 'Chưa nghe thấy tiếng? Hãy gạt công tắc im lặng bên cạnh iPhone (không thấy màu cam), tăng âm lượng, rồi bấm 🔊 lần nữa.';
+    document.body.appendChild(toast);
+  }
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 7000);
+}
+
+function speakNow(text, rate) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = chosen?.lang || 'en-US';
+  if (chosen) u.voice = chosen;
+  u.rate = rate;
+  u.pitch = 1;
+  u.volume = 1;
+  let started = false;
+  u.onstart = () => { started = true; if (toast) toast.hidden = true; };
+  u.onend = u.onerror = () => { if (current === u) current = null; };
+  current = u;
+  synth.resume?.();
+  synth.speak(u);
+  // Sau 2 giây vẫn chưa phát tiếng thì nhắc người dùng kiểm tra công tắc im lặng.
+  setTimeout(() => { if (!started && current === u) showSilentHint(); }, 2000);
+}
+
 export function say(text, rate = 0.85) {
   if (!synth) return;
   clearTimeout(timer);
-  if (synth.speaking || synth.pending) synth.cancel();
-  // Safari bỏ mất câu nếu speak ngay sau cancel, nên chờ một nhịp ngắn.
-  timer = setTimeout(() => {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = chosen?.lang || 'en-US';
-    if (chosen) u.voice = chosen;
-    u.rate = rate;
-    u.pitch = 1;
-    u.volume = 1;
-    u.onend = u.onerror = () => { if (current === u) current = null; };
-    current = u;
-    synth.resume?.();
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+    // Safari bỏ mất câu nếu speak ngay sau cancel, nên chờ một nhịp ngắn.
+    timer = setTimeout(() => speakNow(text, rate), 90);
+  } else {
+    // Không có gì đang đọc: phát ngay trong lúc chạm, iPhone mới chịu phát tiếng.
+    speakNow(text, rate);
+  }
+}
+
+// iPhone chỉ cho phát giọng đọc sau lần chạm đầu tiên, nên mở khóa ngay khi người dùng chạm.
+if (synth) {
+  const unlock = e => {
+    // Nút bấm tự gọi giọng đọc trong lúc chạm, không cần mở khóa thêm.
+    if (e.target?.closest?.('button, a')) return;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
     synth.speak(u);
-  }, 90);
+    window.removeEventListener('touchend', unlock, true);
+    window.removeEventListener('click', unlock, true);
+  };
+  window.addEventListener('touchend', unlock, true);
+  window.addEventListener('click', unlock, true);
 }
 
 export function stopSpeaking() {
@@ -93,13 +134,21 @@ export function listen(onListening) {
   });
 }
 
+const standalone = () => window.navigator.standalone === true
+  || window.matchMedia?.('(display-mode: standalone)').matches;
+
 export function micMessage(err) {
-  const code = err?.message || '';
+  const code = err?.message || 'unknown';
+  const tag = ` (mã lỗi: ${code})`;
+  // iPhone thường chặn nhận giọng nói khi mở từ biểu tượng ngoài màn hình chính.
+  const app = standalone()
+    ? ' Bạn đang mở dạng ứng dụng ngoài màn hình chính, iPhone hay chặn micro ở chế độ này. Hãy mở trang bằng Safari rồi thử lại.'
+    : '';
   if (code === 'not-allowed' || code === 'service-not-allowed') {
-    return 'Trình duyệt chưa cho dùng micro. Hãy cho phép micro cho trang này, và trên iPhone bật Đọc chính tả trong Cài đặt > Cài đặt chung > Bàn phím.';
+    return `Chưa dùng được micro. Hãy bấm Cho phép khi iPhone hỏi, và bật Đọc chính tả trong Cài đặt > Cài đặt chung > Bàn phím.${app}${tag}`;
   }
-  if (code === 'network') return 'Cần có mạng để máy nghe giọng nói. Hãy kiểm tra Wi-Fi rồi thử lại.';
-  return 'Máy này chưa nghe được giọng nói. Bạn thử lại hoặc mở bằng Safari trên iPhone, Chrome trên laptop.';
+  if (code === 'network') return `Cần có mạng để máy nghe giọng nói. Hãy kiểm tra Wi-Fi rồi thử lại.${tag}`;
+  return `Máy này chưa nghe được giọng nói. Bạn thử lại hoặc mở bằng Safari trên iPhone, Chrome trên laptop.${app}${tag}`;
 }
 
 let ctx = null;
