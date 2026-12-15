@@ -81,8 +81,35 @@ function speakNow(text, rate, plain = voiceBroken) {
   }, 1500);
 }
 
+// iPhone mặc định tắt tiếng web khi công tắc im lặng bật. Chuyển sang chế độ "phát nhạc"
+// (như app nghe nhạc) và giữ một đoạn âm thanh im lặng chạy để tiếng đọc vẫn nghe được.
+let keeper = null;
+function silentWav() {
+  const n = 800; // 0,1 giây, 8000 Hz, 8 bit
+  const b = new Uint8Array(44 + n).fill(128);
+  const w = (o, s) => [...s].forEach((c, i) => { b[o + i] = c.charCodeAt(0); });
+  const d = (o, v) => { b[o] = v & 255; b[o + 1] = (v >> 8) & 255; b[o + 2] = (v >> 16) & 255; b[o + 3] = (v >> 24) & 255; };
+  w(0, 'RIFF'); d(4, 36 + n); w(8, 'WAVE'); w(12, 'fmt '); d(16, 16);
+  b[20] = 1; b[22] = 1; d(24, 8000); d(28, 8000); b[32] = 1; b[34] = 8;
+  w(36, 'data'); d(40, n);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function playbackMode() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* bỏ qua */ }
+  try {
+    if (!keeper) {
+      keeper = new window.Audio(silentWav());
+      keeper.loop = true;
+      keeper.setAttribute('playsinline', '');
+    }
+    keeper.play?.().catch(() => {});
+  } catch { /* bỏ qua */ }
+}
+playbackMode();
+
 export function say(text, rate = 0.85) {
   if (!synth) return;
+  playbackMode();
   clearTimeout(timer);
   if (synth.speaking || synth.pending) {
     synth.cancel();
@@ -99,6 +126,7 @@ if (synth) {
   const unlock = e => {
     // Nút bấm tự gọi giọng đọc trong lúc chạm, không cần mở khóa thêm.
     if (e.target?.closest?.('button, a')) return;
+    playbackMode();
     const u = new SpeechSynthesisUtterance(' ');
     u.volume = 0;
     synth.speak(u);
@@ -127,6 +155,7 @@ export function listen(onListening) {
   return new Promise((resolve, reject) => {
     stopListening();
     stopSpeaking();
+    keeper?.pause(); // nhường micro; lần đọc kế tiếp sẽ tự bật lại
     let rec;
     try { rec = new Recognition(); } catch (err) { reject(err); return; }
     active = rec;
