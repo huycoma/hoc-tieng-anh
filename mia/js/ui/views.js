@@ -97,7 +97,7 @@ export function levelView(ctx, n) {
 }
 
 /** Thanh 3 bước của một chặng. */
-const steps = (active) => h('div', { class: 'steps' }, ['👀 Xem', '🎤 Đọc viết', '🎮 Chơi'].map((label, k) => h('span', { class: k < active ? 'past' : k === active ? 'on' : '' }, label)));
+const steps = (active, jumps) => h('div', { class: 'steps' }, ['👀 Xem', '🎤 Đọc viết', '🎮 Chơi'].map((label, k) => h('button', { class: k < active ? 'past' : k === active ? 'on' : '', type: 'button', onclick: () => { if (k !== active) { sfx('tap'); jumps[k](); } } }, label)));
 
 function cards(ctx, level, stageIndex, start = 0) {
   ctx.busy(true);
@@ -110,7 +110,7 @@ function cards(ctx, level, stageIndex, start = 0) {
     ctx.store.update((s) => S.markSeen(s, w.id));
     ctx.root.replaceChildren(
       h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => ctx.go('level', level.n) }, '✕ Thoát'), h('strong', {}, `Chặng ${stageIndex + 1}/${groups.length}`), h('span', { class: 'pill' }, `${i + 1}/${words.length}`)),
-      steps(0),
+      steps(0, [null, () => practice(ctx, level, stageIndex), () => stageGame(ctx, level, stageIndex)]),
       h('section', { class: `card center flash flip-in tone${i % 5}` },
         h('button', { class: 'emoji bob tap', type: 'button', 'aria-label': `Nghe từ ${w.en}`, onclick: () => { sfx('tap'); speak(w.en); } }, w.emoji),
         h('h2', { class: 'big' }, w.en),
