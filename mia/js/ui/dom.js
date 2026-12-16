@@ -17,17 +17,29 @@ export function toast(message) {
   setTimeout(() => t.remove(), 3500);
 }
 
-let voice;
+const PREFS_KEY = 'mia-prefs';
+const SPEEDS = { slow: 0.8, normal: 1, natural: 1.25 };
+export function prefs() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch { /* dùng mặc định */ }
+  return { voice: '', speed: 'normal', sound: true, ...saved };
+}
+export const savePrefs = (patch) => localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs(), ...patch }));
+export const englishVoices = () => (window.speechSynthesis?.getVoices() || []).filter((v) => /^en[-_]/i.test(v.lang) && !/Siri/i.test(v.name));
+
 export const RATE = 0.7; // vừa phải cho bé nghe rõ
 export const SLOW_RATE = 0.45;
 
 export function speak(text, rate = RATE) {
   if (!('speechSynthesis' in window)) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* máy không hỗ trợ */ }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'en-US';
-  u.rate = rate;
-  voice ||= speechSynthesis.getVoices().find((v) => /Samantha|Google US English/.test(v.name));
+  const { voice: wanted, speed } = prefs();
+  u.rate = rate * (SPEEDS[speed] || 1);
+  const voices = englishVoices();
+  const voice = voices.find((v) => v.name === wanted) || voices.find((v) => /Samantha|Google US English/.test(v.name));
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }
@@ -40,7 +52,7 @@ const TUNES = { tap: [520], good: [660, 880, 1320], bad: [240, 180], win: [523, 
 /** Âm thanh tự tạo bằng WebAudio, không cần tệp. */
 export function sfx(name) {
   const Context = window.AudioContext || window.webkitAudioContext;
-  if (!Context) return;
+  if (!Context || !prefs().sound) return;
   audio ||= new Context();
   audio.resume?.();
   TUNES[name].forEach((freq, i) => {

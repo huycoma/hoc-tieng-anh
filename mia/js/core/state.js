@@ -53,13 +53,13 @@ export function parseImport(json, currentPin = '') {
 export const hasProgress = (s) =>
   s.xp > 0 || Object.keys(s.levels).length > 0 || Object.keys(s.words).length > 0 || s.custom.length > 0 || s.gifts.length > 0;
 
-export function createStore(storage, now = () => Date.now()) {
+export function createStore(storage, now = () => Date.now(), key = KEY, backupKey = BACKUP_KEY) {
   const readBackups = () => {
-    try { return JSON.parse(storage.getItem(BACKUP_KEY)) || []; } catch { return []; }
+    try { return JSON.parse(storage.getItem(backupKey)) || []; } catch { return []; }
   };
   const writeBackups = (list) => {
     while (list.length) {
-      try { storage.setItem(BACKUP_KEY, JSON.stringify(list)); return; } catch { list.pop(); }
+      try { storage.setItem(backupKey, JSON.stringify(list)); return; } catch { list.pop(); }
     }
   };
   const addBackup = (data, reason) => {
@@ -70,7 +70,7 @@ export function createStore(storage, now = () => Date.now()) {
   };
 
   let state;
-  const raw = storage.getItem(KEY);
+  const raw = storage.getItem(key);
   if (raw === null) state = defaultState();
   else {
     try {
@@ -90,7 +90,7 @@ export function createStore(storage, now = () => Date.now()) {
     onChange(fn) { listeners.push(fn); },
     save(touch = true) {
       if (touch) state.updatedAt = now();
-      storage.setItem(KEY, JSON.stringify(state));
+      storage.setItem(key, JSON.stringify(state));
       if (touch) listeners.forEach((fn) => fn(state));
     },
     update(fn) { fn(state); store.save(); },

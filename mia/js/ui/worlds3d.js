@@ -1,3 +1,4 @@
+import { KID } from '../core/profiles.js';
 // Chín kiểu chơi của các thế giới (đường chạy 3D nằm ở game3d.js) và lâu đài gom lại.
 import { h, speak, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
 import { FAST_SECONDS } from '../core/worlds.js';
@@ -300,7 +301,7 @@ const SCENES = {
       spell.classList.add('cast');
       dragon.classList.add('hurt');
       hp.style.width = `${(1 - (won() + 1) / round.steps) * 100}%`;
-      end(true, won() + 1 === round.steps ? 'Rồng con chịu thua, làm bạn với Mia rồi! 💞' : `Phép thuật trúng rồi: ${word.en}`, 1800);
+      end(true, won() + 1 === round.steps ? `Rồng con chịu thua, làm bạn với ${KID} rồi! 💞` : `Phép thuật trúng rồi: ${word.en}`, 1800);
     };
     // Không dùng được micro thì chọn từ; khi đó ẩn từ tiếng Anh để không lộ đáp án.
     const choose = () => {
@@ -323,7 +324,7 @@ const SCENES = {
         r.lang = 'en-US';
         r.maxAlternatives = 5;
         mic.classList.add('listening');
-        status.textContent = '👂 Mia đọc đi, máy đang nghe…';
+        status.textContent = `👂 ${KID} đọc đi, máy đang nghe…`;
         r.onresult = (e) => {
           if (isOver() || !mic.isConnected) return;
           const heard = Array.from(e.results[0], (a) => a.transcript);

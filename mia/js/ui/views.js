@@ -1,4 +1,5 @@
 // Các màn hình của bé: bản đồ, học từ, thử thách, ôn tập, Cambridge, quà.
+import { KID } from '../core/profiles.js';
 import { h, speak, speakButton, toast, confetti, sfx, SLOW_RATE } from './dom.js';
 import { sayAndSpell, GAMES } from './play.js';
 import { runQuiz } from './runner.js';
@@ -38,13 +39,14 @@ export function mapView(ctx) {
     h('section', { class: 'hero' },
       h('div', { class: 'hero-icon', 'aria-hidden': 'true' }, '👧'),
       h('h1', {}, '🍫 Mia Chocolate'),
-      h('p', {}, 'Chào bé Mia! Hôm nay mình chơi và học nhé ✨')),
+      h('p', {}, `Chào bé ${KID}! Hôm nay mình chơi và học nhé ✨`),
+      h('button', { class: 'btn soft', type: 'button', onclick: () => ctx.go('settings') }, '🔄 Đổi bé học')),
     h('section', { class: 'stats' },
       h('div', {}, h('b', {}, String(state.xp)), ' XP'),
       h('div', {}, '⭐ ', h('b', {}, String(S.starsAvailable(state))), ' Sao Vàng'),
       h('div', {}, h('b', {}, String(S.passedCount(state))), `/${ctx.levels.length} cấp`)),
     now ? h('section', { class: 'card now' },
-      h('h3', {}, `📍 Mia đang ở cấp ${now.n}: ${now.title}`),
+      h('h3', {}, `📍 ${KID} đang ở cấp ${now.n}: ${now.title}`),
       meter(info.percent),
       h('p', {}, `${info.label} · xong ${info.done}/${info.total} chặng`),
       h('p', { class: 'muted' }, `Đã học ${learned}/${ctx.words.length} từ`),
@@ -57,7 +59,7 @@ function resume(ctx, level) {
   const p = levelProgress(ctx.store.state, level);
   if (p.stage === null) return challenge(ctx, level);
   const at = p.part || { p: 'cards', i: 0 };
-  if (at.p === 'say') return practice(ctx, level, p.stage, at.i);
+  if (at.p === 'say' || at.p === 'spell') return practice(ctx, level, p.stage, at.p, at.i);
   if (at.p === 'game') return stageGame(ctx, level, p.stage);
   return cards(ctx, level, p.stage, at.i);
 }
@@ -97,7 +99,7 @@ export function levelView(ctx, n) {
 }
 
 /** Thanh 3 bước của một chặng. */
-const steps = (active, jumps) => h('div', { class: 'steps' }, ['👀 Xem', '🎤 Đọc viết', '🎮 Chơi'].map((label, k) => h('button', { class: k < active ? 'past' : k === active ? 'on' : '', type: 'button', onclick: () => { if (k !== active) { sfx('tap'); jumps[k](); } } }, label)));
+const steps = (active, jumps) => h('div', { class: 'steps' }, ['👀 Xem', '🎤 Đọc', '✏️ Viết', '🎮 Chơi'].map((label, k) => h('button', { class: k < active ? 'past' : k === active ? 'on' : '', type: 'button', onclick: () => { if (k !== active) { sfx('tap'); jumps[k](); } } }, label)));
 
 function cards(ctx, level, stageIndex, start = 0) {
   ctx.busy(true);
@@ -110,7 +112,7 @@ function cards(ctx, level, stageIndex, start = 0) {
     ctx.store.update((s) => S.markSeen(s, w.id));
     ctx.root.replaceChildren(
       h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => ctx.go('level', level.n) }, '✕ Thoát'), h('strong', {}, `Chặng ${stageIndex + 1}/${groups.length}`), h('span', { class: 'pill' }, `${i + 1}/${words.length}`)),
-      steps(0, [null, () => practice(ctx, level, stageIndex), () => stageGame(ctx, level, stageIndex)]),
+      tabsFor(ctx, level, stageIndex, 0)(),
       h('section', { class: `card center flash flip-in tone${i % 5}` },
         h('button', { class: 'emoji bob tap', type: 'button', 'aria-label': `Nghe từ ${w.en}`, onclick: () => { sfx('tap'); speak(w.en); } }, w.emoji),
         h('h2', { class: 'big' }, w.en),
@@ -126,29 +128,40 @@ function cards(ctx, level, stageIndex, start = 0) {
           sfx('tap');
           if (i + 1 < words.length) { i++; show(); return; }
           practice(ctx, level, stageIndex);
-        } }, i + 1 < words.length ? 'Tiếp →' : 'Đọc và viết ✏️')));
+        } }, i + 1 < words.length ? 'Tiếp →' : 'Đọc to 🎤')));
     speak(w.en);
   };
   show();
 }
 
 /** Sau 5 thẻ: đọc to và viết đúng từng từ, rồi một trò chơi, rồi sang chặng sau. */
-function practice(ctx, level, stageIndex, start = 0) {
+function practice(ctx, level, stageIndex, mode = 'say', start = 0) {
   ctx.busy(true);
+  window.scrollTo(0, 0);
   sayAndSpell(ctx.root, {
     words: stages(level.words)[stageIndex],
+    mode,
     start,
-    onStep: (i) => savePart(ctx, level, stageIndex, 'say', i),
+    tabs: tabsFor(ctx, level, stageIndex, mode === 'say' ? 1 : 2),
+    onStep: (i) => savePart(ctx, level, stageIndex, mode, i),
     onAnswer: (w, ok) => ctx.store.update((s) => S.recordAnswer(s, w.id, ok)),
     onExit: () => ctx.go('level', level.n),
-    onDone: () => stageGame(ctx, level, stageIndex),
+    onDone: () => (mode === 'say' ? practice(ctx, level, stageIndex, 'spell') : stageGame(ctx, level, stageIndex)),
   });
 }
+
+/** Bốn nút chuyển bước, hiện ở mọi màn của chặng để bé quay lại lúc nào cũng được. */
+const tabsFor = (ctx, level, stageIndex, active) => () => steps(active, [
+  () => cards(ctx, level, stageIndex),
+  () => practice(ctx, level, stageIndex, 'say'),
+  () => practice(ctx, level, stageIndex, 'spell'),
+  () => stageGame(ctx, level, stageIndex),
+]);
 
 function stageGame(ctx, level, stageIndex) {
   const groups = stages(level.words);
   savePart(ctx, level, stageIndex, 'game');
-  playGame(ctx, level, GAMES[stageIndex % GAMES.length], groups[stageIndex], () => {
+  playGame(ctx, level, GAMES[stageIndex % GAMES.length], groups[stageIndex], tabsFor(ctx, level, stageIndex, 3), () => {
     ctx.store.update((s) => {
       const { part, ...saved } = s.levels[level.n] || {};
       s.levels[level.n] = { ...saved, stage: Math.max(saved.stage || 0, stageIndex + 1) };
@@ -158,16 +171,17 @@ function stageGame(ctx, level, stageIndex) {
     confetti(40);
     ctx.root.replaceChildren(h('section', { class: 'card center pop' },
       h('p', { class: 'emoji bob' }, '🌟'),
-      h('h2', {}, `Mia xong chặng ${stageIndex + 1}/${groups.length}!`),
+      h('h2', {}, `${KID} xong chặng ${stageIndex + 1}/${groups.length}!`),
       meter(levelProgress(ctx.store.state, level).percent),
       h('button', { class: 'btn primary wide', type: 'button', onclick: () => (last ? challenge(ctx, level) : cards(ctx, level, stageIndex + 1)) }, last ? '🏆 Vào thử thách' : `Học chặng ${stageIndex + 2} →`),
       h('button', { class: 'btn soft', type: 'button', onclick: () => ctx.go('level', level.n) }, 'Nghỉ một chút')));
   });
 }
-function playGame(ctx, level, game, words, onDone) {
+function playGame(ctx, level, game, words, tabs, onDone) {
   ctx.busy(true);
   game.run(ctx.root, {
     words,
+    tabs,
     pool: level.words,
     onAnswer: (w, ok) => ctx.store.update((s) => S.recordAnswer(s, w.id, ok)),
     onExit: () => ctx.go('level', level.n),

@@ -4,9 +4,9 @@ const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'js/config.js',
-  'js/core/util.js', 'js/core/levels.js', 'js/core/quiz.js', 'js/core/state.js', 'js/core/codec.js', 'js/core/sync.js', 'js/core/play.js', 'js/core/progress.js', 'js/core/arcade.js', 'js/core/worlds.js', 'js/core/gifts.js',
+  'js/core/util.js', 'js/core/levels.js', 'js/core/quiz.js', 'js/core/state.js', 'js/core/codec.js', 'js/core/sync.js', 'js/core/play.js', 'js/core/progress.js', 'js/core/arcade.js', 'js/core/worlds.js', 'js/core/gifts.js', 'js/core/profiles.js',
   'js/data/index.js', 'js/data/words-1.js', 'js/data/words-2.js', 'js/data/words-3.js', 'js/data/words-4.js', 'js/data/words-5.js', 'js/data/cambridge.js',
-  'js/ui/app.js', 'js/ui/dom.js', 'js/ui/runner.js', 'js/ui/views.js', 'js/ui/parent.js', 'js/ui/play.js', 'js/ui/game3d.js', 'js/ui/arcade.js', 'js/ui/gifts.js', 'js/ui/worlds3d.js',
+  'js/ui/app.js', 'js/ui/dom.js', 'js/ui/runner.js', 'js/ui/views.js', 'js/ui/parent.js', 'js/ui/play.js', 'js/ui/game3d.js', 'js/ui/arcade.js', 'js/ui/gifts.js', 'js/ui/worlds3d.js', 'js/ui/settings.js',
 ];
 
 self.addEventListener('install', (e) => {

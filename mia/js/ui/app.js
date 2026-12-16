@@ -3,17 +3,20 @@ import { mapView, levelView, reviewView, cambridgeView } from './views.js';
 import { parentView, lockParent } from './parent.js';
 import { arcadeView } from './arcade.js';
 import { giftsView } from './gifts.js';
-import { createStore, parseImport, KEY } from '../core/state.js';
+import { createStore, parseImport } from '../core/state.js';
+import { ACTIVE, keysFor } from '../core/profiles.js';
+import { settingsView } from './settings.js';
 import { buildLevels, wordId } from '../core/levels.js';
 import { decodeText } from '../core/codec.js';
 import { SYNC_KEY, syncOnce } from '../core/sync.js';
 import { LEVEL_TITLES, CORE_WORDS } from '../data/index.js';
 import { FIREBASE } from '../config.js';
 
-const store = createStore(localStorage);
+const { key: KEY, backupKey } = keysFor(ACTIVE.id);
+const store = createStore(localStorage, undefined, KEY, backupKey);
 const root = document.getElementById('app');
-const views = { map: mapView, level: levelView, review: reviewView, cambridge: cambridgeView, gifts: giftsView, parent: parentView, race: arcadeView };
-const TABS = [['map', '🗺️', 'Bản đồ'], ['review', '🔁', 'Ôn tập'], ['race', '🎮', 'Game'], ['cambridge', '🎓', 'Cambridge'], ['gifts', '🎁', 'Quà'], ['parent', '👩', 'Góc của mẹ']];
+const views = { map: mapView, level: levelView, review: reviewView, cambridge: cambridgeView, gifts: giftsView, parent: parentView, race: arcadeView, settings: settingsView };
+const TABS = [['map', '🗺️', 'Bản đồ'], ['review', '🔁', 'Ôn tập'], ['race', '🎮', 'Game'], ['cambridge', '🎓', 'Cambridge'], ['gifts', '🎁', 'Quà'], ['parent', '👩', 'Góc của mẹ'], ['settings', '⚙️', 'Cài đặt']];
 
 let busy = false;
 let current = ['map'];
@@ -52,7 +55,8 @@ ctx.sync = {
   },
   async run() {
     const cfg = ctx.sync.config();
-    if (!cfg.code || !cfg.projectId || !cfg.apiKey || running) return;
+    // Đồng bộ giữa các máy chỉ áp dụng cho tiến độ của bé Mia.
+    if (ACTIVE.id !== 'mia' || !cfg.code || !cfg.projectId || !cfg.apiKey || running) return;
     running = true;
     try {
       const action = await syncOnce(store, cfg, { joining: !!cfg.joining, canApply: () => !busy });

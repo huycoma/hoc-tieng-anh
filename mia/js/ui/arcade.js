@@ -1,3 +1,4 @@
+import { KID } from '../core/profiles.js';
 // Mục Game: 10 trò vui theo cấp bé đang học và 10 thế giới 3D mở theo mốc 10 cấp.
 import { h, speak, confetti, cheer, sfx, countdown } from './dom.js';
 import { GAMES } from './play.js';
@@ -48,7 +49,7 @@ export function arcadeView(ctx, levelNumber) {
         h('small', {}, `⏱ ${game.limit} giây${wins ? ` · 🏆 ${wins}` : ''}`));
     })),
     h('h2', {}, '🌍 10 thế giới 3D'),
-    h('p', { class: 'muted' }, `Mia đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
+    h('p', { class: 'muted' }, `${KID} đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
     TEST_OPEN_WORLDS ? h('p', { class: 'testing' }, '🔓 Đang mở thử cả 10 thế giới') : null,
     h('div', { class: 'worlds' }, WORLDS.map((world) => {
       const open = TEST_OPEN_WORLDS || worldUnlocked(world, passed);
@@ -114,7 +115,7 @@ function showResult(ctx, { key, win, fast, again, back, harder, champion }) {
   const fromFast = Math.floor(total / S.FAST_PER_STAR) - Math.floor((total - fast) / S.FAST_PER_STAR);
   ctx.root.replaceChildren(h('section', { class: 'card center pop' },
     h('p', { class: 'emoji bob' }, champion ? '👑' : win ? '🏆' : '💪'),
-    h('h2', {}, champion ? 'Mia là Nữ hoàng Sô cô la!' : win ? 'Mia thắng rồi!' : 'Hết tim mất rồi'),
+    h('h2', {}, champion ? `${KID} là Nữ hoàng Sô cô la!` : win ? `${KID} thắng rồi!` : 'Hết tim mất rồi'),
     h('p', { class: 'meaning' }, star ? `Đủ ${S.WINS_PER_STAR} vòng thắng: +1 Sao Vàng ⭐` : win ? toNextStar(state) : 'Chơi lại là được thôi.'),
     h('p', {}, fast ? `Vòng này nhanh ${fast} câu: +${fast} ⚡` : `Trả lời đúng trong ${FAST_SECONDS} giây để được sao nhanh ⚡`),
     fromFast > 0 ? h('p', { class: 'meaning' }, `Đủ ${S.FAST_PER_STAR} sao nhanh: +${fromFast} Sao Vàng ⭐`) : null,

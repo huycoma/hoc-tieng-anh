@@ -2,7 +2,7 @@
 import { isUnlocked } from './state.js';
 import { stages } from './levels.js';
 
-export const PARTS = { cards: 'Xem thẻ từ', say: 'Đọc và viết', game: 'Trò chơi' };
+export const PARTS = { cards: 'Xem thẻ từ', say: 'Đọc to', spell: 'Viết từ', game: 'Trò chơi' };
 
 export function levelProgress(state, level) {
   const total = stages(level.words).length;
@@ -11,7 +11,7 @@ export function levelProgress(state, level) {
   const done = Math.min(saved.stage || 0, total);
   const part = saved.part && saved.part.s < total ? saved.part : null;
   // Mỗi chặng là một phần, thử thách là phần cuối.
-  const inside = part && part.s >= done ? { cards: (part.i || 0) / 15, say: 0.34 + (part.i || 0) / 15, game: 0.75 }[part.p] : 0;
+  const inside = part && part.s >= done ? { cards: (part.i || 0) / 15, say: 0.3 + (part.i || 0) / 25, spell: 0.52 + (part.i || 0) / 25, game: 0.75 }[part.p] : 0;
   const percent = passed ? 100 : Math.round(((done + inside) / (total + 1)) * 100);
   const stage = part ? part.s : done < total ? done : null; // null = chỉ còn thử thách
   let label = 'Chưa học';

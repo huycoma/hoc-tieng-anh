@@ -1,19 +1,21 @@
 // Đọc to và viết đúng từng từ, cùng ba trò chơi: bóng bay, lật thẻ, ghép sô cô la.
+import { KID } from '../core/profiles.js';
 import { h, speak, speakButton, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
 import { matchSpeech, letterPuzzle, memoryDeck } from '../core/play.js';
 import { shuffle, norm } from '../core/util.js';
 
 const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
-const screen = (root, { title, step, onExit }, ...body) =>
+const screen = (root, { title, step, onExit, tabs }, ...body) =>
   root.replaceChildren(
     h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: onExit }, '✕ Thoát'), h('strong', {}, title), h('span', { class: 'pill' }, step)),
+    ...(tabs ? [tabs()] : []),
     ...body);
 
 const next = (label, fn) => h('button', { class: 'btn primary wide', type: 'button', onclick: fn }, label);
 
-/** Với mỗi từ: (1) đọc to vào micro, (2) tự viết đúng chính tả. */
-export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, onExit }) {
+/** Một lượt cho cả chặng: mode 'say' đọc to từng từ (có hiện chữ), mode 'spell' nghe rồi tự viết (giấu chữ). */
+export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep, onAnswer, onDone, onExit }) {
   let i = Math.min(start, words.length - 1);
   let recognition;
   const stopListening = () => { try { recognition?.abort(); } catch { /* đã dừng */ } };
@@ -25,13 +27,14 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
     let tries = 0;
     const status = h('p', { class: 'feedback', 'aria-live': 'polite' });
     const actions = h('div');
-    const goSpell = () => { stopListening(); spell(); };
+    const goNext = () => { stopListening(); i++; if (i < words.length) say(); else onDone(); };
+    const nextLabel = i + 1 < words.length ? 'Từ tiếp theo →' : 'Sang viết từ ✏️';
     // Sau 3 lần chưa được thì cho đi tiếp, để bé không bị kẹt.
-    const missed = () => { if (++tries >= 3) actions.replaceChildren(next('Sang viết từ, đọc lại sau', goSpell)); };
+    const missed = () => { if (++tries >= 3) actions.replaceChildren(next(nextLabel, goNext)); };
     const Api = Recognition();
     const manual = (note) => {
       status.textContent = note;
-      actions.replaceChildren(next('✅ Con đọc rồi', goSpell));
+      actions.replaceChildren(next('✅ Con đọc rồi', goNext));
     };
     const mic = h('button', { class: 'btn mic', type: 'button', onclick: () => {
       stopListening();
@@ -41,7 +44,7 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
       recognition.maxAlternatives = 5;
       let answered = false;
       mic.classList.add('listening');
-      status.textContent = '👂 Mia đọc đi, máy đang nghe…';
+      status.textContent = `👂 ${KID} đọc đi, máy đang nghe…`;
       recognition.onresult = (e) => {
         answered = true;
         if (!mic.isConnected) return;
@@ -51,7 +54,7 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
           cheer('Đọc hay quá!');
           confetti();
           status.textContent = 'Đọc đúng rồi, giỏi quá!';
-          actions.replaceChildren(next('✏️ Viết từ này', goSpell));
+          actions.replaceChildren(next(nextLabel, goNext));
           return;
         }
         status.textContent = `Máy nghe là "${heard[0]}". Nghe lại rồi đọc thêm lần nữa nhé.`;
@@ -61,34 +64,35 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
       recognition.onerror = (e) => {
         answered = true;
         if (e.error === 'no-speech') { status.textContent = 'Máy chưa nghe thấy. Bấm micro rồi đọc to hơn nhé.'; missed(); }
-        else if (e.error !== 'aborted') manual('Máy này chưa nghe được. Mia đọc to cho mẹ nghe, rồi bấm nút dưới.');
+        else if (e.error !== 'aborted') manual(`Máy này chưa nghe được. ${KID} đọc to cho mẹ nghe, rồi bấm nút dưới.`);
       };
       recognition.onend = () => {
         mic.classList.remove('listening');
         if (!answered) { status.textContent = 'Máy chưa nghe thấy. Bấm micro rồi đọc lại nhé.'; missed(); }
       };
-      try { recognition.start(); } catch { manual('Máy này chưa nghe được. Mia đọc to, rồi bấm nút dưới.'); }
+      try { recognition.start(); } catch { manual(`Máy này chưa nghe được. ${KID} đọc to, rồi bấm nút dưới.`); }
     } }, '🎤 Bấm rồi đọc');
 
-    screen(root, { title: 'Đọc to lên nào', step: `${i + 1}/${words.length}`, onExit: exit },
+    screen(root, { title: 'Đọc to lên nào', step: `${i + 1}/${words.length}`, onExit: exit, tabs },
       h('section', { class: 'card center pop' },
         h('p', { class: 'emoji bob' }, w.emoji),
         h('h2', { class: 'big' }, w.en),
         h('p', { class: 'meaning' }, w.vi),
         h('div', { class: 'row' }, speakButton(w.en), speakButton(w.en, '🐢 Nghe chậm', SLOW_RATE)),
         Api ? mic : null, status, actions));
-    if (!Api) manual('Mia đọc to từ này 2 lần cho mẹ nghe, rồi bấm nút dưới.');
+    if (!Api) manual(`${KID} đọc to từ này 2 lần cho mẹ nghe, rồi bấm nút dưới.`);
     speak(w.en);
   };
 
   const spell = () => {
+    onStep?.(i);
     const w = words[i];
     let tries = 0;
     let solved = false;
     const status = h('p', { class: 'feedback', 'aria-live': 'polite' });
     const input = h('input', { class: 'answer-input', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': 'Viết từ tiếng Anh' });
-    const submit = h('button', { class: 'btn primary wide', type: 'submit' }, 'Kiểm tra');
-    const advance = () => { i++; if (i < words.length) say(); else onDone(); };
+    const submit = h('button', { class: 'btn primary wide', type: 'submit' }, '📩 Nộp');
+    const advance = () => { i++; if (i < words.length) spell(); else onDone(); };
     const after = h('div');
     const form = h('form', { onsubmit: (e) => {
       e.preventDefault();
@@ -120,7 +124,7 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
       if (tries >= 3) after.replaceChildren(h('p', {}, 'Nhìn mẫu rồi viết lại: ', h('b', { class: 'big' }, w.en)));
       input.select();
     } }, input, submit);
-    screen(root, { title: 'Viết đúng chính tả', step: `${i + 1}/${words.length}`, onExit: exit },
+    screen(root, { title: 'Nghe rồi viết', step: `${i + 1}/${words.length}`, onExit: exit, tabs },
       h('section', { class: 'card center pop' },
         h('p', { class: 'emoji bob' }, w.emoji),
         h('p', { class: 'meaning' }, w.vi),
@@ -130,10 +134,10 @@ export function sayAndSpell(root, { words, start = 0, onStep, onAnswer, onDone, 
     setTimeout(() => input.focus(), 50);
   };
 
-  say();
+  if (mode === 'spell') spell(); else say();
 }
 
-function balloons(root, { words, pool, onAnswer, onDone, onExit }) {
+function balloons(root, { words, pool, tabs, onAnswer, onDone, onExit }) {
   const order = shuffle(words);
   let i = 0;
   const show = () => {
@@ -167,7 +171,7 @@ function balloons(root, { words, pool, onAnswer, onDone, onExit }) {
         status.textContent = 'Bụp! Đúng rồi.';
         setTimeout(() => { if (!sky.isConnected) return; i++; if (i < order.length) show(); else onDone(); }, 1300);
       } }, h('span', {}, en))));
-    screen(root, { title: '🎈 Bắn bóng chữ', step: `${i + 1}/${order.length}`, onExit },
+    screen(root, { title: '🎈 Bắn bóng chữ', step: `${i + 1}/${order.length}`, onExit, tabs },
       h('section', { class: 'card center' }, h('p', { class: 'meaning' }, `${w.emoji} ${w.vi}`), speakButton(w.en, '🔊 Nghe rồi chọn bóng'), sky, status));
     speak(w.en);
   };
@@ -206,7 +210,7 @@ function turnClock(clock) {
   };
 }
 
-function memory(root, { words, clock, onDone, onExit }) {
+function memory(root, { words, clock, tabs, onDone, onExit }) {
   const time = turnClock(clock);
   const deck = memoryDeck(words);
   let open = [];
@@ -244,12 +248,12 @@ function memory(root, { words, clock, onDone, onExit }) {
     });
     return el;
   });
-  screen(root, { title: '🃏 Lật thẻ ghép đôi', step: `${words.length} cặp`, onExit },
+  screen(root, { title: '🃏 Lật thẻ ghép đôi', step: `${words.length} cặp`, onExit, tabs },
     h('section', { class: 'card center' }, time.view, h('div', { class: 'deck' }, tiles), status));
   time.restart();
 }
 
-function chocolate(root, { words, clock, onAnswer, onDone, onExit }) {
+function chocolate(root, { words, clock, tabs, onAnswer, onDone, onExit }) {
   const time = turnClock(clock);
   const order = shuffle(words);
   let i = 0;
@@ -293,7 +297,7 @@ function chocolate(root, { words, clock, onAnswer, onDone, onExit }) {
         btn.focus();
       } }, letter)));
     draw();
-    screen(root, { title: '🍫 Ghép sô cô la', step: `${i + 1}/${order.length}`, onExit },
+    screen(root, { title: '🍫 Ghép sô cô la', step: `${i + 1}/${order.length}`, onExit, tabs },
       h('section', { class: 'card center' }, h('p', { class: 'emoji bob' }, w.emoji), h('p', { class: 'meaning' }, w.vi), time.view, speakButton(w.en), line, bank, status, after));
     time.restart();
     speak(w.en);
