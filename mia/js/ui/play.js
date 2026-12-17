@@ -2,9 +2,10 @@
 import { KID } from '../core/profiles.js';
 import { h, speak, speakButton, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
 import { matchSpeech, letterPuzzle, memoryDeck } from '../core/play.js';
+import { listen, recognitionApi } from './listen.js';
+import { scoreReading } from '../core/reading.js';
 import { shuffle, norm } from '../core/util.js';
 
-const Recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const screen = (root, { title, step, onExit, tabs }, ...body) =>
   root.replaceChildren(
@@ -31,55 +32,74 @@ export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep
     const nextLabel = i + 1 < words.length ? 'Từ tiếp theo →' : 'Sang viết từ ✏️';
     // Sau 3 lần chưa được thì cho đi tiếp, để bé không bị kẹt.
     const missed = () => { if (++tries >= 3) actions.replaceChildren(next(nextLabel, goNext)); };
-    const Api = Recognition();
     const manual = (note) => {
       status.textContent = note;
       actions.replaceChildren(next('✅ Con đọc rồi', goNext));
     };
-    const mic = h('button', { class: 'btn mic', type: 'button', onclick: () => {
+    const board = h('div', { class: 'read-score', 'aria-live': 'polite' });
+    const show = (result) => board.replaceChildren(
+      h('div', { class: `ring ${result.level.tone}`, style: `--p:${result.score}` }, h('b', {}, String(result.score))),
+      h('p', { class: 'read-level' }, result.level.text),
+      h('div', { class: 'tokens' }, result.tokens.map((t) => h('button', { class: `tok ${t.status}`, type: 'button', onclick: () => speak(t.text.replace(/[^A-Za-z'-]/g, ''), SLOW_RATE) }, t.text))),
+      h('p', { class: 'muted' }, `Máy nghe là: "${result.heard}". Xanh là đúng, vàng là gần đúng, đỏ là cần đọc lại. Chạm vào từ để nghe.`));
+    const buttons = [];
+    const record = async (target, button, label) => {
       stopListening();
-      speechSynthesis?.cancel();
-      recognition = new Api();
-      recognition.lang = 'en-US';
-      recognition.maxAlternatives = 5;
-      let answered = false;
-      mic.classList.add('listening');
-      status.textContent = `👂 ${KID} đọc đi, máy đang nghe…`;
-      recognition.onresult = (e) => {
-        answered = true;
-        if (!mic.isConnected) return;
-        const heard = Array.from(e.results[0], (a) => a.transcript);
-        if (matchSpeech(w.en, heard)) {
-          sfx('good');
-          cheer('Đọc hay quá!');
-          confetti();
-          status.textContent = 'Đọc đúng rồi, giỏi quá!';
-          actions.replaceChildren(next(nextLabel, goNext));
-          return;
+      const session = listen();
+      recognition = session;
+      buttons.forEach((b) => { b.disabled = true; });
+      button.classList.add('listening');
+      button.textContent = '👂 Đang nghe…';
+      status.textContent = `${KID} đọc đi, máy đang nghe…`;
+      board.replaceChildren();
+      try {
+        const heard = await session.promise;
+        if (!button.isConnected || recognition !== session) return;
+        if (!heard.length) {
+          status.textContent = 'Máy chưa nghe thấy. Đưa máy gần miệng, chỗ yên tĩnh, rồi bấm đọc lại nhé.';
+          missed();
+        } else {
+          const result = scoreReading(target, heard);
+          const isWord = target === w.en;
+          const ok = result.score >= 70 || (isWord && matchSpeech(w.en, heard.map((x) => x.transcript)));
+          if (ok && result.score < 70) { result.score = 80; result.level = { text: 'Tốt lắm!', tone: 'good' }; result.tokens.forEach((t) => { t.status = 'ok'; }); }
+          status.textContent = '';
+          show(result);
+          if (ok) {
+            sfx('good');
+            cheer('Đọc hay quá!');
+            if (result.score >= 90) confetti();
+            actions.replaceChildren(next(nextLabel, goNext));
+          } else {
+            missed();
+          }
         }
-        status.textContent = `Máy nghe là "${heard[0]}". Nghe lại rồi đọc thêm lần nữa nhé.`;
-        speak(w.en, SLOW_RATE);
-        missed();
-      };
-      recognition.onerror = (e) => {
-        answered = true;
-        if (e.error === 'no-speech') { status.textContent = 'Máy chưa nghe thấy. Bấm micro rồi đọc to hơn nhé.'; missed(); }
-        else if (e.error !== 'aborted') manual(`Máy này chưa nghe được. ${KID} đọc to cho mẹ nghe, rồi bấm nút dưới.`);
-      };
-      recognition.onend = () => {
-        mic.classList.remove('listening');
-        if (!answered) { status.textContent = 'Máy chưa nghe thấy. Bấm micro rồi đọc lại nhé.'; missed(); }
-      };
-      try { recognition.start(); } catch { manual(`Máy này chưa nghe được. ${KID} đọc to, rồi bấm nút dưới.`); }
-    } }, '🎤 Bấm rồi đọc');
-
+      } catch (err) {
+        if (!button.isConnected) return;
+        manual(`Máy này chưa nghe được (${err?.message || 'lỗi micro'}). ${KID} đọc to cho mẹ nghe, rồi bấm nút dưới.`);
+      }
+      button.classList.remove('listening');
+      button.textContent = label;
+      buttons.forEach((b) => { b.disabled = false; });
+    };
+    const Api = recognitionApi();
+    const micButton = (label, target, cls) => {
+      const b = h('button', { class: `btn ${cls}`, type: 'button', onclick: () => record(target, b, label) }, label);
+      buttons.push(b);
+      return b;
+    };
+    const mic = micButton('🎤 Đọc từ này', w.en, 'mic');
+    const micLine = micButton('🎤 Đọc cả câu', w.ex, 'soft');
     screen(root, { title: 'Đọc to lên nào', step: `${i + 1}/${words.length}`, onExit: exit, tabs },
       h('section', { class: 'card center pop' },
         h('p', { class: 'emoji bob' }, w.emoji),
         h('h2', { class: 'big' }, w.en),
         h('p', { class: 'meaning' }, w.vi),
         h('div', { class: 'row' }, speakButton(w.en), speakButton(w.en, '🐢 Nghe chậm', SLOW_RATE)),
-        Api ? mic : null, status, actions));
+        Api ? mic : null,
+        w.ex ? h('p', { class: 'sentence' }, w.ex) : null,
+        Api && w.ex ? micLine : null,
+        status, board, actions));
     if (!Api) manual(`${KID} đọc to từ này 2 lần cho mẹ nghe, rồi bấm nút dưới.`);
     speak(w.en);
   };

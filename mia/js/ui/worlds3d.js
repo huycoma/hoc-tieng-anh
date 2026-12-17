@@ -1,3 +1,4 @@
+import { listen as listenKid } from './listen.js';
 import { KID } from '../core/profiles.js';
 // Chín kiểu chơi của các thế giới (đường chạy 3D nằm ở game3d.js) và lâu đài gom lại.
 import { h, speak, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
@@ -62,7 +63,7 @@ export function playWorld(ctx, world, { rounds, onFinish, onExit }) {
       const asked = round.words || [round.word];
       ctx.store.update((s) => {
         asked.forEach((w) => S.recordAnswer(s, w.id, ok));
-        if (quick) S.addFast(s);
+        if (quick) ctx.pendingFast = (ctx.pendingFast || 0) + 1;
       });
       if (quick) fast++;
       if (ok) { won++; sfx('good'); cheer(quick ? '⚡ Nhanh quá!' : undefined); confetti(14); }
@@ -318,26 +319,22 @@ const SCENES = {
     else {
       const mic = h('button', { class: 'btn mic', type: 'button', onclick: () => {
         if (isOver()) return;
-        speechSynthesis?.cancel();
-        const r = new Api();
-        setRecognition(r);
-        r.lang = 'en-US';
-        r.maxAlternatives = 5;
+        const session = listenKid();
+        setRecognition(session);
         mic.classList.add('listening');
         status.textContent = `👂 ${KID} đọc đi, máy đang nghe…`;
-        r.onresult = (e) => {
+        session.promise.then((list) => {
+          mic.classList.remove('listening');
           if (isOver() || !mic.isConnected) return;
-          const heard = Array.from(e.results[0], (a) => a.transcript);
-          if (matchSpeech(word.en, heard)) win();
+          const heard = list.map((x) => x.transcript);
+          if (!heard.length) status.textContent = 'Máy chưa nghe thấy, đọc to hơn nhé.';
+          else if (matchSpeech(word.en, heard)) win();
           else status.textContent = `Máy nghe là "${heard[0]}". Đọc lại nhé.`;
-        };
-        r.onerror = (e) => {
+        }, () => {
           if (isOver() || !mic.isConnected) return;
-          if (e.error === 'no-speech') status.textContent = 'Máy chưa nghe thấy, đọc to hơn nhé.';
-          else if (e.error !== 'aborted') { memo.noMic = true; choose(); }
-        };
-        r.onend = () => mic.classList.remove('listening');
-        try { r.start(); } catch { memo.noMic = true; choose(); }
+          memo.noMic = true;
+          choose();
+        });
       } }, '🎤 Đọc to để phóng phép');
       actions.append(mic, h('div', { class: 'row' }, listenButton(word.en), h('button', { class: 'btn soft', type: 'button', onclick: () => { memo.noMic = true; choose(); } }, 'Không dùng micro')));
       speak(word.en);

@@ -156,24 +156,38 @@ export function listen(onListening) {
     stopListening();
     stopSpeaking();
     keeper?.pause(); // nhường micro; lần đọc kế tiếp sẽ tự bật lại
+    // Chế độ 'playback' của iPhone khóa micro, nên chuyển sang vừa phát vừa thu trước khi nghe.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* bỏ qua */ }
     let rec;
     try { rec = new Recognition(); } catch (err) { reject(err); return; }
     active = rec;
     rec.lang = 'en-US';
     rec.maxAlternatives = 4;
+    // Lấy cả kết quả tạm: Safari hay dừng trước khi kịp trả kết quả cuối.
+    rec.interimResults = true;
     let heard = [];
-    const timer2 = setTimeout(() => rec.stop(), 10000);
+    let quiet = 0;
+    const stop = () => { try { rec.stop(); } catch { /* đã dừng */ } };
+    const timer2 = setTimeout(stop, 10000);
+    const clear = () => { clearTimeout(timer2); clearTimeout(quiet); };
     rec.onstart = () => onListening?.();
     rec.onresult = e => {
-      heard = [...e.results[0]].map(r => ({ transcript: r.transcript, confidence: r.confidence }));
+      const results = [...e.results];
+      const count = Math.max(...results.map(r => r.length));
+      heard = Array.from({ length: count }, (_, k) => ({
+        transcript: results.map(r => (r[k] || r[0]).transcript).join(' ').trim(),
+        confidence: results[0][k]?.confidence || 0,
+      })).filter(h => h.transcript);
+      clearTimeout(quiet);
+      quiet = setTimeout(stop, 1800);
     };
     rec.onerror = e => {
-      clearTimeout(timer2);
-      if (e.error === 'no-speech' || e.error === 'aborted') resolve([]);
+      clear();
+      if (heard.length || e.error === 'no-speech' || e.error === 'aborted') resolve(heard);
       else reject(new Error(e.error));
     };
-    rec.onend = () => { clearTimeout(timer2); resolve(heard); };
-    try { rec.start(); } catch (err) { clearTimeout(timer2); reject(err); }
+    rec.onend = () => { clear(); resolve(heard); };
+    try { rec.start(); } catch (err) { clear(); reject(err); }
   });
 }
 

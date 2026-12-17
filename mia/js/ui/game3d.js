@@ -59,7 +59,7 @@ export function playRoad(ctx, { title, look, gates, lives: maxLives, seconds, on
     const ok = !timedOut && lane === gate.answer;
     ctx.store.update((s) => {
       S.recordAnswer(s, gate.word.id, ok);
-      if (ok && elapsed <= FAST_SECONDS) S.addFast(s);
+      if (ok && elapsed <= FAST_SECONDS) ctx.pendingFast = (ctx.pendingFast || 0) + 1;
     });
     buttons[gate.answer].classList.add('right');
     if (ok) {
