@@ -117,5 +117,5 @@ ctx.go('map');
 ctx.sync.run();
 window.addEventListener('hashchange', async () => { await handleLink(); ctx.go('map'); ctx.sync.run(); });
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 navigator.storage?.persist?.();

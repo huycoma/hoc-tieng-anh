@@ -160,6 +160,30 @@ export const starsEarned = (state) =>
 
 export const WINS_PER_STAR = 5;
 
+export const WORLD_PLAYS = 5;
+export const WORLD_WINS_PER_STAR = 2;
+
+export const worldRecord = (state, key) => ({ plays: 0, wins: 0, ...state.worlds?.[key] });
+
+/** Tính một lượt chơi thế giới. Trả về false nếu đã hết lượt. */
+export function playWorldOnce(state, key) {
+  const r = worldRecord(state, key);
+  if (r.plays >= WORLD_PLAYS) return false;
+  state.worlds = { ...state.worlds, [key]: { ...r, plays: r.plays + 1 } };
+  return true;
+}
+
+/** Thắng một thế giới: cứ 2 lần qua được 1 Sao Vàng. Trả về true khi vừa được sao. */
+export function winWorld(state, key) {
+  const r = worldRecord(state, key);
+  const wins = r.wins + 1;
+  state.worlds = { ...state.worlds, [key]: { ...r, wins } };
+  state.games = { ...state.games, [key]: (state.games?.[key] || 0) + 1 };
+  if (wins % WORLD_WINS_PER_STAR) return false;
+  state.bonusStars = (state.bonusStars || 0) + 1;
+  return true;
+}
+
 /** Thắng đủ 5 vòng (trò nào cũng tính) được 1 Sao Vàng. Trả về true khi vừa được sao. */
 export function winGame(state, key) {
   state.games = { ...state.games, [key]: (state.games?.[key] || 0) + 1 };

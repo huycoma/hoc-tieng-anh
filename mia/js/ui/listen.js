@@ -8,6 +8,25 @@ const session = (type) => {
 };
 
 export function listen() {
+  let current = null;
+  let cancelled = false;
+  const promise = (async () => {
+    try {
+      current = once();
+      return await current.promise;
+    } catch (err) {
+      // Micro đôi khi chưa kịp sẵn sàng ngay sau khi phát tiếng: chờ một nhịp rồi thử lại 1 lần.
+      if (cancelled || /not-allowed|service-not-allowed/.test(err?.message || '')) throw err;
+      await new Promise((r) => setTimeout(r, 600));
+      if (cancelled) return [];
+      current = once();
+      return current.promise;
+    }
+  })();
+  return { promise, abort() { cancelled = true; current?.abort(); } };
+}
+
+function once() {
   let rec;
   const promise = new Promise((resolve, reject) => {
     stopSpeaking();

@@ -1,3 +1,4 @@
+import { playSlow, prepareSlow, stopSlow } from './slow.js';
 /** Tạo phần tử; chữ luôn gắn bằng text node nên dữ liệu người dùng không chạy được mã. */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -34,6 +35,7 @@ let run = 0;
 /** Dừng giọng đọc, kể cả chuỗi đọc chậm đang dở. */
 export function stopSpeaking() {
   run++;
+  stopSlow();
   window.speechSynthesis?.cancel();
 }
 
@@ -61,6 +63,7 @@ export function speak(text, rate = RATE, { normal = false } = {}) {
   };
   const slow = rate <= SLOW_RATE || (speed === 'slow' && !normal);
   if (!slow) { speechSynthesis.speak(make(text)); return; }
+  if (!/\s/.test(String(text).trim()) && playSlow(text)) return;
   // iPhone thường bỏ qua chỉnh tốc độ, nên đọc chậm = đọc từng từ có nghỉ; một từ thì đọc 2 lần.
   const words = String(text).trim().split(/\s+/);
   const parts = words.length > 1 ? words : [words[0], words[0]];
@@ -77,7 +80,7 @@ export function speak(text, rate = RATE, { normal = false } = {}) {
 }
 
 export const speakButton = (text, label = '🔊 Nghe vừa', rate = RATE) =>
-  h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate, { normal: rate === RATE }) }, label);
+  (rate <= SLOW_RATE && !/\s/.test(String(text).trim()) && prepareSlow(text), h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate, { normal: rate === RATE }) }, label));
 
 /** Cặp nút nghe vừa và nghe chậm cho một từ hoặc một câu. */
 export const speakPair = (text) =>

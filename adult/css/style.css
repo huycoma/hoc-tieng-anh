@@ -290,3 +290,27 @@ nav button[aria-current="page"] { background: var(--main); color: #fff; }
 
 .listen { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
 .listen .btn { margin: 0; width: auto; min-height: 48px; padding: 10px 14px; font-size: 1rem; }
+
+nav { grid-template-columns: repeat(7, 1fr) !important; }
+nav button { min-width: 0; }
+@media (max-width: 520px) { nav button { font-size: .56rem; } nav span { font-size: 1.15rem; } }
+.gcard { display: grid; gap: 6px; justify-items: center; text-align: center; border: 0; font: inherit; color: inherit; cursor: pointer; }
+.gcard:disabled { opacity: .55; cursor: default; }
+.gcard .gicon { font-size: 2.6rem; }
+.gcard b { font-size: 1.1rem; }
+.gcard .left { font-weight: 700; color: var(--main); }
+.choice.wrong { background: #ffd5dc; }
+.chests { display: grid; gap: 18px; margin-bottom: 18px; }
+.chest { border: 3px solid; }
+.chest h3 { margin-top: 0; }
+.chest.pink { background: linear-gradient(160deg, #ffe9f3, #ffc3dd); border-color: #e65a9a; }
+.chest.violet { background: linear-gradient(160deg, #f1e9ff, #d5c1ff); border-color: #7b46c9; }
+.chest.orange { background: linear-gradient(160deg, #fff1dc, #ffc078); border-color: #ff8c1a; }
+.gifts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.gift { display: grid; gap: 6px; justify-items: center; align-content: start; padding: 12px 8px; border: 0; border-radius: 18px; background: #fff; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, .1); }
+.gift span { font-size: 2rem; }
+.gift b { font-size: .9rem; }
+.gift:disabled { opacity: .6; cursor: default; }
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.history li { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.history .btn { width: auto; margin: 0; }

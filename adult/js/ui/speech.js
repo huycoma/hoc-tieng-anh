@@ -166,14 +166,29 @@ export const canListen = Boolean(Recognition);
 
 let active = null;
 export function stopListening() {
+  attempt++;
   active?.abort();
   active = null;
 }
 
 // Trả về [{ transcript, confidence }]; rỗng nếu không nghe thấy gì.
-export function listen(onListening) {
+let attempt = 0;
+export async function listen(onListening) {
+  const mine = ++attempt;
+  try {
+    return await listenOnce(onListening);
+  } catch (err) {
+    // Micro đôi khi chưa kịp sẵn sàng ngay sau khi phát tiếng: chờ một nhịp rồi thử lại 1 lần.
+    if (mine !== attempt || /not-allowed|service-not-allowed/.test(err?.message || '')) throw err;
+    await new Promise(r => setTimeout(r, 600));
+    if (mine !== attempt) return [];
+    return listenOnce(onListening);
+  }
+}
+
+function listenOnce(onListening) {
   return new Promise((resolve, reject) => {
-    stopListening();
+    active?.abort();
     stopSpeaking();
     keeper?.pause(); // nhường micro; lần đọc kế tiếp sẽ tự bật lại
     // Chế độ 'playback' của iPhone khóa micro, nên chuyển sang vừa phát vừa thu trước khi nghe.

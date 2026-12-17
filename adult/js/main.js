@@ -2,11 +2,13 @@ import { LESSONS, lessonSession, reviewSession } from './core/course.js';
 import { TOPICS } from './data/lessons.js';
 import { TRIP_TOPICS } from './data/trips.js';
 import * as P from './core/progress.js';
-import * as screens from './ui/screens.js';
+import * as views from './ui/screens.js';
+import * as fun from './ui/fun.js';
 import { startPlay } from './ui/play.js';
 import { startReader } from './ui/reader.js';
 import { say, useVoice } from './ui/speech.js';
 
+const screens = { ...views, game: fun.game, gift: fun.gift };
 const root = document.getElementById('app');
 const nav = document.getElementById('nav');
 const TRIP_IDS = new Set(TRIP_TOPICS.map(t => t.id));
@@ -76,6 +78,30 @@ function openReader(id) {
 }
 
 const actions = {
+  startgame: el => {
+    nav.hidden = true;
+    fun.startGame(root, {
+      key: el.dataset.id,
+      state,
+      day: P.dayNumber(),
+      onChange: () => P.save(state),
+      onExit: () => draw('game'),
+    });
+  },
+  redeem: el => {
+    const cost = Number(el.dataset.cost);
+    const surprise = el.dataset.i === '?';
+    if (!confirm(surprise ? `Dùng ${cost} sao để mở hộp bất ngờ?` : `Dùng ${cost} sao để đổi món quà này từ Mia?`)) return;
+    const entry = fun.redeem(state, cost, surprise ? Math.floor(Math.random() * 4) : Number(el.dataset.i));
+    if (!entry) return;
+    P.save(state);
+    draw('gift');
+    alert(`Chúc mừng! Quà của bạn: ${entry.icon} ${entry.name}. Đưa cho Mia xem nhé.`);
+  },
+  giftdone: el => {
+    const entry = (state.gifts || []).find(g => g.id === el.dataset.id);
+    if (entry) { entry.done = true; P.save(state); draw('gift'); }
+  },
   lesson: el => {
     const lesson = LESSONS.find(l => l.id === el.dataset.id);
     play(lessonSession(lesson, P.dueIds(state, P.dayNumber())), lesson);

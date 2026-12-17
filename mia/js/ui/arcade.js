@@ -65,22 +65,27 @@ export function arcadeView(ctx, levelNumber) {
     })),
     h('h2', {}, '🌍 10 thế giới 3D'),
     h('p', { class: 'muted' }, `${KID} đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
+    h('p', { class: 'muted' }, `Mỗi thế giới chơi tối đa ${S.WORLD_PLAYS} lần. Qua được ${S.WORLD_WINS_PER_STAR} lần mới được 1 ⭐.`),
     TEST_OPEN_WORLDS ? h('p', { class: 'testing' }, '🔓 Đang mở thử cả 10 thế giới') : null,
     h('div', { class: 'worlds' }, WORLDS.map((world) => {
       const open = TEST_OPEN_WORLDS || worldUnlocked(world, passed);
-      const wins = state.games?.[world.key] || 0;
+      const record = S.worldRecord(state, world.key);
+      const left = Math.max(0, S.WORLD_PLAYS - record.plays);
       const range = world.n === 10 ? 'Cả 100 cấp' : `Cấp ${world.need - 9} đến ${world.need}`;
-      return h('button', { class: `world ${open ? '' : 'locked'} ${world.n === 10 ? 'final' : ''}`, type: 'button', disabled: !open, 'aria-label': `Thế giới ${world.n}: ${world.name}`,
+      return h('button', { class: `world ${open ? '' : 'locked'} ${world.n === 10 ? 'final' : ''}`, type: 'button', disabled: !open || !left, 'aria-label': `Thế giới ${world.n}: ${world.name}`,
         style: `background:linear-gradient(135deg, ${world.sky[0]}, ${world.sky[1]})`, onclick: () => startWorld(ctx, world) },
       h('span', { class: 'game-icon', 'aria-hidden': 'true' }, open ? world.icon : '🔒'),
       h('span', { class: 'world-body' },
         h('b', {}, `${world.n}. ${world.name}`),
         h('small', {}, `${range} · ${world.mission}`),
-        h('small', {}, open ? `⏱ ${world.seconds} giây mỗi lượt${wins ? ` · 🏆 ${wins}` : ''}` : `Qua thêm ${world.need - passed} cấp để mở`)));
+        h('small', {}, open ? (left ? `Còn ${left}/${S.WORLD_PLAYS} lượt · 🏆 qua ${record.wins} lần` : `✅ Đã chơi đủ ${S.WORLD_PLAYS} lượt · 🏆 qua ${record.wins} lần`) : `Qua thêm ${world.need - passed} cấp để mở`)));
     })));
 }
 
 function startWorld(ctx, world) {
+  let allowed = false;
+  ctx.store.update((s) => { allowed = S.playWorldOnce(s, world.key); });
+  if (!allowed) return ctx.go('race');
   ctx.busy(true);
   ctx.pendingFast = 0;
   sfx('win');
@@ -88,7 +93,7 @@ function startWorld(ctx, world) {
   const rounds = makeWorldRounds(world, words, ctx.words);
   const options = {
     onExit: () => ctx.go('race'),
-    onFinish: (win, fast) => showResult(ctx, { key: world.key, win, fast, again: () => startWorld(ctx, world), back: () => ctx.go('race'), champion: win && world.n === 10 }),
+    onFinish: (win) => showResult(ctx, { key: world.key, world, win, again: S.worldRecord(ctx.store.state, world.key).plays < S.WORLD_PLAYS ? () => startWorld(ctx, world) : null, back: () => ctx.go('race'), champion: win && world.n === 10 }),
   };
   if (world.game !== 'road') return playWorld(ctx, world, { ...options, rounds });
   playRoad(ctx, { title: `${world.icon} ${world.name}`, look: CANDY_LOOK, lives: world.lives, seconds: world.seconds, gates: rounds, ...options });
@@ -125,14 +130,15 @@ function start(ctx, game, levelNumber) {
   arena(ctx, game, words, { answer, finish, back });
 }
 
-function showResult(ctx, { key, win, again, back, champion }) {
-  const lessonDone = 'Trò này đã chơi xong ở cấp này. Mình chọn trò khác nhé.';
+function showResult(ctx, { key, world, win, again, back, champion }) {
+  const lessonDone = world ? `Thế giới này đã chơi đủ ${S.WORLD_PLAYS} lần rồi.` : 'Trò này đã chơi xong ở cấp này. Mình chọn trò khác nhé.';
   let star = false;
   // Sao nhanh kiếm trong lúc chơi chỉ được cộng khi qua được vòng.
-  const fast = win ? ctx.pendingFast || 0 : 0;
+  // Thế giới 3D không cộng sao nhanh: chỉ tính sao theo số lần qua được.
+  const fast = win && !world ? ctx.pendingFast || 0 : 0;
   ctx.pendingFast = 0;
   if (win) {
-    ctx.store.update((s) => { star = S.winGame(s, key); for (let k = 0; k < fast; k++) S.addFast(s); });
+    ctx.store.update((s) => { star = world ? S.winWorld(s, key) : S.winGame(s, key); for (let k = 0; k < fast; k++) S.addFast(s); });
     sfx('win');
     confetti(champion ? 160 : 60);
   }
@@ -143,8 +149,8 @@ function showResult(ctx, { key, win, again, back, champion }) {
   ctx.root.replaceChildren(h('section', { class: 'card center pop' },
     h('p', { class: 'emoji bob' }, champion ? '👑' : win ? '🏆' : '💪'),
     h('h2', {}, champion ? `${KID} là Nữ hoàng Sô cô la!` : win ? `${KID} thắng rồi!` : 'Hết tim mất rồi'),
-    h('p', { class: 'meaning' }, star ? `Đủ ${S.WINS_PER_STAR} vòng thắng: +1 Sao Vàng ⭐` : win ? toNextStar(state) : 'Chưa qua vòng này nên chưa được cộng sao.'),
-    h('p', {}, fast ? `Vòng này nhanh ${fast} câu: +${fast} ⚡` : `Qua vòng và trả lời đúng trong ${FAST_SECONDS} giây để được sao nhanh ⚡`),
+    h('p', { class: 'meaning' }, star ? `Đủ ${world ? S.WORLD_WINS_PER_STAR : S.WINS_PER_STAR} lần thắng: +1 Sao Vàng ⭐` : win ? (world ? 'Qua thêm 1 lần nữa ở thế giới này là được 1 ⭐' : toNextStar(state)) : 'Chưa qua vòng này nên chưa được cộng sao.'),
+    world ? null : h('p', {}, fast ? `Vòng này nhanh ${fast} câu: +${fast} ⚡` : `Qua vòng và trả lời đúng trong ${FAST_SECONDS} giây để được sao nhanh ⚡`),
     fromFast > 0 ? h('p', { class: 'meaning' }, `Đủ ${S.FAST_PER_STAR} sao nhanh: +${fromFast} Sao Vàng ⭐`) : null,
     h('p', { class: 'muted' }, starLine(state)),
     again ? h('button', { class: 'btn primary wide', type: 'button', onclick: again }, '🔁 Chơi vòng nữa') : h('p', { class: 'muted' }, lessonDone),
