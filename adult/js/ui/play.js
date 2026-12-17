@@ -33,8 +33,11 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
   const stage = $('#stage');
 
   const speakIt = text => say(text, state.rate);
-  const speaker = (text, extra = '') =>
-    `<button class="speaker ${extra}" data-say="${esc(text)}" aria-label="Nghe">🔊</button>`;
+  const speaker = text => `
+    <div class="listen">
+      <button class="btn ghost" data-say="${esc(text)}" data-speed="normal">🔊 Nghe vừa</button>
+      <button class="btn ghost" data-say="${esc(text)}" data-speed="slow">🐢 Nghe chậm</button>
+    </div>`;
   const choices = list =>
     `<div class="choices">${list.map(([text, ok]) => `<button class="choice" data-ok="${ok ? 1 : 0}">${esc(text)}</button>`).join('')}</div>`;
 
@@ -195,7 +198,11 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
     if (!el || el.disabled) return;
     const data = el.dataset;
     if ('quit' in data) { token++; stopListening(); return onQuit(); }
-    if ('say' in data) return speakIt(data.say);
+    if ('say' in data) {
+      if (data.speed === 'slow') return say(data.say, 0.55);
+      if (data.speed === 'normal') return say(data.say, state.rate > 0.6 ? state.rate : 0.8);
+      return speakIt(data.say);
+    }
     if ('flip' in data) return el.classList.toggle('turned');
     if ('next' in data || 'skip' in data) { at++; return show(); }
     if ('mic' in data) return record();

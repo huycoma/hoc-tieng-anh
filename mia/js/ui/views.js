@@ -1,6 +1,6 @@
 // Các màn hình của bé: bản đồ, học từ, thử thách, ôn tập, Cambridge, quà.
 import { KID } from '../core/profiles.js';
-import { h, speak, speakButton, toast, confetti, sfx, SLOW_RATE } from './dom.js';
+import { h, speak, speakButton, speakPair, toast, confetti, sfx, SLOW_RATE } from './dom.js';
 import { sayAndSpell, GAMES } from './play.js';
 import { runQuiz } from './runner.js';
 import { stages } from '../core/levels.js';
@@ -121,7 +121,7 @@ function cards(ctx, level, stageIndex, start = 0) {
         h('p', { class: 'meaning' }, w.vi),
         h('div', { class: 'row' }, speakButton(w.en), speakButton(w.en, '🐢 Nghe chậm', SLOW_RATE)),
         w.tip ? h('p', { class: 'tip' }, `💡 ${w.tip}`) : null,
-        h('p', { class: 'sentence' }, w.ex), h('p', { class: 'muted' }, w.exVi), speakButton(w.ex, '🔊 Nghe cả câu')),
+        h('p', { class: 'sentence' }, w.ex), h('p', { class: 'muted' }, w.exVi), speakPair(w.ex)),
       h('div', { class: 'row' },
         h('button', { class: 'btn soft', type: 'button', disabled: i === 0, onclick: () => { i--; show(); } }, '← Trước'),
         h('button', { class: 'btn primary', type: 'button', onclick: () => {

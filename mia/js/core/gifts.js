@@ -14,7 +14,7 @@ export const DEFAULT_GIFTS = [
   g('d20-park', 20, '🎡', 'Đi khu vui chơi'),
   g('d20-dress', 20, '👗', 'Một chiếc váy mới'),
   g('d20-movie', 20, '🎬', 'Đi xem phim cùng mẹ'),
-  g('d100-toy', 100, '🦕', 'Một món đồ chơi siêu to khổng lồ 500k'),
+  g('d100-toy', 100, '🐱', 'Một món đồ chơi siêu to khổng lồ 500k'),
   g('d100-trip', 100, '✈️', 'Chuyến du lịch trong nước do con chọn'),
   g('d100-play', 100, '👨‍👩‍👧', 'Bố mẹ chơi cùng con 1 tiếng'),
   g('d100-picnic', 100, '🏕️', 'Đi dã ngoại cả ngày'),

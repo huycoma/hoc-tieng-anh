@@ -30,14 +30,21 @@ export const englishVoices = () => (window.speechSynthesis?.getVoices() || []).f
 export const RATE = 0.7; // vừa phải cho bé nghe rõ
 export const SLOW_RATE = 0.45;
 
-export function speak(text, rate = RATE) {
+let run = 0;
+/** Dừng giọng đọc, kể cả chuỗi đọc chậm đang dở. */
+export function stopSpeaking() {
+  run++;
+  window.speechSynthesis?.cancel();
+}
+
+let held = null; // giữ tham chiếu để Safari không thu hồi câu đang đọc làm chuỗi đọc chậm bị đứt
+/** normal = true: đọc tốc độ vừa, bất kể Cài đặt đang để mức nào. */
+export function speak(text, rate = RATE, { normal = false } = {}) {
   if (!('speechSynthesis' in window)) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* máy không hỗ trợ */ }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'en-US';
+  stopSpeaking();
+  const mine = run;
   const { voice: wanted, speed } = prefs();
-  u.rate = rate * (SPEEDS[speed] || 1);
   const voices = englishVoices();
   // Ưu tiên giọng có sẵn trong máy: giọng "Google" qua mạng thường không đổi tốc độ.
   const voice = voices.find((v) => v.name === wanted)
@@ -45,12 +52,36 @@ export function speak(text, rate = RATE) {
     || voices.find((v) => v.localService && /^en[-_]US/i.test(v.lang))
     || voices.find((v) => v.localService)
     || voices[0];
-  if (voice) u.voice = voice;
-  speechSynthesis.speak(u);
+  const make = (part) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = 'en-US';
+    u.rate = rate * (normal ? 1 : SPEEDS[speed] || 1);
+    if (voice) u.voice = voice;
+    return u;
+  };
+  const slow = rate <= SLOW_RATE || (speed === 'slow' && !normal);
+  if (!slow) { speechSynthesis.speak(make(text)); return; }
+  // iPhone thường bỏ qua chỉnh tốc độ, nên đọc chậm = đọc từng từ có nghỉ; một từ thì đọc 2 lần.
+  const words = String(text).trim().split(/\s+/);
+  const parts = words.length > 1 ? words : [words[0], words[0]];
+  const gap = words.length > 1 ? 450 : 900;
+  let k = 0;
+  const step = () => {
+    if (mine !== run || k >= parts.length) return;
+    const u = make(parts[k++]);
+    held = u;
+    u.onend = () => setTimeout(step, gap);
+    speechSynthesis.speak(u);
+  };
+  step();
 }
 
-export const speakButton = (text, label = '🔊 Nghe', rate = RATE) =>
-  h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate) }, label);
+export const speakButton = (text, label = '🔊 Nghe vừa', rate = RATE) =>
+  h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate, { normal: rate === RATE }) }, label);
+
+/** Cặp nút nghe vừa và nghe chậm cho một từ hoặc một câu. */
+export const speakPair = (text) =>
+  h('div', { class: 'row listen-pair' }, speakButton(text), speakButton(text, '🐢 Nghe chậm', SLOW_RATE));
 
 let audio;
 const TUNES = { tap: [520], good: [660, 880, 1320], bad: [240, 180], win: [523, 659, 784, 1047, 1319] };

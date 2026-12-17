@@ -1,4 +1,6 @@
 // Nghe bé đọc bằng micro. Trả về { promise, abort }; promise cho ra [{ transcript, confidence }], rỗng nếu không nghe thấy.
+import { stopSpeaking } from './dom.js';
+
 export const recognitionApi = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const session = (type) => {
@@ -8,7 +10,7 @@ const session = (type) => {
 export function listen() {
   let rec;
   const promise = new Promise((resolve, reject) => {
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     // Chế độ 'playback' của iPhone khóa micro, nên chuyển sang vừa phát vừa thu trước khi nghe.
     session('play-and-record');
     const Api = recognitionApi();

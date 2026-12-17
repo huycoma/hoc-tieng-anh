@@ -287,3 +287,6 @@ nav button[aria-current="page"] { background: var(--main); color: #fff; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .confetti { display: none; }
 }
+
+.listen { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+.listen .btn { margin: 0; width: auto; min-height: 48px; padding: 10px 14px; font-size: 1rem; }

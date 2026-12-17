@@ -1,6 +1,6 @@
 // Đọc to và viết đúng từng từ, cùng ba trò chơi: bóng bay, lật thẻ, ghép sô cô la.
 import { KID } from '../core/profiles.js';
-import { h, speak, speakButton, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
+import { h, speak, speakButton, speakPair, confetti, cheer, sfx, countdown, SLOW_RATE } from './dom.js';
 import { matchSpeech, letterPuzzle, memoryDeck } from '../core/play.js';
 import { listen, recognitionApi } from './listen.js';
 import { scoreReading } from '../core/reading.js';
@@ -98,6 +98,7 @@ export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep
         h('div', { class: 'row' }, speakButton(w.en), speakButton(w.en, '🐢 Nghe chậm', SLOW_RATE)),
         Api ? mic : null,
         w.ex ? h('p', { class: 'sentence' }, w.ex) : null,
+        w.ex ? speakPair(w.ex) : null,
         Api && w.ex ? micLine : null,
         status, board, actions));
     if (!Api) manual(`${KID} đọc to từ này 2 lần cho mẹ nghe, rồi bấm nút dưới.`);

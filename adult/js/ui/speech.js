@@ -56,7 +56,7 @@ function showSilentHint() {
 // Nếu giọng đã chọn không phát được tiếng nào thì chuyển sang giọng mặc định của máy.
 let voiceBroken = false;
 
-function speakNow(text, rate, plain = voiceBroken) {
+function speakNow(text, rate, plain = voiceBroken, done = null) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = chosen?.lang || 'en-US';
   if (chosen && !plain) u.voice = chosen;
@@ -65,7 +65,8 @@ function speakNow(text, rate, plain = voiceBroken) {
   u.volume = 1;
   let started = false;
   u.onstart = () => { started = true; if (toast) toast.hidden = true; };
-  u.onend = u.onerror = () => { if (current === u) current = null; };
+  u.onend = () => { if (current !== u) return; current = null; done?.(); };
+  u.onerror = () => { if (current === u) current = null; };
   current = u;
   synth.resume?.();
   synth.speak(u);
@@ -75,7 +76,8 @@ function speakNow(text, rate, plain = voiceBroken) {
       // Giọng đã chọn im lặng: bỏ nó và đọc lại bằng giọng mặc định.
       voiceBroken = true;
       synth.cancel();
-      setTimeout(() => speakNow(text, rate, true), 90);
+      current = null;
+      timer = setTimeout(() => speakNow(text, rate, true, done), 90);
     } else {
       // Giọng mặc định cũng im lặng: nhắc người dùng kiểm tra công tắc im lặng.
       showSilentHint();
@@ -109,17 +111,32 @@ function playbackMode() {
 }
 playbackMode();
 
-export function say(text, rate = 0.85) {
+function begin(text, rate) {
+  if (rate > 0.6) { speakNow(text, rate); return; }
+  // iPhone thường bỏ qua chỉnh tốc độ, nên đọc chậm = đọc từng từ có nghỉ; một từ thì đọc 2 lần.
+  const words = String(text).trim().split(/\s+/);
+  const parts = words.length > 1 ? words : [words[0], words[0]];
+  const gap = words.length > 1 ? 450 : 900;
+  let k = 0;
+  const step = () => {
+    if (k >= parts.length) return;
+    speakNow(parts[k++], rate, voiceBroken, () => { timer = setTimeout(step, gap); });
+  };
+  step();
+}
+
+export function say(text, rate = 0.8) {
   if (!synth) return;
   playbackMode();
   clearTimeout(timer);
+  current = null;
   if (synth.speaking || synth.pending) {
     synth.cancel();
     // Safari bỏ mất câu nếu speak ngay sau cancel, nên chờ một nhịp ngắn.
-    timer = setTimeout(() => speakNow(text, rate), 90);
+    timer = setTimeout(() => begin(text, rate), 90);
   } else {
     // Không có gì đang đọc: phát ngay trong lúc chạm, iPhone mới chịu phát tiếng.
-    speakNow(text, rate);
+    begin(text, rate);
   }
 }
 
@@ -141,6 +158,7 @@ if (synth) {
 
 export function stopSpeaking() {
   clearTimeout(timer);
+  current = null;
   synth?.cancel();
 }
 

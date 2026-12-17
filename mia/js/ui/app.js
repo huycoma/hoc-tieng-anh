@@ -1,4 +1,4 @@
-import { h, toast } from './dom.js';
+import { h, toast, stopSpeaking } from './dom.js';
 import { mapView, levelView, reviewView, cambridgeView } from './views.js';
 import { parentView, lockParent } from './parent.js';
 import { arcadeView } from './arcade.js';
@@ -31,7 +31,7 @@ const ctx = {
   busy(v) { busy = v; },
   go(name, arg) {
     busy = false;
-    window.speechSynthesis?.cancel();
+    stopSpeaking();
     if (name !== 'parent') lockParent();
     current = [name, arg];
     for (const b of document.querySelectorAll('nav button')) b.classList.toggle('active', b.dataset.view === name || (name === 'level' && b.dataset.view === 'map'));
