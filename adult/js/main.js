@@ -4,6 +4,7 @@ import { TRIP_TOPICS } from './data/trips.js';
 import * as P from './core/progress.js';
 import * as views from './ui/screens.js';
 import * as fun from './ui/fun.js';
+import { openWheel, wheelButton } from './ui/wheel.js';
 import { startPlay } from './ui/play.js';
 import { startReader } from './ui/reader.js';
 import { say, useVoice } from './ui/speech.js';
@@ -24,7 +25,27 @@ function draw(next = tab) {
   root.innerHTML = screens[tab](state, P.dayNumber());
   nav.hidden = false;
   nav.querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  root.querySelectorAll('.wheel-slot').forEach(slot => {
+    const box = fun.BOXES.find(b => b.cost === Number(slot.dataset.cost));
+    slot.replaceWith(wheelButton(fun.starsLeft(state) >= box.cost, () => spin(box)));
+  });
   window.scrollTo(0, 0);
+}
+
+function spin(box) {
+  openWheel({
+    title: `🎡 ${box.name}`,
+    cost: box.cost,
+    items: box.gifts.map(([icon, name]) => ({ icon, name })),
+    sound: state.sound,
+    note: 'Đưa cho Mia xem nhé.',
+    commit: index => {
+      const ok = fun.redeem(state, box.cost, index);
+      if (ok) P.save(state);
+      return !!ok;
+    },
+    onClose: () => draw('gift'),
+  });
 }
 
 // starter: các câu làm quen, chỉ ghi vào lịch ôn khi chơi xong.
@@ -87,16 +108,6 @@ const actions = {
       onChange: () => P.save(state),
       onExit: () => draw('game'),
     });
-  },
-  redeem: el => {
-    const cost = Number(el.dataset.cost);
-    const surprise = el.dataset.i === '?';
-    if (!confirm(surprise ? `Dùng ${cost} sao để mở hộp bất ngờ?` : `Dùng ${cost} sao để đổi món quà này từ Mia?`)) return;
-    const entry = fun.redeem(state, cost, surprise ? Math.floor(Math.random() * 4) : Number(el.dataset.i));
-    if (!entry) return;
-    P.save(state);
-    draw('gift');
-    alert(`Chúc mừng! Quà của bạn: ${entry.icon} ${entry.name}. Đưa cho Mia xem nhé.`);
   },
   giftdone: el => {
     const entry = (state.gifts || []).find(g => g.id === el.dataset.id);

@@ -17,7 +17,7 @@ const GAMES = [
   { key: 'say', icon: '💬', title: 'Nói sao đây?', how: 'Nhìn câu tiếng Việt, chọn cách nói tiếng Anh.', kind: 'phrases' },
 ];
 
-const BOXES = [
+export const BOXES = [
   { cost: 1000, name: 'Hộp Hồng của Mia', tone: 'pink', gifts: [['☕', 'Mia pha cho một ly nước mát'], ['💆', 'Mia đấm lưng 10 phút'], ['🎨', 'Mia vẽ tặng một bức tranh'], ['🤗', 'Một cái ôm thật chặt và 3 cái thơm']] },
   { cost: 2000, name: 'Hộp Tím của Mia', tone: 'violet', gifts: [['💌', 'Mia viết thiệp tay bằng tiếng Anh'], ['🎤', 'Mia hát tặng một bài tiếng Anh'], ['🍳', 'Mia phụ nấu một bữa cơm'], ['🧹', 'Mia tự dọn phòng một tuần']] },
   { cost: 3000, name: 'Hộp Cam Siêu Xịn của Mia', tone: 'orange', gifts: [['🎭', 'Mia diễn một show riêng'], ['📖', 'Mia đọc truyện tiếng Anh cho nghe cả tuần'], ['🐷', 'Mia đập heo đất mua một món quà nhỏ'], ['🏕️', 'Một ngày hẹn hò do Mia lên kế hoạch']] },
@@ -64,13 +64,13 @@ export function gift(s) {
   const have = starsLeft(s);
   const boxes = BOXES.map(b => {
     const open = have >= b.cost;
-    const items = b.gifts.map(([icon, name], i) => `<button class="gift" data-act="redeem" data-cost="${b.cost}" data-i="${i}" ${open ? '' : 'disabled'}><span>${icon}</span><b>${name}</b></button>`).join('');
+    const items = b.gifts.map(([icon, name]) => `<div class="gift" style="cursor:default"><span>${icon}</span><b>${name}</b></div>`).join('');
     return `<section class="card chest ${b.tone}">
       <h3>${open ? '🎉' : '🔒'} ${b.name} · ${b.cost} ⭐</h3>
       <div class="bar"><i style="width:${Math.min(100, have / b.cost * 100)}%"></i></div>
-      <p class="muted">${open ? 'Đủ sao rồi, chọn một món nhé!' : `Còn ${b.cost - have} sao nữa là mở được.`}</p>
+      <p class="muted">${open ? 'Đủ sao rồi. Bấm vòng quay xem trúng món nào nhé!' : `Còn ${b.cost - have} sao nữa là mở được.`}</p>
+      <div class="wheel-slot" data-cost="${b.cost}"></div>
       <div class="gifts">
-        <button class="gift surprise" data-act="redeem" data-cost="${b.cost}" data-i="?" ${open ? '' : 'disabled'}><span>🎁</span><b>Hộp bất ngờ</b></button>
         ${items}
       </div></section>`;
   }).join('');
