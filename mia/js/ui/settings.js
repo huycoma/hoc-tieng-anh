@@ -51,7 +51,7 @@ export function settingsView(ctx) {
   if (!voices.length && 'speechSynthesis' in window) {
     speechSynthesis.addEventListener?.('voiceschanged', () => { if (select.isConnected && englishVoices().length) redraw(); }, { once: true });
   }
-  const speeds = [['slow', 'Chậm'], ['normal', 'Vừa'], ['natural', 'Tự nhiên']];
+  const speeds = [['slow', 'Chậm'], ['normal', 'Vừa'], ['natural', 'Nhanh']];
   const look = card(
     h('h3', {}, 'Tên của bé'),
     h('div', { class: 'row' }, name, btn('Lưu tên', () => {

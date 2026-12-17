@@ -1,4 +1,4 @@
-// Tủ quà: 3 hộp 5, 10, 20 sao. Mẹ thêm hoặc xóa món trong "Góc của mẹ".
+// Tủ quà: 4 hộp 5, 10, 20, 100 sao. Mẹ thêm hoặc xóa món trong "Góc của mẹ".
 const g = (id, cost, icon, name) => ({ id, cost, icon, name });
 
 export const DEFAULT_GIFTS = [
@@ -14,9 +14,13 @@ export const DEFAULT_GIFTS = [
   g('d20-park', 20, '🎡', 'Đi khu vui chơi'),
   g('d20-dress', 20, '👗', 'Một chiếc váy mới'),
   g('d20-movie', 20, '🎬', 'Đi xem phim cùng mẹ'),
+  g('d100-toy', 100, '🦕', 'Một món đồ chơi siêu to khổng lồ 500k'),
+  g('d100-trip', 100, '✈️', 'Chuyến du lịch trong nước do con chọn'),
+  g('d100-play', 100, '👨‍👩‍👧', 'Bố mẹ chơi cùng con 1 tiếng'),
+  g('d100-picnic', 100, '🏕️', 'Đi dã ngoại cả ngày'),
 ];
 
-export const TIERS = { 5: 'Hộp Hồng', 10: 'Hộp Tím', 20: 'Hộp Vàng Kim' };
+export const TIERS = { 5: 'Hộp Hồng', 10: 'Hộp Tím', 20: 'Hộp Vàng Kim', 100: 'Hộp Quà Siêu Xịn' };
 
 /** Món đang bày: món có sẵn (trừ món mẹ đã xóa) và món mẹ thêm. */
 export const catalogue = (state) =>

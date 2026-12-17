@@ -385,3 +385,7 @@ nav button { min-width: 0; }
 .tok.ok { background: #c9ffd9; color: #13703a; }
 .tok.near { background: #fff0b8; color: #7a5600; }
 .tok.miss { background: #ffd5dc; color: #9b1c35; }
+
+.chest.chest100 { background: linear-gradient(160deg, #fff1dc, #ffc078); border: 3px solid #ff8c1a; box-shadow: 0 8px 0 #e06f00, 0 16px 30px rgba(255, 140, 26, .35); }
+.chest.chest100 h3 { color: #a34e00; }
+.chest.chest100 .meter i { background: linear-gradient(90deg, #ffb04d, #ff7a00); }

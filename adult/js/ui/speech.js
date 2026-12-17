@@ -9,7 +9,9 @@ const NOVELTY = /Siri|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|E
 function rank(v) {
   let n = 0;
   if (/premium|enhanced|natural|neural/i.test(v.name)) n += 4;
-  if (/Samantha|Ava\b|Allison|Evan|Nicky|Zoe|Aria|Jenny|Guy|Google US English/i.test(v.name)) n += 2;
+  if (/Samantha|Ava\b|Allison|Evan|Nicky|Zoe|Aria|Jenny|Guy/i.test(v.name)) n += 2;
+  // Giọng qua mạng (Google) thường không đổi tốc độ đọc, nên xếp sau giọng có sẵn trong máy.
+  if (v.localService) n += 3;
   if (/^en[-_]US/i.test(v.lang)) n += 1;
   return n;
 }

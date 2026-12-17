@@ -135,7 +135,7 @@ export function city(s) {
 }
 
 export function settings(s) {
-  const speeds = [[0.65, 'Chậm'], [0.85, 'Vừa'], [1, 'Tự nhiên']];
+  const speeds = [[0.55, 'Chậm'], [0.8, 'Vừa'], [1.15, 'Nhanh']];
   const voices = voiceList();
   const options = voices.map(v => `<option value="${esc(v.id)}" ${v.id === s.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
   return `<header class="top"><div><h1>Cài đặt</h1></div></header>

@@ -18,7 +18,7 @@ export function toast(message) {
 }
 
 const PREFS_KEY = 'mia-prefs';
-const SPEEDS = { slow: 0.8, normal: 1, natural: 1.25 };
+const SPEEDS = { slow: 0.65, normal: 1, natural: 1.55 };
 export function prefs() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch { /* dùng mặc định */ }
@@ -39,7 +39,12 @@ export function speak(text, rate = RATE) {
   const { voice: wanted, speed } = prefs();
   u.rate = rate * (SPEEDS[speed] || 1);
   const voices = englishVoices();
-  const voice = voices.find((v) => v.name === wanted) || voices.find((v) => /Samantha|Google US English/.test(v.name));
+  // Ưu tiên giọng có sẵn trong máy: giọng "Google" qua mạng thường không đổi tốc độ.
+  const voice = voices.find((v) => v.name === wanted)
+    || voices.find((v) => /Samantha/.test(v.name))
+    || voices.find((v) => v.localService && /^en[-_]US/i.test(v.lang))
+    || voices.find((v) => v.localService)
+    || voices[0];
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }

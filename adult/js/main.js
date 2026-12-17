@@ -11,6 +11,8 @@ const root = document.getElementById('app');
 const nav = document.getElementById('nav');
 const TRIP_IDS = new Set(TRIP_TOPICS.map(t => t.id));
 let state = P.load();
+// Tốc độ đã lưu từ bản cũ chuyển sang ba mức mới (chậm, vừa, nhanh).
+state.rate = { 0.65: 0.55, 0.85: 0.8, 1: 1.15 }[state.rate] || state.rate;
 let tab = 'today';
 useVoice(state.voice);
 
@@ -96,7 +98,7 @@ const actions = {
   readtopic: el => openReader(el.dataset.id),
   home: () => draw('today'),
   city: () => draw('city'),
-  rate: el => { state.rate = Number(el.dataset.rate); P.save(state); draw(); },
+  rate: el => { state.rate = Number(el.dataset.rate); P.save(state); draw(); say('Hello! Nice to meet you. How is it going?', state.rate); },
   sound: () => { state.sound = !state.sound; P.save(state); draw(); },
   testvoice: () => say('Hello! Nice to meet you. How is it going?', state.rate),
   export: async () => {

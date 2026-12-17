@@ -15,14 +15,16 @@ import { shuffle } from '../core/util.js';
 const LIVES = 3;
 const PLAYS_PER_LEVEL = 5;
 
-/** Mỗi bài được bốc ngẫu nhiên 5 trong 10 trò, và chỉ chơi tối đa 5 lượt. */
+/** Mỗi cấp được bốc ngẫu nhiên 5 trong 10 trò, và mỗi trò chỉ chơi 1 lần cho cấp đó. */
 function lessonGames(ctx, n) {
   let entry = ctx.store.state.arcade?.[n];
   if (!entry) {
-    entry = { keys: shuffle(ARCADE.map((g) => g.key)).slice(0, PLAYS_PER_LEVEL), used: 0 };
+    entry = { keys: shuffle(ARCADE.map((g) => g.key)).slice(0, PLAYS_PER_LEVEL), played: [] };
     ctx.store.update((s) => { s.arcade = { ...s.arcade, [n]: entry }; });
   }
-  return { games: ARCADE.filter((g) => entry.keys.includes(g.key)), left: Math.max(0, PLAYS_PER_LEVEL - entry.used) };
+  const played = entry.played || [];
+  const games = ARCADE.filter((g) => entry.keys.includes(g.key));
+  return { games, played, left: games.filter((g) => !played.includes(g.key)).length };
 }
 
 /** Cấp dùng làm nội dung: cấp được chọn, không thì cấp cao nhất đã qua, chưa qua cấp nào thì cấp đang học. */
@@ -49,17 +51,17 @@ export function arcadeView(ctx, levelNumber) {
       h('h1', {}, 'Game của Mia'),
       h('p', {}, starLine(state)),
       h('p', {}, toNextStar(state))),
-    h('h2', {}, '🎲 5 trò vui của bài này'),
-    h('p', { class: 'muted' }, lesson.left ? `Còn ${lesson.left}/${PLAYS_PER_LEVEL} lượt chơi cho bài này.` : 'Bài này đã chơi đủ 5 lượt. Học bài mới để được chơi tiếp nhé.'),
+    h('h2', {}, '🎲 5 trò vui của cấp này'),
+    h('p', { class: 'muted' }, lesson.left ? `Mỗi trò chơi 1 lần. Cấp này còn ${lesson.left} trò chưa chơi.` : 'Đã chơi hết 5 trò của cấp này. Học cấp mới để được chơi tiếp nhé.'),
     h('label', { class: 'card picker' }, 'Chơi với từ của', picker),
     h('div', { class: 'arcade' }, lesson.games.map((game) => {
       const wins = state.games?.[game.key] || 0;
-      return h('button', { class: `game-card tier${Math.ceil(game.level / 2)}`, type: 'button', disabled: !lesson.left, 'aria-label': `Trò ${game.level}: ${game.title}`, onclick: () => start(ctx, game, level.n) },
+      return h('button', { class: `game-card tier${Math.ceil(game.level / 2)}`, type: 'button', disabled: lesson.played.includes(game.key), 'aria-label': `Trò ${game.level}: ${game.title}`, onclick: () => start(ctx, game, level.n) },
         h('span', { class: 'game-no' }, String(game.level)),
         h('span', { class: 'game-icon', 'aria-hidden': 'true' }, game.icon),
         h('b', {}, game.title),
         h('small', {}, game.speed),
-        h('small', {}, `⏱ ${game.limit} giây${wins ? ` · 🏆 ${wins}` : ''}`));
+        h('small', {}, lesson.played.includes(game.key) ? '✅ Đã chơi ở cấp này' : `⏱ ${game.limit} giây${wins ? ` · 🏆 ${wins}` : ''}`));
     })),
     h('h2', {}, '🌍 10 thế giới 3D'),
     h('p', { class: 'muted' }, `${KID} đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
@@ -94,8 +96,9 @@ function startWorld(ctx, world) {
 
 function start(ctx, game, levelNumber) {
   const n = contentLevel(ctx, levelNumber).n;
-  if (!lessonGames(ctx, n).left) return ctx.go('race', n);
-  ctx.store.update((s) => { s.arcade[n].used += 1; });
+  const lesson = lessonGames(ctx, n);
+  if (!lesson.games.includes(game) || lesson.played.includes(game.key)) return ctx.go('race', n);
+  ctx.store.update((s) => { s.arcade[n].played = [...lesson.played, game.key]; });
   ctx.busy(true);
   ctx.pendingFast = 0;
   sfx('tap');
@@ -103,7 +106,7 @@ function start(ctx, game, levelNumber) {
   const back = () => ctx.go('race', levelNumber);
   const finish = (win) => showResult(ctx, {
     key: game.key, win, back,
-    again: lessonGames(ctx, n).left ? () => start(ctx, game, levelNumber) : null,
+
   });
   const answer = (w, ok) => ctx.store.update((s) => S.recordAnswer(s, w.id, ok));
   if (game.key === 'road') {
@@ -123,6 +126,7 @@ function start(ctx, game, levelNumber) {
 }
 
 function showResult(ctx, { key, win, again, back, champion }) {
+  const lessonDone = 'Trò này đã chơi xong ở cấp này. Mình chọn trò khác nhé.';
   let star = false;
   // Sao nhanh kiếm trong lúc chơi chỉ được cộng khi qua được vòng.
   const fast = win ? ctx.pendingFast || 0 : 0;
@@ -143,7 +147,7 @@ function showResult(ctx, { key, win, again, back, champion }) {
     h('p', {}, fast ? `Vòng này nhanh ${fast} câu: +${fast} ⚡` : `Qua vòng và trả lời đúng trong ${FAST_SECONDS} giây để được sao nhanh ⚡`),
     fromFast > 0 ? h('p', { class: 'meaning' }, `Đủ ${S.FAST_PER_STAR} sao nhanh: +${fromFast} Sao Vàng ⭐`) : null,
     h('p', { class: 'muted' }, starLine(state)),
-    again ? h('button', { class: 'btn primary wide', type: 'button', onclick: again }, '🔁 Chơi vòng nữa') : h('p', { class: 'muted' }, 'Bài này đã chơi đủ 5 lượt rồi.'),
+    again ? h('button', { class: 'btn primary wide', type: 'button', onclick: again }, '🔁 Chơi vòng nữa') : h('p', { class: 'muted' }, lessonDone),
     h('button', { class: 'btn soft', type: 'button', onclick: back }, 'Chọn trò khác')));
 }
 

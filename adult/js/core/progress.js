@@ -4,7 +4,7 @@ export const KEY = 'pho-tieng-anh-v1';
 export const GAPS = [0, 1, 2, 4, 7, 15];
 
 export const fresh = () => ({
-  name: '', rate: 0.85, sound: true, voice: '',
+  name: '', rate: 0.8, sound: true, voice: '',
   reads: {},  // id câu hoặc từ -> { best, tries, last }
   xp: 0, streak: 0, best: 0, last: null, shields: 1,
   done: [],   // id các bài đã xong
