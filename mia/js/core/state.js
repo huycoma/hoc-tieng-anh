@@ -1,6 +1,7 @@
 import { BASE_LEVELS, wordId } from './levels.js';
 import { randomId } from './util.js';
 import { catalogue } from './gifts.js';
+import { noteAnswer, noteWin } from './pet.js';
 
 export const KEY = 'mia-adventure-v1';
 export const BACKUP_KEY = 'mia-adventure-v1-backups';
@@ -120,6 +121,7 @@ export function recordAnswer(state, id, ok, now = Date.now()) {
     w.box = 0;
     state.xp += 1;
   }
+  noteAnswer(state, ok, now);
   w.due = now + INTERVALS[w.box] * DAY;
   state.words[id] = w;
 }
@@ -185,6 +187,7 @@ export function winWorld(state, key) {
   state.worldWins = total;
   state.worlds = { ...state.worlds, [key]: { ...r, wins } };
   state.games = { ...state.games, [key]: (state.games?.[key] || 0) + 1 };
+  noteWin(state);
   if (total % WORLD_WINS_PER_STAR) return false;
   state.bonusStars = (state.bonusStars || 0) + 1;
   return true;
@@ -194,6 +197,7 @@ export function winWorld(state, key) {
 export function winGame(state, key) {
   state.games = { ...state.games, [key]: (state.games?.[key] || 0) + 1 };
   state.winCount = (state.winCount || 0) + 1;
+  noteWin(state);
   if (state.winCount < WINS_PER_STAR) return false;
   state.winCount = 0;
   state.bonusStars = (state.bonusStars || 0) + 1;

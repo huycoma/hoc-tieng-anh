@@ -66,6 +66,7 @@ export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep
           status.textContent = '';
           show(result);
           if (ok) {
+            document.dispatchEvent(new CustomEvent('mia-read'));
             sfx('good');
             cheer('Đọc hay quá!');
             if (result.score >= 90) confetti();

@@ -3,6 +3,8 @@ import { mapView, levelView, reviewView, cambridgeView } from './views.js';
 import { parentView, lockParent } from './parent.js';
 import { arcadeView } from './arcade.js';
 import { giftsView } from './gifts.js';
+import { petView, catFigure } from './pet.js';
+import * as Pet from '../core/pet.js';
 import { createStore, parseImport } from '../core/state.js';
 import { ACTIVE, keysFor } from '../core/profiles.js';
 import { settingsView } from './settings.js';
@@ -15,7 +17,7 @@ import { FIREBASE } from '../config.js';
 const { key: KEY, backupKey } = keysFor(ACTIVE.id);
 const store = createStore(localStorage, undefined, KEY, backupKey);
 const root = document.getElementById('app');
-const views = { map: mapView, level: levelView, review: reviewView, cambridge: cambridgeView, gifts: giftsView, parent: parentView, race: arcadeView, settings: settingsView };
+const views = { map: mapView, level: levelView, review: reviewView, cambridge: cambridgeView, gifts: giftsView, pet: petView, parent: parentView, race: arcadeView, settings: settingsView };
 const TABS = [['map', '🗺️', 'Bản đồ'], ['review', '🔁', 'Ôn tập'], ['race', '🎮', 'Game'], ['cambridge', '🎓', 'Cambridge'], ['gifts', '🎁', 'Quà'], ['parent', '👩', 'Góc của mẹ'], ['settings', '⚙️', 'Cài đặt']];
 
 let busy = false;
@@ -28,17 +30,31 @@ const ctx = {
     ctx.words = CORE_WORDS.concat(custom);
     ctx.levels = buildLevels(LEVEL_TITLES, CORE_WORDS, custom);
   },
-  busy(v) { busy = v; },
+  busy(v) { busy = v; refreshFab(); },
   go(name, arg) {
     busy = false;
     stopSpeaking();
     if (name !== 'parent') lockParent();
     current = [name, arg];
+    refreshFab();
     for (const b of document.querySelectorAll('nav button')) b.classList.toggle('active', b.dataset.view === name || (name === 'level' && b.dataset.view === 'map'));
     window.scrollTo(0, 0);
     views[name](ctx, arg);
   },
 };
+
+// ---- Mèo con: nút nổi ở góc, hiện dấu ! khi mèo đói hoặc có cá chờ nhận ----
+const fab = h('button', { type: 'button', class: 'pet-fab', 'aria-label': 'Mèo con', onclick: () => ctx.go('pet') });
+function refreshFab() {
+  const hide = busy || current[0] === 'pet' || current[0] === 'parent';
+  fab.hidden = hide;
+  if (hide) return;
+  const { state } = store;
+  const alert = Pet.mood(state).tone === 'hungry' || Pet.claimable(state) > 0;
+  fab.replaceChildren(catFigure(state, 'mini'), alert ? h('i', { class: 'pet-dot' }, '!') : '');
+}
+document.body.append(fab);
+document.addEventListener('mia-read', () => store.update((s) => Pet.noteRead(s)));
 
 // ---- Đồng bộ ----
 let syncStatus = 'Chưa đồng bộ lần nào.';
@@ -112,6 +128,7 @@ document.body.append(h('nav', {}, TABS.map(([view, icon, label]) =>
   h('button', { type: 'button', 'data-view': view, onclick: () => ctx.go(view) }, h('span', {}, icon), label))));
 
 ctx.rebuild();
+setInterval(refreshFab, 60000);
 await handleLink();
 ctx.go('map');
 ctx.sync.run();

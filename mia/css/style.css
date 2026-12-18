@@ -391,3 +391,39 @@ nav button { min-width: 0; }
 .chest.chest100 .meter i { background: linear-gradient(90deg, #ffb04d, #ff7a00); }
 
 .listen-pair { justify-content: center; flex-wrap: wrap; }
+
+/* ---- Mèo con ---- */
+.cat { position: relative; display: inline-block; width: calc(150px * var(--size, 1)); height: calc(150px * var(--size, 1)); font-size: calc(110px * var(--size, 1)); line-height: 1; user-select: none; }
+.cat-body { display: block; text-align: center; filter: drop-shadow(0 6px 4px #0003); }
+.cat-wear { position: absolute; line-height: 1; pointer-events: none; }
+.cat-wear.on-head { top: -14%; left: 50%; transform: translateX(-50%); font-size: .5em; }
+.cat-wear.on-face { top: 33%; left: 50%; transform: translateX(-50%); font-size: .46em; }
+.cat-wear.on-neck { bottom: -6%; left: 50%; transform: translateX(-50%); font-size: .42em; }
+.cat-wear.on-side { top: 2%; right: -4%; font-size: .4em; }
+.cat.big { cursor: pointer; margin: 6px 0; animation: bob 2.6s ease-in-out infinite; }
+.cat.wiggle { animation: cat-wiggle .6s; }
+@keyframes cat-wiggle { 25% { transform: rotate(-12deg) scale(1.08); } 75% { transform: rotate(12deg) scale(1.08); } }
+.cat.mini { --size: .5; }
+.cat.hungry .cat-body { animation: cat-shake 1.6s infinite; }
+@keyframes cat-shake { 0%, 80%, 100% { transform: none; } 85% { transform: translateX(-4px); } 90% { transform: translateX(4px); } }
+.pet-hero { padding-bottom: 14px; }
+.pet-say { font-size: 1.15em; }
+.pet-name { font: inherit; font-weight: 700; padding: 6px 10px; border: 2px solid var(--edge); border-radius: 12px; width: 9em; max-width: 60%; }
+.stat-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin: 10px 0 6px; font-weight: 700; }
+.mission { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--edge); }
+.mission.done .m-icon { filter: none; }
+.mission:not(.done) .m-icon { filter: grayscale(.6); }
+.m-icon { font-size: 2rem; }
+.m-body { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.m-body small { color: var(--muted); }
+.m-got { font-size: 1.6rem; }
+.mission .btn { min-width: 92px; margin: 0; }
+.shop { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 90px; }
+.shop-item { display: grid; justify-items: center; gap: 4px; padding: 12px 6px; border: 0; border-radius: 20px; background: #fff; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 5px 0 var(--edge); }
+.shop-item.wearing { background: #eafff1; box-shadow: 0 5px 0 #86d9a5; }
+.shop-item:disabled { opacity: .55; cursor: default; }
+.shop-item .prize-icon { font-size: 2.2rem; }
+.pet-fab { position: fixed; z-index: 60; right: 10px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 66px; height: 66px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 5px 0 var(--edge), 0 8px 18px #7a3a9a40; cursor: pointer; display: grid; place-items: center; overflow: visible; }
+.pet-fab .cat { width: 56px; height: 56px; font-size: 50px; }
+.pet-fab[hidden] { display: none; }
+.pet-dot { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; background: #e03131; color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; animation: bob 1s infinite; }
