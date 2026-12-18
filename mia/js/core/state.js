@@ -160,8 +160,11 @@ export const starsEarned = (state) =>
 
 export const WINS_PER_STAR = 5;
 
-export const WORLD_PLAYS = 5;
-export const WORLD_WINS_PER_STAR = 2;
+export const WORLD_PLAYS = 6;
+export const WORLD_WINS_PER_STAR = 3;
+
+/** Còn bao nhiêu lần thắng (ở bất kỳ thế giới nào) nữa thì được 1 sao. */
+export const worldWinsToStar = (state) => WORLD_WINS_PER_STAR - ((state.worldWins || 0) % WORLD_WINS_PER_STAR);
 
 export const worldRecord = (state, key) => ({ plays: 0, wins: 0, ...state.worlds?.[key] });
 
@@ -177,9 +180,12 @@ export function playWorldOnce(state, key) {
 export function winWorld(state, key) {
   const r = worldRecord(state, key);
   const wins = r.wins + 1;
+  // Số lần thắng cộng dồn ở mọi thế giới: cứ đủ 3 lần là được 1 sao.
+  const total = (state.worldWins || 0) + 1;
+  state.worldWins = total;
   state.worlds = { ...state.worlds, [key]: { ...r, wins } };
   state.games = { ...state.games, [key]: (state.games?.[key] || 0) + 1 };
-  if (wins % WORLD_WINS_PER_STAR) return false;
+  if (total % WORLD_WINS_PER_STAR) return false;
   state.bonusStars = (state.bonusStars || 0) + 1;
   return true;
 }

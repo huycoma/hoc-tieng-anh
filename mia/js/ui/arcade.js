@@ -65,7 +65,7 @@ export function arcadeView(ctx, levelNumber) {
     })),
     h('h2', {}, '🌍 10 thế giới 3D'),
     h('p', { class: 'muted' }, `${KID} đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
-    h('p', { class: 'muted' }, `Mỗi thế giới chơi tối đa ${S.WORLD_PLAYS} lần. Qua được ${S.WORLD_WINS_PER_STAR} lần mới được 1 ⭐.`),
+    h('p', { class: 'muted' }, `Mỗi thế giới chơi tối đa ${S.WORLD_PLAYS} lần. Cứ thắng đủ ${S.WORLD_WINS_PER_STAR} lần (ở thế giới nào cũng được) là được 1 ⭐. Thắng thêm ${S.worldWinsToStar(state)} lần nữa được 1 ⭐.`),
     TEST_OPEN_WORLDS ? h('p', { class: 'testing' }, '🔓 Đang mở thử cả 10 thế giới') : null,
     h('div', { class: 'worlds' }, WORLDS.map((world) => {
       const open = TEST_OPEN_WORLDS || worldUnlocked(world, passed);
@@ -149,7 +149,7 @@ function showResult(ctx, { key, world, win, again, back, champion }) {
   ctx.root.replaceChildren(h('section', { class: 'card center pop' },
     h('p', { class: 'emoji bob' }, champion ? '👑' : win ? '🏆' : '💪'),
     h('h2', {}, champion ? `${KID} là Nữ hoàng Sô cô la!` : win ? `${KID} thắng rồi!` : 'Hết tim mất rồi'),
-    h('p', { class: 'meaning' }, star ? `Đủ ${world ? S.WORLD_WINS_PER_STAR : S.WINS_PER_STAR} lần thắng: +1 Sao Vàng ⭐` : win ? (world ? 'Qua thêm 1 lần nữa ở thế giới này là được 1 ⭐' : toNextStar(state)) : 'Chưa qua vòng này nên chưa được cộng sao.'),
+    h('p', { class: 'meaning' }, star ? `Đủ ${world ? S.WORLD_WINS_PER_STAR : S.WINS_PER_STAR} lần thắng: +1 Sao Vàng ⭐` : win ? (world ? `Thắng thêm ${S.worldWinsToStar(state)} lần nữa ở bất kỳ thế giới nào là được 1 ⭐` : toNextStar(state)) : 'Chưa qua vòng này nên chưa được cộng sao.'),
     world ? null : h('p', {}, fast ? `Vòng này nhanh ${fast} câu: +${fast} ⚡` : `Qua vòng và trả lời đúng trong ${FAST_SECONDS} giây để được sao nhanh ⚡`),
     fromFast > 0 ? h('p', { class: 'meaning' }, `Đủ ${S.FAST_PER_STAR} sao nhanh: +${fromFast} Sao Vàng ⭐`) : null,
     h('p', { class: 'muted' }, starLine(state)),
