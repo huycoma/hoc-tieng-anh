@@ -1,28 +1,54 @@
-// Mèo con của bé: kiếm cá khi học, cho mèo ăn, mua đồ mặc, làm nhiệm vụ mỗi ngày.
+// Mèo con của bé: kiếm cá khi học, chăm mèo (ăn, tắm, vuốt ve, chơi), mua đồ, đổi phòng, nhiệm vụ mỗi ngày.
 // Toàn hàm thuần trên state để dễ kiểm thử. Dữ liệu nằm ở state.pet và state.daily.
 const HOUR = 3600000;
 const HUNGER_PER_HOUR = 4; // đầy bụng thì khoảng 25 giờ mới đói meo
-const FEED_AMOUNT = 35;
+const DIRT_PER_HOUR = 3;
+const LOVE_LOSS_PER_HOUR = 2;
 export const FED_PER_LEVEL = 5;
 export const CORRECT_PER_FISH = 3;
 export const ALL_DONE_BONUS = 5;
+export const YARN_PER_DAY = 3;
+export const QUIZ_PER_DAY = 5;
+export const PATS_PER_FISH = 10;
+export const PAT_FISH_PER_DAY = 3;
 
 export const MISSIONS = [
   { id: 'learn', icon: '🧠', text: 'Trả lời đúng 10 câu', key: 'correct', goal: 10, fish: 3 },
   { id: 'play', icon: '🎮', text: 'Thắng 1 trò chơi', key: 'wins', goal: 1, fish: 3 },
   { id: 'read', icon: '🎤', text: 'Đọc to 3 từ hoặc câu', key: 'reads', goal: 3, fish: 3 },
+  { id: 'care', icon: '🐾', text: 'Chăm mèo 2 lần (ăn, tắm hoặc chơi)', key: 'cares', goal: 2, fish: 2 },
+];
+
+export const FOODS = [
+  { id: 'fish', icon: '🐟', name: 'Cá', cost: 1, fill: 35, love: 0 },
+  { id: 'milk', icon: '🥛', name: 'Sữa', cost: 2, fill: 55, love: 5 },
+  { id: 'cake', icon: '🍰', name: 'Bánh kem', cost: 4, fill: 80, love: 15 },
 ];
 
 /** slot: head, face, neck, side. Mỗi chỗ chỉ mặc được 1 món. */
 export const ITEMS = [
+  { id: 'star', icon: '⭐', name: 'Ngôi sao nhỏ', slot: 'side', cost: 5 },
   { id: 'flower', icon: '🌸', name: 'Hoa cài tai', slot: 'side', cost: 6 },
   { id: 'bow', icon: '🎀', name: 'Nơ hồng', slot: 'head', cost: 8 },
+  { id: 'bell', icon: '🔔', name: 'Chuông nhỏ', slot: 'neck', cost: 8 },
   { id: 'scarf', icon: '🧣', name: 'Khăn len', slot: 'neck', cost: 10 },
   { id: 'glasses', icon: '🕶️', name: 'Kính râm', slot: 'face', cost: 12 },
+  { id: 'cap', icon: '🧢', name: 'Mũ lưỡi trai', slot: 'head', cost: 14 },
   { id: 'hat', icon: '🎩', name: 'Mũ phù thủy nhỏ', slot: 'head', cost: 16 },
   { id: 'phones', icon: '🎧', name: 'Tai nghe', slot: 'neck', cost: 16 },
   { id: 'wings', icon: '🦋', name: 'Bướm bay cùng', slot: 'side', cost: 20 },
+  { id: 'rainbow', icon: '🌈', name: 'Cầu vồng nhỏ', slot: 'side', cost: 24 },
   { id: 'crown', icon: '👑', name: 'Vương miện', slot: 'head', cost: 30 },
+  { id: 'unicorn', icon: '🦄', name: 'Mũ kỳ lân', slot: 'head', cost: 36 },
+];
+
+export const ROOMS = [
+  { id: 'home', name: 'Phòng nhỏ ấm áp', cost: 0, deco: '🛋️🪴' },
+  { id: 'pink', name: 'Phòng công chúa', cost: 12, deco: '🏰🎀' },
+  { id: 'garden', name: 'Vườn hoa', cost: 16, deco: '🌷🦋' },
+  { id: 'sea', name: 'Bãi biển', cost: 22, deco: '🐚🌴' },
+  { id: 'night', name: 'Đêm đầy sao', cost: 28, deco: '🌙✨' },
+  { id: 'candy', name: 'Xứ kẹo ngọt', cost: 34, deco: '🍭🍩' },
 ];
 
 export const dayKey = (now = Date.now()) => {
@@ -33,16 +59,23 @@ export const dayKey = (now = Date.now()) => {
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
 export function ensurePet(state, now = Date.now()) {
-  if (!state.pet || typeof state.pet !== 'object') {
-    state.pet = { name: 'Mimi', fish: 0, crumbs: 0, fed: 0, food: 55, foodAt: now, owned: [], wear: {}, streak: 0, best: 0, lastDay: '' };
-  }
-  return state.pet;
+  if (!state.pet || typeof state.pet !== 'object') state.pet = {};
+  const p = state.pet;
+  const fill = (k, v) => { if (p[k] === undefined) p[k] = v; };
+  fill('name', 'Mimi'); fill('fish', 0); fill('crumbs', 0); fill('fed', 0);
+  fill('food', 55); fill('foodAt', now); fill('clean', 70); fill('cleanAt', now); fill('love', 30); fill('loveAt', now);
+  fill('owned', []); fill('wear', {}); fill('rooms', ['home']); fill('room', 'home');
+  fill('streak', 0); fill('best', 0); fill('lastDay', '');
+  return p;
 }
+
+const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0 };
 
 /** Sang ngày mới thì làm lại nhiệm vụ. */
 export function ensureDaily(state, now = Date.now()) {
   const day = dayKey(now);
-  if (!state.daily || state.daily.day !== day) state.daily = { day, correct: 0, wins: 0, reads: 0, claimed: [], bonus: false };
+  if (!state.daily || state.daily.day !== day) state.daily = { day, ...DAILY_ZERO, claimed: [], bonus: false };
+  else for (const [k, v] of Object.entries(DAILY_ZERO)) if (state.daily[k] === undefined) state.daily[k] = v;
   return state.daily;
 }
 
@@ -95,14 +128,12 @@ export function missionStatus(state, now = Date.now()) {
 export function claimMission(state, id, now = Date.now()) {
   const m = missionStatus(state, now).find((x) => x.id === id);
   if (!m || !m.done || m.claimed) return 0;
-  const daily = ensureDaily(state, now);
-  const pet = ensurePet(state, now);
-  daily.claimed.push(id);
-  pet.fish += m.fish;
+  ensureDaily(state, now).claimed.push(id);
+  ensurePet(state, now).fish += m.fish;
   return m.fish;
 }
 
-/** Làm đủ cả 3 nhiệm vụ trong ngày thì được thêm cá thưởng. */
+/** Làm đủ nhiệm vụ trong ngày thì được thêm cá thưởng. */
 export function claimBonus(state, now = Date.now()) {
   const daily = ensureDaily(state, now);
   if (daily.bonus || daily.claimed.length < MISSIONS.length) return 0;
@@ -115,31 +146,102 @@ export const claimable = (state, now = Date.now()) =>
   missionStatus(state, now).filter((m) => m.done && !m.claimed).length
   + (ensureDaily(state, now).claimed.length === MISSIONS.length && !state.daily.bonus ? 1 : 0);
 
-export function fullness(state, now = Date.now()) {
-  const pet = ensurePet(state, now);
-  return Math.max(0, Math.round(pet.food - ((now - pet.foodAt) / HOUR) * HUNGER_PER_HOUR));
-}
+const decay = (value, since, now, perHour) => Math.max(0, Math.round(value - ((now - since) / HOUR) * perHour));
+
+export const fullness = (state, now = Date.now()) => { const p = ensurePet(state, now); return decay(p.food, p.foodAt, now, HUNGER_PER_HOUR); };
+export const cleanliness = (state, now = Date.now()) => { const p = ensurePet(state, now); return decay(p.clean, p.cleanAt, now, DIRT_PER_HOUR); };
+export const love = (state, now = Date.now()) => { const p = ensurePet(state, now); return decay(p.love, p.loveAt, now, LOVE_LOSS_PER_HOUR); };
 
 export const mood = (state, now = Date.now()) => {
   const f = fullness(state, now);
-  if (f >= 70) return { face: '😻', text: 'no tròn, vui lắm!', tone: 'happy' };
-  if (f >= 35) return { face: '🐱', text: 'hơi đói bụng', tone: 'ok' };
-  return { face: '😿', text: 'đói meo, bé cho ăn nhé', tone: 'hungry' };
+  const dirty = cleanliness(state, now) < 30;
+  if (f < 35) return { face: '😿', text: 'đói meo, bé cho ăn nhé', tone: 'hungry', dirty };
+  if (dirty) return { face: '🐱', text: 'lem luốc, cần được tắm', tone: 'ok', dirty };
+  if (f >= 70) return { face: '😻', text: 'no tròn, vui lắm!', tone: 'happy', dirty };
+  return { face: '🐱', text: 'hơi đói bụng', tone: 'ok', dirty };
 };
 
 export const level = (state) => Math.floor((state.pet?.fed || 0) / FED_PER_LEVEL) + 1;
 export const levelTitle = (n) => (n >= 8 ? 'Mèo hoàng gia' : n >= 4 ? 'Mèo lớn' : n >= 2 ? 'Mèo nhí' : 'Mèo con');
 
-/** Cho ăn: tốn 1 cá. Trả về 'ok', 'full' (no rồi) hoặc 'none' (hết cá). */
-export function feed(state, now = Date.now()) {
+function addLove(state, amount, now) {
   const pet = ensurePet(state, now);
+  pet.love = Math.min(100, love(state, now) + amount);
+  pet.loveAt = now;
+}
+
+/** Cho ăn: tốn cá. Trả về 'ok', 'full' (no rồi) hoặc 'none' (hết cá). */
+export function feed(state, foodId = 'fish', now = Date.now()) {
+  const pet = ensurePet(state, now);
+  const food = FOODS.find((x) => x.id === foodId);
+  if (!food) return 'none';
   if (fullness(state, now) >= 95) return 'full';
-  if (pet.fish < 1) return 'none';
-  pet.fish -= 1;
-  pet.food = Math.min(100, fullness(state, now) + FEED_AMOUNT);
+  if (pet.fish < food.cost) return 'none';
+  pet.fish -= food.cost;
+  pet.food = Math.min(100, fullness(state, now) + food.fill);
   pet.foodAt = now;
   pet.fed += 1;
+  if (food.love) addLove(state, food.love, now);
+  const daily = ensureDaily(state, now);
+  daily.feeds += 1;
+  daily.cares += 1;
   return 'ok';
+}
+
+/** Tắm miễn phí. Trả về 'ok' hoặc 'clean' (đang sạch rồi). */
+export function bathe(state, now = Date.now()) {
+  const pet = ensurePet(state, now);
+  if (cleanliness(state, now) >= 90) return 'clean';
+  pet.clean = 100;
+  pet.cleanAt = now;
+  addLove(state, 10, now);
+  const daily = ensureDaily(state, now);
+  daily.baths += 1;
+  daily.cares += 1;
+  return 'ok';
+}
+
+/** Vuốt ve một cái. Cứ 10 cái được 1 cá (tối đa 3 cá mỗi ngày). Trả về số cá vừa được. */
+export function pat(state, now = Date.now()) {
+  const daily = ensureDaily(state, now);
+  addLove(state, 2, now);
+  daily.pats += 1;
+  if (daily.pats % PATS_PER_FISH === 0 && daily.patFish < PAT_FISH_PER_DAY) {
+    daily.patFish += 1;
+    ensurePet(state, now).fish += 1;
+    return 1;
+  }
+  return 0;
+}
+
+export const yarnLeft = (state, now = Date.now()) => Math.max(0, YARN_PER_DAY - ensureDaily(state, now).yarn);
+
+/** Bắt đầu một lượt bắt bóng len. Vào chơi là tính 1 lượt. */
+export function startYarn(state, now = Date.now()) {
+  if (!yarnLeft(state, now)) return false;
+  const daily = ensureDaily(state, now);
+  daily.yarn += 1;
+  daily.cares += 1;
+  addLove(state, 5, now);
+  return true;
+}
+
+/** Cứ 4 quả bóng bắt được thì 1 cá, tối đa 3 cá mỗi lượt. */
+export function finishYarn(state, caught, now = Date.now()) {
+  const fish = Math.min(3, Math.floor(caught / 4));
+  ensurePet(state, now).fish += fish;
+  return fish;
+}
+
+export const quizLeft = (state, now = Date.now()) => Math.max(0, QUIZ_PER_DAY - ensureDaily(state, now).asked);
+
+/** Mèo hỏi bài: mỗi ngày tối đa 5 câu. Đúng được 1 cá. Trả về số cá được. */
+export function answerQuiz(state, ok, now = Date.now()) {
+  if (!quizLeft(state, now)) return 0;
+  ensureDaily(state, now).asked += 1;
+  if (!ok) return 0;
+  ensurePet(state, now).fish += 1;
+  return 1;
 }
 
 /** Mua đồ. Trả về 'ok', 'owned' hoặc 'poor'. Mua xong mặc luôn. */
@@ -163,6 +265,20 @@ export function toggleWear(state, id, now = Date.now()) {
   if (pet.wear[item.slot] === id) delete pet.wear[item.slot];
   else pet.wear[item.slot] = id;
   return true;
+}
+
+/** Mua phòng mới (rồi dọn mèo vào ở) hoặc chuyển sang phòng đã có. Trả về 'ok', 'poor' hoặc 'none'. */
+export function chooseRoom(state, id, now = Date.now()) {
+  const pet = ensurePet(state, now);
+  const room = ROOMS.find((x) => x.id === id);
+  if (!room) return 'none';
+  if (!pet.rooms.includes(id)) {
+    if (pet.fish < room.cost) return 'poor';
+    pet.fish -= room.cost;
+    pet.rooms.push(id);
+  }
+  pet.room = id;
+  return 'ok';
 }
 
 export function rename(state, name) {

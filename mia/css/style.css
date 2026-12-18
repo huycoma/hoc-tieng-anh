@@ -427,3 +427,47 @@ nav button { min-width: 0; }
 .pet-fab .cat { width: 56px; height: 56px; font-size: 50px; }
 .pet-fab[hidden] { display: none; }
 .pet-dot { position: absolute; top: -4px; right: -4px; width: 24px; height: 24px; border-radius: 50%; background: #e03131; color: #fff; font-style: normal; font-weight: 800; display: grid; place-items: center; animation: bob 1s infinite; }
+/* Mèo vẽ SVG (đè lên kiểu cũ) */
+.cat { width: calc(170px * var(--size, 1)); height: calc(161px * var(--size, 1)); font-size: calc(100px * var(--size, 1)); }
+.cat-body { height: 100%; }
+.cat-body svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 8px 5px #0003); overflow: visible; }
+.cat-wear.on-head { top: -10%; left: 50%; font-size: .5em; }
+.cat-wear.on-face { top: 46%; left: 50%; font-size: .5em; }
+.cat-wear.on-neck { bottom: -4%; left: 50%; font-size: .4em; }
+.cat-wear.on-side { top: 6%; right: 0; font-size: .38em; }
+.pet-fab .cat { width: 58px; height: 55px; font-size: 40px; }
+.cat.big:hover .cat-body svg { filter: drop-shadow(0 10px 6px #0004) brightness(1.04); }
+/* ---- Mèo con: phòng, tab, chăm sóc, chơi ---- */
+.pet-hero { padding: 10px 10px 14px; overflow: hidden; }
+.room { position: relative; height: 240px; margin: 0 -2px 6px; border-radius: 24px; display: grid; place-items: end center; padding-bottom: 14px; overflow: hidden; box-shadow: inset 0 -26px 0 #0000001a; background: linear-gradient(#ffe9c7 0 62%, #d9a066 62%); }
+.room .cat.big { margin: 0; z-index: 1; }
+.room-deco { position: absolute; left: 0; right: 0; top: 14px; display: flex; justify-content: space-around; font-size: 2.2rem; opacity: .95; letter-spacing: 1.5rem; }
+.room-pink { background: linear-gradient(#ffd0ea 0 62%, #f7a8cf 62%); }
+.room-garden { background: linear-gradient(#cdeeff 0 58%, #7fd37a 58%); }
+.room-sea { background: linear-gradient(#aee4ff 0 55%, #ffe29a 55%); }
+.room-night { background: linear-gradient(#2c2a6e 0 62%, #4b3f9a 62%); }
+.room-candy { background: linear-gradient(#ffe0f3 0 55%, #d8a0ff 55%); }
+.cat.dirty .cat-body svg { filter: drop-shadow(0 8px 5px #0003) sepia(.45) brightness(.93); }
+.float-bit { position: absolute; bottom: 30%; font-style: normal; font-size: 1.6rem; pointer-events: none; animation: float-up 1.7s ease-out forwards; z-index: 2; }
+@keyframes float-up { to { transform: translateY(-150px) scale(1.4); opacity: 0; } }
+.pet-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+.pet-tabs button { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; font: inherit; font-size: .78rem; font-weight: 700; color: var(--muted); border: 0; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--edge); cursor: pointer; }
+.pet-tabs button span { font-size: 1.5rem; }
+.pet-tabs button.on { background: linear-gradient(180deg, #ff7fc0, var(--main)); color: #fff; box-shadow: 0 4px 0 var(--main-dark); }
+.meters { display: grid; gap: 4px; margin: 10px 0 4px; }
+.pet-meter small { font-weight: 700; }
+.foods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.food { display: grid; justify-items: center; gap: 2px; padding: 10px 4px; border: 0; border-radius: 20px; background: #fff; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 5px 0 var(--edge); }
+.food:disabled { opacity: .5; cursor: default; }
+.food .prize-icon { font-size: 2.2rem; }
+.bath { margin-top: 8px; }
+.play-card h3 { margin: 0 0 6px; }
+.yarn-field { position: relative; height: 320px; margin-top: 8px; border-radius: 22px; background: repeating-linear-gradient(45deg, #fff0f7 0 16px, #ffe3f0 16px 32px); overflow: hidden; touch-action: manipulation; }
+.yarn { position: absolute; width: 64px; height: 64px; padding: 0; border: 0; background: none; font-size: 3rem; line-height: 1; cursor: pointer; animation: yarn-pop .3s; }
+.yarn.caught { animation: none; transform: scale(1.4); }
+@keyframes yarn-pop { from { transform: scale(.2); } }
+.quiz-options { display: grid; gap: 8px; margin: 12px 0; }
+.quiz-options .btn { margin: 0; font-size: 1.15rem; }
+.room-card .prize-icon { font-size: 1.8rem; }
+.room { height: 270px; }
+.room .cat { width: calc(205px * var(--size, 1)); height: calc(194px * var(--size, 1)); font-size: calc(118px * var(--size, 1)); }
