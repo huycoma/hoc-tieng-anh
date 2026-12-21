@@ -1,3 +1,4 @@
+import { playClip, stopClip } from './clips.js';
 // Giọng đọc và nhận giọng nói của trình duyệt (miễn phí, không gửi dữ liệu đi đâu do mình quản lý).
 const synth = 'speechSynthesis' in window ? window.speechSynthesis : null;
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -125,7 +126,18 @@ function begin(text, rate) {
   step();
 }
 
+let turn = 0;
+/** Đọc to: ưu tiên giọng thu sẵn (luôn phát được), không có thì dùng giọng máy. */
 export function say(text, rate = 1) {
+  const mine = ++turn;
+  const slow = rate <= 0.6;
+  clearTimeout(timer);
+  synth?.cancel();
+  playClip(text, { name: slow ? 's' : 'v', speed: slow ? 1 : 1 + (rate - 1) * 0.6 })
+    .then(ok => { if (!ok && mine === turn) sayVoice(text, rate); });
+}
+
+function sayVoice(text, rate) {
   if (!synth) return;
   playbackMode();
   clearTimeout(timer);
@@ -157,6 +169,8 @@ if (synth) {
 }
 
 export function stopSpeaking() {
+  turn++;
+  stopClip();
   clearTimeout(timer);
   current = null;
   synth?.cancel();
