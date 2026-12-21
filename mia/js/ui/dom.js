@@ -19,7 +19,7 @@ export function toast(message) {
 }
 
 const PREFS_KEY = 'mia-prefs';
-const SPEEDS = { slow: 0.65, normal: 1, natural: 1.55 };
+const SPEEDS = { slow: 0.8, normal: 1, natural: 1.3 };
 export function prefs() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(PREFS_KEY)); } catch { /* dùng mặc định */ }
@@ -28,7 +28,7 @@ export function prefs() {
 export const savePrefs = (patch) => localStorage.setItem(PREFS_KEY, JSON.stringify({ ...prefs(), ...patch }));
 export const englishVoices = () => (window.speechSynthesis?.getVoices() || []).filter((v) => /^en[-_]/i.test(v.lang) && !/Siri/i.test(v.name));
 
-export const RATE = 0.7; // vừa phải cho bé nghe rõ
+export const RATE = 0.95; // gần tốc độ nói thường, bé vẫn nghe rõ
 export const SLOW_RATE = 0.45;
 
 let run = 0;
@@ -61,7 +61,8 @@ export function speak(text, rate = RATE, { normal = false } = {}) {
     if (voice) u.voice = voice;
     return u;
   };
-  const slow = rate <= SLOW_RATE || (speed === 'slow' && !normal);
+  // Chỉ nút 🐢 Nghe chậm mới đọc từng từ. Cài đặt Chậm chỉ giảm tốc độ nhẹ.
+  const slow = rate <= SLOW_RATE;
   if (!slow) { speechSynthesis.speak(make(text)); return; }
   if (!/\s/.test(String(text).trim()) && playSlow(text)) return;
   // iPhone thường bỏ qua chỉnh tốc độ, nên đọc chậm = đọc từng từ có nghỉ; một từ thì đọc 2 lần.

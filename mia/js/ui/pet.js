@@ -4,6 +4,11 @@ import * as P from '../core/pet.js';
 import * as S from '../core/state.js';
 import { shuffle } from '../core/util.js';
 import { catSvg } from './catart.js';
+import { roomSvg } from './rooms.js';
+
+// Việc cần làm sau lần vẽ lại kế tiếp: nháy sáng khi mua đồ, hiệu ứng khi chuyển phòng.
+const next = { flash: false, room: false };
+const thumb = (id) => { const e = h('span', { class: 'room-thumb', 'aria-hidden': 'true' }); e.innerHTML = roomSvg(id); return e; };
 
 const HELLO = ['Hello! I love you!', 'Let us play today!', 'You are so smart!', 'I am happy!', 'Good morning, friend!'];
 const YUM = ['Yummy! Thank you!', 'Delicious!', 'Meow! I love it!'];
@@ -15,7 +20,7 @@ let tab = 'care';
 export function catFigure(state, extra = '') {
   const pet = P.ensurePet(state);
   const mood = P.mood(state);
-  const size = Math.min(1.25, 0.85 + (P.level(state) - 1) * 0.06);
+  const size = Math.min(1.1, 0.85 + (P.level(state) - 1) * 0.04);
   const worn = Object.values(pet.wear).map((id) => P.ITEMS.find((x) => x.id === id)).filter(Boolean);
   const body = h('span', { class: 'cat-body', 'aria-hidden': 'true' });
   body.innerHTML = catSvg(mood.tone);
@@ -45,21 +50,137 @@ export function petView(ctx) {
   const room = P.ROOMS.find((r) => r.id === pet.room) || P.ROOMS[0];
 
   const figure = catFigure(state, 'big');
-  const scene = h('div', { class: `room room-${room.id}` },
-    h('span', { class: 'room-deco', 'aria-hidden': 'true' }, room.deco), figure);
+  const backdrop = h('div', { class: 'room-back', 'aria-hidden': 'true' });
+  backdrop.innerHTML = roomSvg(room.id);
+  const hint = h('p', { class: 'bath-hint' });
+  const scrub = h('span', { class: 'meter bath-meter' }, h('i', { style: 'width:0%' }));
+  const scene = h('div', { class: `room room-${room.id} ${next.room ? 'switching' : ''}` },
+    backdrop, h('i', { class: 'room-shadow' }), figure, hint, scrub);
   const loveBar = h('i', { style: `width:${P.love(state)}%` });
-  figure.addEventListener('click', () => {
-    figure.classList.remove('wiggle');
-    void figure.offsetWidth;
-    figure.classList.add('wiggle');
+  let bathing = false;
+  let bathNow = () => {};
+
+  // Vuốt ve và tắm bằng ngón tay: kéo ngón tay lên mèo. Chạm nhẹ một cái cũng được vuốt.
+  const svgEl = figure.querySelector('svg');
+  const sponge = h('i', { class: 'sponge', 'aria-hidden': 'true' }, '🧽');
+  figure.append(sponge);
+  let touch = null;
+  let rubbed = 0;
+  let petted = 0;
+  let foamCount = 0;
+  const dirt0 = Math.max(0.15, 1 - P.cleanliness(state) / 100);
+  const patOnce = () => {
     let got = 0;
     change((s) => { got = P.pat(s); });
     loveBar.style.width = `${P.love(state)}%`;
-    floatBits(scene, ['💖', '💗', '💕'], 3);
+    floatBits(scene, ['💖', '💗', '💕'], 2);
     sfx('tap');
     if (got) toast('Vuốt ve ngoan quá! +1 🐟');
-    else if (state.daily.pats % 4 === 1) speak(pick(HELLO));
+    else if (state.daily.pats % 5 === 1) speak(pick(HELLO));
+  };
+  const foam = (x, y) => {
+    if (foamCount > 70) return;
+    foamCount += 1;
+    const size = 16 + Math.random() * 22;
+    figure.append(h('i', { class: 'foam-bit', style: `left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px` }));
+  };
+  const finishBath = () => {
+    bathing = false;
+    figure.classList.remove('bathing');
+    scene.classList.remove('bathing');
+    figure.classList.add('rinse');
+    floatBits(scene, ['🫧', '✨', '💦'], 14);
+    sfx('win');
+    speak('So clean! Thank you!');
+    change((s) => P.bathe(s));
+    setTimeout(redraw, 1500);
+  };
+  figure.addEventListener('pointerdown', (e) => {
+    touch = { x: e.clientX, y: e.clientY, moved: 0 };
+    try { figure.setPointerCapture(e.pointerId); } catch { /* máy cũ */ }
+    if (bathing) sponge.style.opacity = '1';
   });
+  figure.addEventListener('pointermove', (e) => {
+    if (!touch) return;
+    const rect = figure.getBoundingClientRect();
+    const d = Math.hypot(e.clientX - touch.x, e.clientY - touch.y);
+    touch.x = e.clientX;
+    touch.y = e.clientY;
+    touch.moved += d;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (bathing) {
+      sponge.style.transform = `translate(${x - 20}px, ${y - 20}px)`;
+      rubbed += d;
+      if (Math.floor(rubbed / 24) > foamCount) foam(x, y);
+      const pct = Math.min(100, (rubbed / 650) * 100);
+      scrub.firstChild.style.width = `${pct}%`;
+      if (svgEl) svgEl.style.filter = `drop-shadow(0 8px 5px #0003) sepia(${(dirt0 * (1 - pct / 100) * 0.5).toFixed(2)})`;
+      if (pct >= 100) finishBath();
+    } else {
+      petted += d;
+      if (petted >= 90) {
+        petted = 0;
+        figure.classList.add('purr');
+        patOnce();
+      }
+    }
+  });
+  const lift = () => {
+    if (!touch) return;
+    const tap = touch.moved < 10;
+    touch = null;
+    sponge.style.opacity = '0';
+    if (tap && !bathing) {
+      figure.classList.remove('wiggle');
+      void figure.offsetWidth;
+      figure.classList.add('wiggle');
+      patOnce();
+    }
+    setTimeout(() => figure.classList.remove('purr'), 400);
+  };
+  figure.addEventListener('pointerup', lift);
+  figure.addEventListener('pointercancel', lift);
+  figure.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') patOnce(); });
+  figure.tabIndex = 0;
+  figure.setAttribute('role', 'button');
+  figure.setAttribute('aria-label', `Vuốt ve ${pet.name}`);
+
+  // Vào chế độ tắm: mèo hơi lem luốc, bé xoa ngón tay lên mèo cho đến khi sạch.
+  bathNow = () => {
+    if (bathing) { bathing = false; figure.classList.remove('bathing'); scene.classList.remove('bathing'); return redraw(); }
+    if (P.cleanliness(state) >= 90) return toast(`${pet.name} đang thơm tho rồi!`);
+    bathing = true;
+    rubbed = 0;
+    figure.classList.add('bathing');
+    scene.classList.add('bathing');
+    hint.textContent = '🧼 Dùng ngón tay xoa lên mèo để tắm nhé!';
+    scrub.firstChild.style.width = '0%';
+    if (svgEl) svgEl.style.filter = `drop-shadow(0 8px 5px #0003) sepia(${(dirt0 * 0.5).toFixed(2)})`;
+    sfx('tap');
+  };
+
+  // Mèo tự đi dạo quanh phòng: đi qua lại, lúc gần lúc xa (xa thì nhỏ hơn), quay đầu theo hướng đi.
+  const body = figure.querySelector('.cat-body');
+  let at = 50;
+  const roam = () => {
+    if (!figure.isConnected) return;
+    if (!bathing && !touch) {
+      const to = 24 + Math.random() * 52;
+      const far = Math.random();
+      const secs = Math.max(1.6, Math.abs(to - at) / 11);
+      figure.style.transitionDuration = `${secs}s`;
+      body.style.transform = `scaleX(${to < at ? -1 : 1})`;
+      figure.style.left = `${to}%`;
+      figure.style.bottom = `${10 + far * 34}px`;
+      figure.style.setProperty('--far', String(1 - far * 0.22));
+      figure.classList.add('walking');
+      at = to;
+      setTimeout(() => figure.classList.remove('walking'), secs * 1000);
+    }
+    setTimeout(roam, 3200 + Math.random() * 3000);
+  };
+  setTimeout(roam, 900);
 
   const nameBox = h('input', { value: pet.name, maxlength: '14', 'aria-label': 'Tên mèo', class: 'pet-name' });
   nameBox.addEventListener('change', () => change((s) => P.rename(s, nameBox.value)));
@@ -88,15 +209,7 @@ export function petView(ctx) {
           h('p', { class: 'muted' }, `Lớn thêm: ${pet.fed % P.FED_PER_LEVEL}/${P.FED_PER_LEVEL} bữa ăn nữa là ${pet.name} lớn lên. Bấm vào ${pet.name} để vuốt ve (10 cái được 1 🐟, tối đa ${P.PAT_FISH_PER_DAY} 🐟 mỗi ngày).`)),
         h('h2', {}, '🍽️ Cho ăn'),
         h('div', { class: 'foods' }, P.FOODS.map(feedBtn)),
-        h('button', { class: 'btn primary wide bath', type: 'button', onclick: () => {
-          let result;
-          change((s) => { result = P.bathe(s); });
-          if (result === 'clean') return toast(`${pet.name} đang thơm tho rồi!`);
-          sfx('win');
-          floatBits(scene, ['🫧', '🛁', '✨'], 14);
-          speak('So clean! Thank you!');
-          setTimeout(redraw, 1300);
-        } }, '🛁 Tắm cho mèo (miễn phí)'),
+        h('button', { class: 'btn primary wide bath', type: 'button', onclick: () => bathNow() }, '🛁 Tắm cho mèo: xoa bằng ngón tay'),
       ];
     },
     play() {
@@ -143,10 +256,15 @@ export function petView(ctx) {
         const owned = pet.rooms.includes(r.id);
         return h('button', { class: `shop-item room-card ${pet.room === r.id ? 'wearing' : ''}`, type: 'button', disabled: !owned && pet.fish < r.cost, onclick: () => {
           let result;
+          const was = pet.room;
           change((s) => { result = P.chooseRoom(s, r.id); });
-          if (result === 'ok') { sfx('win'); if (!owned) confetti(40); }
+          if (result === 'ok') {
+            sfx('win');
+            if (!owned) confetti(40);
+            if (was !== r.id) { next.room = true; next.flash = true; toast(`${pet.name} chuyển sang ${r.name}!`); }
+          }
           redraw();
-        } }, h('span', { class: 'prize-icon', 'aria-hidden': 'true' }, r.deco), h('b', {}, r.name),
+        } }, thumb(r.id), h('b', {}, r.name),
         h('small', {}, pet.room === r.id ? '✔ Đang ở đây' : owned ? 'Bấm để chuyển vào' : `${r.cost} 🐟`));
       });
       const items = P.ITEMS.map((item) => {
@@ -159,6 +277,7 @@ export function petView(ctx) {
             change((s) => { result = P.buy(s, item.id); });
             if (result === 'ok') { sfx('win'); confetti(40); speak('I love it!'); }
           }
+          next.flash = true;
           redraw();
         } },
         h('span', { class: 'prize-icon', 'aria-hidden': 'true' }, item.icon),
@@ -169,13 +288,14 @@ export function petView(ctx) {
     },
   };
 
-  ctx.root.replaceChildren(
-    h('section', { class: 'hero pet-hero' },
-      scene,
-      h('p', { class: 'pet-say' }, `${pet.name} ${mood.text}`),
-      h('p', {}, `${P.levelTitle(lv)} · cấp ${lv} · 🔥 ${P.liveStreak(state)} ngày học liền · 🐟 ${pet.fish} cá`)),
-    tabs,
-    ...panels[tab]());
+  // Khung mèo nằm cố định ở đầu màn hình: bé đổi đồ, đổi phòng ở bên dưới vẫn thấy mèo thay đổi ngay.
+  const stage = h('section', { class: `pet-stage ${next.flash ? 'flash' : ''}` },
+    scene,
+    h('p', { class: 'pet-say' }, `${pet.name} ${mood.text}`),
+    h('p', { class: 'pet-sub' }, `${P.levelTitle(lv)} · cấp ${lv} · 🔥 ${P.liveStreak(state)} · 🐟 ${pet.fish} cá`));
+  next.flash = false;
+  next.room = false;
+  ctx.root.replaceChildren(stage, tabs, ...panels[tab]());
 }
 
 /** Bắt bóng len: bóng hiện ở chỗ ngẫu nhiên khoảng 1 giây, bấm trúng là bắt được. */

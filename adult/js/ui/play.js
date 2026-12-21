@@ -200,7 +200,7 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
     if ('quit' in data) { token++; stopListening(); return onQuit(); }
     if ('say' in data) {
       if (data.speed === 'slow') return say(data.say, 0.55);
-      if (data.speed === 'normal') return say(data.say, state.rate > 0.6 ? state.rate : 0.8);
+      if (data.speed === 'normal') return say(data.say, 1);
       return speakIt(data.say);
     }
     if ('flip' in data) return el.classList.toggle('turned');

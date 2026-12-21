@@ -24,7 +24,7 @@ export const BOXES = [
 ];
 
 export const spent = s => (s.gifts || []).reduce((n, g) => n + g.cost, 0);
-export const starsLeft = s => Math.max(0, s.xp - spent(s));
+export const starsLeft = P.starsLeft;
 
 export function playsLeft(s, key, day) {
   const used = s.plays?.day === day ? s.plays.counts[key] || 0 : 0;

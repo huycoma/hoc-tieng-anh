@@ -10,7 +10,7 @@ const DAY = 86400000;
 const INTERVALS = [0, 1, 2, 4, 8, 16, 32];
 
 export const defaultState = () => ({
-  v: 1, base: BASE_LEVELS, updatedAt: 0, xp: 0,
+  v: 1, base: BASE_LEVELS, worldsV: 2, updatedAt: 0, xp: 0,
   levels: {}, words: {}, cambridge: {}, custom: [], gifts: [], hiddenGifts: [], requests: [], pin: '', bonusStars: 0, winCount: 0, fastStars: 0, games: {}, last: 1,
 });
 
@@ -33,6 +33,8 @@ export function normalize(raw, newBase = BASE_LEVELS) {
   const s = { ...d, ...(isObj(raw) ? raw : {}) };
   for (const k of ['levels', 'words', 'cambridge', 'games']) if (!isObj(s[k])) s[k] = {};
   for (const k of ['custom', 'gifts', 'hiddenGifts', 'requests']) if (!Array.isArray(s[k])) s[k] = [];
+  // Bản mới của 10 thế giới: làm lại từ đầu một lần (sao đã kiếm vẫn giữ).
+  if (isObj(raw) && raw.worldsV !== 2) { s.worlds = {}; s.worldWins = 0; s.worldsV = 2; }
   return migrateBase(s, newBase);
 }
 
@@ -162,7 +164,7 @@ export const starsEarned = (state) =>
 
 export const WINS_PER_STAR = 5;
 
-export const WORLD_PLAYS = 6;
+export const WORLD_MAX_WINS = 5; // thắng đủ 5 vòng thì thế giới đó khóa lại
 export const WORLD_WINS_PER_STAR = 3;
 
 /** Còn bao nhiêu lần thắng (ở bất kỳ thế giới nào) nữa thì được 1 sao. */
@@ -170,10 +172,12 @@ export const worldWinsToStar = (state) => WORLD_WINS_PER_STAR - ((state.worldWin
 
 export const worldRecord = (state, key) => ({ plays: 0, wins: 0, ...state.worlds?.[key] });
 
-/** Tính một lượt chơi thế giới. Trả về false nếu đã hết lượt. */
+export const worldLocked = (state, key) => worldRecord(state, key).wins >= WORLD_MAX_WINS;
+
+/** Tính một lượt chơi thế giới (không giới hạn lượt). Trả về false nếu thế giới đã khóa vì thắng đủ 5 vòng. */
 export function playWorldOnce(state, key) {
   const r = worldRecord(state, key);
-  if (r.plays >= WORLD_PLAYS) return false;
+  if (r.wins >= WORLD_MAX_WINS) return false;
   state.worlds = { ...state.worlds, [key]: { ...r, plays: r.plays + 1 } };
   return true;
 }

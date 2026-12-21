@@ -116,7 +116,7 @@ export function startReader(root, { state, topic, onScore, onExit }) {
     if ('open' in data) { at = Number(data.open); return render(); }
     if ('list' in data) { at = null; return render(); }
     if ('step' in data) { at += Number(data.step); return render(); }
-    if ('hear' in data) return say(items()[at].en, state.rate > 0.6 ? state.rate : 0.8);
+    if ('hear' in data) return say(items()[at].en, 1);
     if ('slow' in data) return say(items()[at].en, 0.55);
     if ('mic' in data) return record();
   };

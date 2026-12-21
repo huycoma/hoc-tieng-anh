@@ -125,7 +125,7 @@ function begin(text, rate) {
   step();
 }
 
-export function say(text, rate = 0.8) {
+export function say(text, rate = 1) {
   if (!synth) return;
   playbackMode();
   clearTimeout(timer);

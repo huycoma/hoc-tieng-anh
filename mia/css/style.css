@@ -471,3 +471,57 @@ nav button { min-width: 0; }
 .room-card .prize-icon { font-size: 1.8rem; }
 .room { height: 270px; }
 .room .cat { width: calc(205px * var(--size, 1)); height: calc(194px * var(--size, 1)); font-size: calc(118px * var(--size, 1)); }
+
+/* ---- Khung mèo cố định + phòng 3D + tắm bằng tay ---- */
+.pet-stage { position: sticky; top: 0; z-index: 30; margin: 0 -6px 10px; padding: 8px 8px 8px; text-align: center; color: #fff; border-radius: 0 0 28px 28px; background: linear-gradient(135deg, #ff5cab, #a66bff 60%, #5ec8ff); box-shadow: 0 8px 0 #7b46c9, 0 14px 24px #7a3a9a55; }
+.pet-stage .pet-say { margin: 6px 0 0; font-weight: 800; font-size: 1.05em; text-shadow: 0 2px 0 #7b46c9; }
+.pet-stage .pet-sub { margin: 2px 0 0; font-size: .85em; font-weight: 700; opacity: .95; }
+.pet-stage.flash { animation: stage-flash .9s; }
+@keyframes stage-flash { 0% { filter: brightness(1.6) saturate(1.4); } 100% { filter: none; } }
+.pet-stage .room { position: relative; height: 215px; margin: 0; padding: 0; display: block; border-radius: 22px; overflow: hidden; background: #ffe9c7; box-shadow: inset 0 0 0 4px #ffffffaa, 0 4px 10px #0003; }
+.pet-stage .room.switching { animation: room-switch .8s ease-out; }
+@keyframes room-switch { 0% { transform: scale(.9) rotateY(-50deg); opacity: .2; filter: brightness(2); } 60% { transform: scale(1.03); } 100% { transform: none; opacity: 1; filter: none; } }
+.room-back { position: absolute; inset: 0; }
+.room-back svg { display: block; width: 100%; height: 100%; }
+.room-shadow { position: absolute; left: 50%; bottom: 8px; width: 150px; height: 22px; margin-left: -75px; border-radius: 50%; background: radial-gradient(#0000007a, #0000 70%); }
+.pet-stage .room .cat { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: calc(140px * var(--size, 1)); height: calc(133px * var(--size, 1)); font-size: calc(80px * var(--size, 1)); margin: 0; animation: none; touch-action: none; cursor: grab; z-index: 2; outline: none; -webkit-tap-highlight-color: transparent; }
+.pet-stage .room .cat.wiggle { animation: cat-wiggle-c .6s; }
+@keyframes cat-wiggle-c { 25% { transform: translateX(-50%) rotate(-10deg); } 75% { transform: translateX(-50%) rotate(10deg); } }
+.pet-stage .room .cat.purr { animation: cat-purr .25s infinite; }
+@keyframes cat-purr { 50% { transform: translateX(-50%) scale(1.04, .97); } }
+.pet-stage .float-bit { bottom: 38%; z-index: 4; }
+.room.bathing { box-shadow: inset 0 0 0 4px #7fd6ff, 0 4px 10px #0003; }
+.bath-hint { display: none; position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; margin: 0; padding: 6px 10px; border-radius: 14px; background: #ffffffd9; color: #2b6cb0; font-weight: 800; font-size: .95rem; }
+.room.bathing .bath-hint { display: block; }
+.bath-meter { display: none; position: absolute; left: 14px; right: 14px; bottom: 6px; z-index: 5; height: 12px; margin: 0; }
+.room.bathing .bath-meter { display: block; }
+.bath-meter i { background: repeating-linear-gradient(45deg, #5ec8ff 0 12px, #a8e4ff 12px 24px); }
+.cat .sponge { position: absolute; left: 0; top: 0; z-index: 6; font-style: normal; font-size: 40px; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .15s; display: none; }
+.cat.bathing .sponge { display: block; }
+.foam-bit { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 32% 30%, #fff 0 25%, #e8f6ff 55%, #b9e1ff 100%); box-shadow: 0 1px 3px #0003; animation: foam-in .25s; }
+@keyframes foam-in { from { transform: scale(.2); } }
+.cat.rinse .foam-bit { animation: foam-pop .9s forwards; }
+@keyframes foam-pop { 40% { transform: scale(1.3); } 100% { transform: scale(0); opacity: 0; } }
+.cat.rinse .cat-body svg { animation: rinse-shine .9s; }
+@keyframes rinse-shine { 50% { filter: drop-shadow(0 0 14px #fff) brightness(1.2); } }
+.room-card { overflow: hidden; }
+.room-card .room-thumb { display: block; width: 100%; height: 64px; border-radius: 12px; overflow: hidden; background: #eee; }
+.room-card .room-thumb svg { display: block; width: 100%; height: 100%; }
+.rf-float { animation: rf-float 3.2s ease-in-out infinite alternate; }
+@keyframes rf-float { to { transform: translateY(-7px); } }
+.rf-drift { animation: rf-drift 9s ease-in-out infinite alternate; }
+@keyframes rf-drift { to { transform: translateX(26px); } }
+.rf-twinkle { animation: rf-twinkle 2.4s ease-in-out infinite; }
+@keyframes rf-twinkle { 50% { opacity: .2; } }
+.rf-fly { animation: rf-fly 6s ease-in-out infinite alternate; }
+@keyframes rf-fly { 0% { transform: translate(-24px, 6px); } 100% { transform: translate(36px, -14px); } }
+.rf-walk { animation: rf-walk 5s ease-in-out infinite alternate; }
+@keyframes rf-walk { to { transform: translateX(34px); } }
+.rf-jump { animation: rf-jump 2.6s ease-in-out infinite; }
+@keyframes rf-jump { 0%, 100% { transform: translateY(8px); opacity: .0; } 40%, 60% { transform: translateY(-12px); opacity: 1; } }
+.rf-wave { animation: rf-drift 3s ease-in-out infinite alternate; }
+/* Mèo đi dạo */
+.pet-stage .room .cat { transition: left 2.4s ease-in-out, bottom 2.4s ease-in-out; scale: var(--far, 1); transform-origin: 50% 100%; }
+.pet-stage .room .cat .cat-body { transition: transform .25s; }
+.cat.walking .cat-body svg { animation: cat-step .34s ease-in-out infinite; }
+@keyframes cat-step { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-9px) rotate(2deg); } }

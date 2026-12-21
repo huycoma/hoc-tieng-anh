@@ -17,7 +17,7 @@ test('nhiệm vụ: chỉ nhận khi đủ, mỗi nhiệm vụ nhận 1 lần, �
   const s = S.defaultState();
   assert.equal(P.claimMission(s, 'learn', T(18)), 0);
   for (let i = 0; i < 10; i++) S.recordAnswer(s, `w${i}`, true, T(18));
-  S.winGame(s, 'balloons');
+  P.noteWin(s, T(18));
   for (let i = 0; i < 3; i++) P.noteRead(s, T(18));
   const before = s.pet.fish;
   P.feed(s, 'fish', T(18)); P.bathe(s, T(18));

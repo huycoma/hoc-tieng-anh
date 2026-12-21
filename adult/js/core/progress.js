@@ -4,7 +4,7 @@ export const KEY = 'pho-tieng-anh-v1';
 export const GAPS = [0, 1, 2, 4, 7, 15];
 
 export const fresh = () => ({
-  name: '', rate: 0.8, sound: true, voice: '',
+  name: '', rate: 1, sound: true, voice: '',
   reads: {},  // id câu hoặc từ -> { best, tries, last }
   xp: 0, streak: 0, best: 0, last: null, shields: 1,
   done: [],   // id các bài đã xong
@@ -104,3 +104,6 @@ export function load() {
 export function save(s) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* chế độ riêng tư: bỏ qua */ }
 }
+
+/** Sao còn lại để đổi quà: tổng sao kiếm được trừ sao đã đổi quà. */
+export const starsLeft = s => Math.max(0, s.xp - (s.gifts || []).reduce((n, g) => n + g.cost, 0));

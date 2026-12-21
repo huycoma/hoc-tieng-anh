@@ -2,7 +2,7 @@
 import { TOPICS } from '../data/lessons.js';
 import { LESSONS, PHRASES } from '../core/course.js';
 import { allItems } from '../core/library.js';
-import { liveStreak, dueIds, readSummary } from '../core/progress.js';
+import { liveStreak, dueIds, readSummary, starsLeft } from '../core/progress.js';
 import { voiceList, voiceName } from './speech.js';
 
 export const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -36,7 +36,7 @@ export function today(s, day) {
   return `
   <header class="top">
     <div><h1>Chào ${esc(s.name || 'bạn')} 👋</h1><p>${hello}</p></div>
-    <div class="chips"><span class="chip fire">🔥 ${streak}</span><span class="chip">⭐ ${s.xp}</span><span class="chip">🛡️ ${s.shields}</span></div>
+    <div class="chips"><span class="chip fire">🔥 ${streak}</span><span class="chip">⭐ ${starsLeft(s)}</span><span class="chip">🛡️ ${s.shields}</span></div>
   </header>
   <div class="cols">
     <section class="card hero" style="--c:${lesson ? lesson.topic.color : '#0ca678'}">
@@ -135,7 +135,7 @@ export function city(s) {
 }
 
 export function settings(s) {
-  const speeds = [[0.55, 'Chậm'], [0.8, 'Vừa'], [1.15, 'Nhanh']];
+  const speeds = [[0.75, 'Chậm'], [1, 'Vừa'], [1.25, 'Nhanh']];
   const voices = voiceList();
   const options = voices.map(v => `<option value="${esc(v.id)}" ${v.id === s.voice ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
   return `<header class="top"><div><h1>Cài đặt</h1></div></header>

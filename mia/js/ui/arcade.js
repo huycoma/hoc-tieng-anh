@@ -65,20 +65,20 @@ export function arcadeView(ctx, levelNumber) {
     })),
     h('h2', {}, '🌍 10 thế giới 3D'),
     h('p', { class: 'muted' }, `${KID} đã qua ${passed}/100 cấp. Cứ qua thêm 10 cấp là mở một thế giới mới.`),
-    h('p', { class: 'muted' }, `Mỗi thế giới chơi tối đa ${S.WORLD_PLAYS} lần. Cứ thắng đủ ${S.WORLD_WINS_PER_STAR} lần (ở thế giới nào cũng được) là được 1 ⭐. Thắng thêm ${S.worldWinsToStar(state)} lần nữa được 1 ⭐.`),
+    h('p', { class: 'muted' }, `Chơi thoải mái không giới hạn lượt, nhưng thắng đủ ${S.WORLD_MAX_WINS} vòng ở thế giới nào thì thế giới đó khóa lại. Cứ thắng đủ ${S.WORLD_WINS_PER_STAR} lần (ở thế giới nào cũng được) là được 1 ⭐. Thắng thêm ${S.worldWinsToStar(state)} lần nữa được 1 ⭐.`),
     TEST_OPEN_WORLDS ? h('p', { class: 'testing' }, '🔓 Đang mở thử cả 10 thế giới') : null,
     h('div', { class: 'worlds' }, WORLDS.map((world) => {
       const open = TEST_OPEN_WORLDS || worldUnlocked(world, passed);
       const record = S.worldRecord(state, world.key);
-      const left = Math.max(0, S.WORLD_PLAYS - record.plays);
+      const locked = S.worldLocked(state, world.key);
       const range = world.n === 10 ? 'Cả 100 cấp' : `Cấp ${world.need - 9} đến ${world.need}`;
-      return h('button', { class: `world ${open ? '' : 'locked'} ${world.n === 10 ? 'final' : ''}`, type: 'button', disabled: !open || !left, 'aria-label': `Thế giới ${world.n}: ${world.name}`,
+      return h('button', { class: `world ${open ? '' : 'locked'} ${world.n === 10 ? 'final' : ''}`, type: 'button', disabled: !open || locked, 'aria-label': `Thế giới ${world.n}: ${world.name}`,
         style: `background:linear-gradient(135deg, ${world.sky[0]}, ${world.sky[1]})`, onclick: () => startWorld(ctx, world) },
       h('span', { class: 'game-icon', 'aria-hidden': 'true' }, open ? world.icon : '🔒'),
       h('span', { class: 'world-body' },
         h('b', {}, `${world.n}. ${world.name}`),
         h('small', {}, `${range} · ${world.mission}`),
-        h('small', {}, open ? (left ? `Còn ${left}/${S.WORLD_PLAYS} lượt · 🏆 qua ${record.wins} lần` : `✅ Đã chơi đủ ${S.WORLD_PLAYS} lượt · 🏆 qua ${record.wins} lần`) : `Qua thêm ${world.need - passed} cấp để mở`)));
+        h('small', {}, open ? (locked ? `✅ Hoàn thành ${S.WORLD_MAX_WINS}/${S.WORLD_MAX_WINS} vòng thắng` : `🏆 Đã thắng ${record.wins}/${S.WORLD_MAX_WINS} vòng`) : `Qua thêm ${world.need - passed} cấp để mở`)));
     })));
 }
 
@@ -93,7 +93,7 @@ function startWorld(ctx, world) {
   const rounds = makeWorldRounds(world, words, ctx.words);
   const options = {
     onExit: () => ctx.go('race'),
-    onFinish: (win) => showResult(ctx, { key: world.key, world, win, again: S.worldRecord(ctx.store.state, world.key).plays < S.WORLD_PLAYS ? () => startWorld(ctx, world) : null, back: () => ctx.go('race'), champion: win && world.n === 10 }),
+    onFinish: (win) => showResult(ctx, { key: world.key, world, win, again: !S.worldLocked(ctx.store.state, world.key) ? () => startWorld(ctx, world) : null, back: () => ctx.go('race'), champion: win && world.n === 10 }),
   };
   if (world.game !== 'road') return playWorld(ctx, world, { ...options, rounds });
   playRoad(ctx, { title: `${world.icon} ${world.name}`, look: CANDY_LOOK, lives: world.lives, seconds: world.seconds, gates: rounds, ...options });
@@ -131,7 +131,7 @@ function start(ctx, game, levelNumber) {
 }
 
 function showResult(ctx, { key, world, win, again, back, champion }) {
-  const lessonDone = world ? `Thế giới này đã chơi đủ ${S.WORLD_PLAYS} lần rồi.` : 'Trò này đã chơi xong ở cấp này. Mình chọn trò khác nhé.';
+  const lessonDone = world ? `Thế giới này thắng đủ ${S.WORLD_MAX_WINS} vòng rồi, mình sang thế giới khác nhé!` : 'Trò này đã chơi xong ở cấp này. Mình chọn trò khác nhé.';
   let star = false;
   // Sao nhanh kiếm trong lúc chơi chỉ được cộng khi qua được vòng.
   // Thế giới 3D không cộng sao nhanh: chỉ tính sao theo số lần qua được.

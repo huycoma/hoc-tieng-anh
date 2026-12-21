@@ -15,7 +15,12 @@ const nav = document.getElementById('nav');
 const TRIP_IDS = new Set(TRIP_TOPICS.map(t => t.id));
 let state = P.load();
 // Tốc độ đã lưu từ bản cũ chuyển sang ba mức mới (chậm, vừa, nhanh).
-state.rate = { 0.65: 0.55, 0.85: 0.8, 1: 1.15 }[state.rate] || state.rate;
+// Bản mới: Chậm 0.75, Vừa 1 (nói tự nhiên), Nhanh 1.25. Chuyển tốc độ đã lưu một lần.
+if (state.rateV !== 2) {
+  state.rate = { 0.55: 0.75, 0.65: 0.75, 0.8: 1, 0.85: 1, 1: 1, 1.15: 1.25 }[state.rate] || 1;
+  state.rateV = 2;
+  P.save(state);
+}
 let tab = 'today';
 useVoice(state.voice);
 
