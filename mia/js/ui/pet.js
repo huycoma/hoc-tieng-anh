@@ -13,7 +13,7 @@ const thumb = (id) => { const e = h('span', { class: 'room-thumb', 'aria-hidden'
 const HELLO = ['Hello! I love you!', 'Let us play today!', 'You are so smart!', 'I am happy!', 'Good morning, friend!'];
 const YUM = ['Yummy! Thank you!', 'Delicious!', 'Meow! I love it!'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const TABS = [['care', '🏠', 'Chăm sóc'], ['play', '🎮', 'Chơi'], ['task', '📋', 'Nhiệm vụ'], ['shop', '🛍️', 'Cửa hàng']];
+const TABS = [['care', '🏠', 'Chăm sóc'], ['play', '🎮', 'Chơi'], ['pals', '🥚', 'Bạn bè'], ['task', '📋', 'Nhiệm vụ'], ['shop', '🛍️', 'Cửa hàng']];
 let tab = 'care';
 
 /** Mèo cùng đồ đang mặc, xếp chồng bằng CSS. */
@@ -54,8 +54,22 @@ export function petView(ctx) {
   backdrop.innerHTML = roomSvg(room.id);
   const hint = h('p', { class: 'bath-hint' });
   const scrub = h('span', { class: 'meter bath-meter' }, h('i', { style: 'width:0%' }));
+  // Bạn thú ấp ra từ trứng đi chơi trong phòng; chạm vào bạn thì bạn nhảy và đọc tên tiếng Anh.
+  const crew = pet.friends.slice(-4).map((id, k) => {
+    const f = P.FRIENDS.find((x) => x.id === id);
+    if (!f) return null;
+    const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${12 + k * 22}%;bottom:${8 + (k % 2) * 26}px;animation-delay:${-k * 1.3}s` }, f.icon);
+    el.addEventListener('click', () => {
+      el.classList.remove('hop');
+      void el.offsetWidth;
+      el.classList.add('hop');
+      sfx('good');
+      speak(f.en);
+    });
+    return el;
+  });
   const scene = h('div', { class: `room room-${room.id} ${next.room ? 'switching' : ''}` },
-    backdrop, h('i', { class: 'room-shadow' }), figure, hint, scrub);
+    backdrop, h('i', { class: 'room-shadow' }), ...crew, figure, hint, scrub);
   const loveBar = h('i', { style: `width:${P.love(state)}%` });
   let bathing = false;
   let bathNow = () => {};
@@ -212,10 +226,58 @@ export function petView(ctx) {
         h('button', { class: 'btn primary wide bath', type: 'button', onclick: () => bathNow() }, '🛁 Tắm cho mèo: xoa bằng ngón tay'),
       ];
     },
+    pals() {
+      const free = P.eggFree(state);
+      const owned = new Set(pet.friends);
+      const hatch = (btn) => {
+        let res;
+        change((s) => { res = P.openEgg(s); });
+        if (!res.ok) return toast(`Cần ${P.EGG_COST} 🐟 để ấp trứng. Chơi hoặc làm nhiệm vụ để kiếm cá nhé!`);
+        btn.disabled = true;
+        const egg = btn.querySelector('.egg');
+        const label = btn.querySelector('b');
+        egg.classList.add('shake');
+        label.textContent = 'Trứng đang nứt...';
+        sfx('tap');
+        setTimeout(() => {
+          egg.classList.remove('shake');
+          egg.textContent = res.friend.icon;
+          egg.classList.add('pop-out');
+          sfx('win');
+          confetti(res.friend.tier ? 130 : 50);
+          speak(res.isNew ? `A new friend! ${res.friend.en}!` : `${res.friend.en}!`);
+          label.textContent = res.isNew
+            ? `🎉 Bạn mới: ${res.friend.name} (${P.TIERS[res.friend.tier]})!`
+            : `${res.friend.name} đã có rồi, hoàn ${res.refund} 🐟`;
+          next.flash = res.isNew;
+          setTimeout(redraw, 2800);
+        }, 1400);
+      };
+      const egg = h('button', { class: `egg-btn ${free ? 'free' : ''}`, type: 'button', disabled: !free && pet.fish < P.EGG_COST, onclick: () => hatch(egg) },
+        h('span', { class: 'egg', 'aria-hidden': 'true' }, '🥚'),
+        h('b', {}, free ? '🎁 Ấp trứng MIỄN PHÍ hôm nay!' : `Ấp trứng: ${P.EGG_COST} 🐟`));
+      const cells = P.FRIENDS.map((f) => h('div', { class: `friend-cell tier-${f.tier} ${owned.has(f.id) ? 'got' : ''}` },
+        h('span', { 'aria-hidden': 'true' }, owned.has(f.id) ? f.icon : '❔'),
+        h('small', {}, owned.has(f.id) ? f.name : P.TIERS[f.tier])));
+      return [
+        h('section', { class: 'card center egg-card' },
+          h('h3', {}, '🥚 Trứng bất ngờ'),
+          h('p', {}, `Ấp trứng ra bạn thú mới, bạn sẽ vào phòng chơi với ${pet.name}. Có bạn Hiếm và Siêu hiếm nữa! Mỗi ngày được 1 trứng miễn phí.`),
+          egg),
+        h('h2', {}, `📖 Sổ sưu tập ${pet.friends.length}/${P.FRIENDS.length}`),
+        h('div', { class: 'friend-grid' }, cells),
+        h('p', { class: 'muted' }, 'Chạm vào bạn thú trong phòng để nghe tên tiếng Anh của bạn ấy nhé.'),
+      ];
+    },
     play() {
       const yarn = P.yarnLeft(state);
       const quiz = P.quizLeft(state);
+      const fishing = P.fishingLeft(state);
       return [
+        h('section', { class: 'card play-card' },
+          h('h3', {}, '🎣 Câu cá biển'),
+          h('p', {}, 'Cá bơi ngang, bấm vào để câu! 🌟 cá vàng được 5 điểm, nhưng tránh 🦈 cá mập nhé (trừ 3 điểm). Cứ 5 điểm được 1 🐟, tối đa 6 🐟.'),
+          h('button', { class: 'btn game wide', type: 'button', disabled: !fishing, onclick: () => fishingGame(ctx, redraw) }, fishing ? `▶ Chơi (còn ${fishing}/${P.FISHING_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
           h('h3', {}, '🧶 Bắt bóng len'),
           h('p', {}, `Bóng len chạy nhanh lắm! Bấm thật nhanh để bắt. Cứ 4 quả bắt được là 1 🐟 (tối đa 3 🐟).`),
@@ -349,6 +411,69 @@ function yarnGame(ctx, back) {
     setTimeout(next, 1000);
   };
   setTimeout(next, 600);
+}
+
+/** Câu cá: cá bơi ngang màn hình, bấm trúng để câu. Cá vàng điểm cao, cá mập bị trừ điểm. */
+function fishingGame(ctx, back) {
+  let ok = false;
+  ctx.store.update((s) => { ok = P.startFishing(s); });
+  if (!ok) return back();
+  ctx.busy(true);
+  const TIME = 25;
+  const KINDS = [{ e: '🐟', p: 1, w: 5 }, { e: '🐠', p: 1, w: 4 }, { e: '🐡', p: 2, w: 2 }, { e: '🌟', p: 5, w: 1 }, { e: '🦈', p: -3, w: 2 }];
+  const total = KINDS.reduce((n, k) => n + k.w, 0);
+  let left = TIME;
+  let score = 0;
+  let stopped = false;
+  const scoreEl = h('strong', {}, '0 điểm');
+  const timeEl = h('strong', {}, `⏱ ${TIME}`);
+  const sea = h('div', { class: 'sea-field' });
+  const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
+  ctx.root.replaceChildren(
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🎣 Câu cá'), timeEl),
+    h('section', { class: 'card center' }, h('p', { class: 'muted' }, 'Bấm vào cá để câu. Tránh cá mập 🦈!'), scoreEl, sea));
+  const finish = () => {
+    if (stopped) return;
+    stop();
+    let fish = 0;
+    ctx.store.update((s) => { fish = P.finishFishing(s, score); });
+    ctx.busy(false);
+    sfx(fish ? 'win' : 'tap');
+    if (fish) confetti(70);
+    ctx.root.replaceChildren(h('section', { class: 'card center pop' },
+      h('p', { class: 'emoji bob' }, fish ? '🎉' : '🎣'),
+      h('h2', {}, `Được ${score} điểm!`),
+      h('p', { class: 'meaning' }, fish ? `+${fish} 🐟` : 'Chưa đủ 5 điểm để được cá, lần sau cố nhé!'),
+      h('button', { class: 'btn primary wide', type: 'button', onclick: back }, 'Về với mèo')));
+  };
+  const spawn = () => {
+    if (stopped || !sea.isConnected) return;
+    let roll = Math.random() * total;
+    const kind = KINDS.find((k) => (roll -= k.w) < 0) || KINDS[0];
+    const dir = Math.random() < 0.5 ? 'l' : 'r';
+    const secs = (kind.p === 5 ? 1.6 : 2.2) + Math.random() * 1.2;
+    const fish = h('button', { class: `swim swim-${dir}`, type: 'button', 'aria-label': 'Cá', style: `top:${6 + Math.random() * 74}%;animation-duration:${secs}s` }, kind.e);
+    let hit = false;
+    fish.addEventListener('pointerdown', () => {
+      if (hit) return;
+      hit = true;
+      score = Math.max(0, score + kind.p);
+      scoreEl.textContent = `${score} điểm`;
+      sfx(kind.p < 0 ? 'bad' : 'good');
+      fish.classList.add('caught');
+      fish.textContent = kind.p > 0 ? `+${kind.p}` : `${kind.p}`;
+      setTimeout(() => fish.remove(), 350);
+    });
+    fish.addEventListener('animationend', () => fish.remove());
+    sea.append(fish);
+  };
+  const clock = setInterval(() => {
+    left -= 1;
+    timeEl.textContent = `⏱ ${left}`;
+    if (left <= 0) finish();
+  }, 1000);
+  const spawner = setInterval(spawn, 620);
+  spawn();
 }
 
 /** Mèo hỏi bài: nhìn hình và nghĩa tiếng Việt, chọn từ tiếng Anh đúng. */

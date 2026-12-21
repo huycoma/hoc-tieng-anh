@@ -5,6 +5,32 @@ import * as S from '../js/core/state.js';
 
 const T = (d, h = 9) => new Date(2026, 11, d, h).getTime();
 
+test('trứng: mỗi ngày 1 trứng miễn phí, sau đó tốn cá, trứng trùng thì hoàn cá', () => {
+  const s = S.defaultState();
+  const first = P.openEgg(s, () => 0, T(21));
+  assert.ok(first.ok && first.free && first.isNew);
+  assert.equal(s.pet.fish, 0);
+  assert.equal(P.openEgg(s, () => 0, T(21)).ok, false);
+  s.pet.fish = 10;
+  const dup = P.openEgg(s, () => 0, T(21));
+  assert.ok(dup.ok && !dup.free && !dup.isNew);
+  assert.equal(s.pet.fish, 10 - P.EGG_COST + dup.refund);
+  assert.equal(s.pet.friends.length, 1);
+  assert.equal(P.openEgg(s, () => 0.99, T(21)).friend.tier, 0);
+  assert.equal(P.openEgg(s, () => 0.01, T(22)).friend.tier, 2);
+  assert.equal(P.openEgg(s, () => 0.2, T(23)).friend.tier, 1);
+});
+
+test('câu cá: 3 lượt mỗi ngày, 5 điểm được 1 cá, tối đa 6 cá', () => {
+  const s = S.defaultState();
+  for (let i = 0; i < 3; i++) assert.ok(P.startFishing(s, T(21)));
+  assert.equal(P.startFishing(s, T(21)), false);
+  assert.equal(P.finishFishing(s, 12, T(21)), 2);
+  assert.equal(P.finishFishing(s, 99, T(21)), 6);
+  assert.equal(P.finishFishing(s, -4, T(21)), 0);
+  assert.ok(P.startFishing(s, T(22)));
+});
+
 test('cứ 3 câu đúng được 1 cá, câu sai không được', () => {
   const s = S.defaultState();
   for (let i = 0; i < 7; i++) S.recordAnswer(s, `w${i}`, true, T(18));

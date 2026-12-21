@@ -1,4 +1,5 @@
 import { playSlow, prepareSlow, stopSlow } from './slow.js';
+import { playClip, prepareClip, stopClip } from './clips.js';
 /** Tạo phần tử; chữ luôn gắn bằng text node nên dữ liệu người dùng không chạy được mã. */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
@@ -36,12 +37,28 @@ let run = 0;
 export function stopSpeaking() {
   run++;
   stopSlow();
+  stopClip();
   window.speechSynthesis?.cancel();
 }
 
 let held = null; // giữ tham chiếu để Safari không thu hồi câu đang đọc làm chuỗi đọc chậm bị đứt
 /** normal = true: đọc tốc độ vừa, bất kể Cài đặt đang để mức nào. */
 export function speak(text, rate = RATE, { normal = false } = {}) {
+  const { speed: pace } = prefs();
+  const slowAsked = rate <= SLOW_RATE;
+  if (!slowAsked) {
+    // Giọng thu sẵn trước (luôn phát được trên iPhone); không có thì dùng giọng máy.
+    stopSpeaking();
+    const mine = run;
+    const mul = normal ? 1 : SPEEDS[pace] || 1;
+    playClip(text, { name: 'v', speed: Math.min(1.5, Math.max(0.7, (rate / RATE) * mul)) })
+      .then((ok) => { if (!ok && mine === run) speakVoice(text, rate, { normal }); });
+    return;
+  }
+  speakVoice(text, rate, { normal });
+}
+
+function speakVoice(text, rate, { normal }) {
   if (!('speechSynthesis' in window)) return;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* máy không hỗ trợ */ }
   stopSpeaking();
@@ -81,7 +98,7 @@ export function speak(text, rate = RATE, { normal = false } = {}) {
 }
 
 export const speakButton = (text, label = '🔊 Nghe vừa', rate = RATE) =>
-  (rate <= SLOW_RATE && !/\s/.test(String(text).trim()) && prepareSlow(text), h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate, { normal: rate === RATE }) }, label));
+  (rate <= SLOW_RATE ? (!/\s/.test(String(text).trim()) && prepareSlow(text)) : prepareClip(text), h('button', { class: 'btn soft', type: 'button', onclick: () => speak(text, rate, { normal: rate === RATE }) }, label));
 
 /** Cặp nút nghe vừa và nghe chậm cho một từ hoặc một câu. */
 export const speakPair = (text) =>
