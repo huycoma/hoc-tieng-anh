@@ -591,3 +591,24 @@ nav button { min-width: 0; }
 .party-pick { padding: 14px 4px; font-size: 3.4rem; line-height: 1; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 6px 0 var(--edge, #e4daf1), inset 0 0 0 3px #f0e6fa; cursor: pointer; }
 .party-pick.right { background: #dcf8d8; box-shadow: 0 6px 0 #6cc56a, inset 0 0 0 3px #6cc56a; animation: egg-pop .5s; }
 .party-pick.wrong { background: #ffe0e0; box-shadow: 0 6px 0 #e08a8a, inset 0 0 0 3px #e08a8a; animation: egg-shake .3s 2; }
+.pet-stage .room { height: 232px; }
+.pet-stage .room .cat { width: calc(150px * var(--size, 1)); height: calc(150px * var(--size, 1)); }
+.friend { width: 40px; opacity: .98; }
+
+/* ---- Câu cá nhiều màn ---- */
+.fish-levels { display: grid; gap: 10px; }
+.fish-level { display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; padding: 12px 14px; font: inherit; border: 0; border-radius: 20px; background: linear-gradient(180deg, #e8f7ff, #bfe6ff); box-shadow: 0 5px 0 #8cc6ea; color: #14507a; cursor: pointer; }
+.fish-level .fl-icon { grid-row: span 2; font-size: 2.2rem; text-align: center; }
+.fish-level b { font-size: 1.05rem; }
+.fish-level small { font-weight: 700; opacity: .85; }
+.fish-level.locked, .fish-level:disabled { filter: grayscale(.8); opacity: .6; cursor: default; }
+.net-badge { margin-left: 10px; padding: 3px 10px; border-radius: 999px; background: #fff3bf; color: #7a4a00; font-weight: 800; font-size: .85rem; animation: egg-glow 1.2s infinite; }
+.net-badge[hidden] { display: none; }
+.sea-lv1 { background: linear-gradient(180deg, #ffe9b8 0, #ffe9b8 84px, #7fdcff 84px, #3fb1ee 55%, #1b78c4 100%); }
+.sea-lv2 { background: linear-gradient(180deg, #ffe9b8 0, #ffe9b8 84px, #5fd0e8 84px, #2a9bd6 50%, #146aa8 100%); }
+.sea-lv3 { background: linear-gradient(180deg, #ffd9a8 0, #ffd9a8 84px, #3b9be0 84px, #1d6cb8 45%, #0d3f7c 100%); }
+.sea-lv4 { background: linear-gradient(180deg, #ffcf94 0, #ffcf94 84px, #2a6fc0 84px, #153f86 45%, #0a1f4f 100%); }
+.sea-lv5 { background: linear-gradient(180deg, #d9c8ff 0, #d9c8ff 84px, #3b3fb0 84px, #1c1a6e 45%, #07052e 100%); }
+.swim.rare { filter: drop-shadow(0 0 10px #fff) drop-shadow(0 0 16px #5ec8ff); font-size: 2.9rem; }
+.swim.power { filter: drop-shadow(0 0 8px #ffd54f); }
+@keyframes net-ring { 0% { opacity: 1; transform: scale(.3); transform-origin: center; transform-box: fill-box; } 100% { opacity: 0; transform: scale(1.1); transform-origin: center; transform-box: fill-box; } }

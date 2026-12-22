@@ -27,12 +27,32 @@ const MOUTH = {
   hungry: () => `<path d="M91 145 Q100 134 109 145" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>`,
 };
 
-/** tone: happy | ok | hungry. Trả về chuỗi SVG. */
-export function catSvg(tone = 'ok') {
+const starPath = (x, y, r) => `M${x} ${y - r} L${x + r * 0.3} ${y - r * 0.3} L${x + r} ${y - r * 0.2} L${x + r * 0.45} ${y + r * 0.25} L${x + r * 0.62} ${y + r} L${x} ${y + r * 0.55} L${x - r * 0.62} ${y + r} L${x - r * 0.45} ${y + r * 0.25} L${x - r} ${y - r * 0.2} L${x - r * 0.3} ${y - r * 0.3} Z`;
+const petal = (cx, cy, r, c) => [0, 72, 144, 216, 288].map((a) => `<circle cx="${cx + Math.cos((a * Math.PI) / 180) * r}" cy="${cy + Math.sin((a * Math.PI) / 180) * r}" r="${r * 0.9}" fill="${c}"/>`).join('');
+
+/** Đồ đeo vẽ thẳng vào hình mèo, đúng chỗ tai, đầu, mặt, cổ nên đi cùng mèo. */
+const WEAR = {
+  star: () => `<path d="${starPath(150, 56, 14)}" fill="#ffd54f" stroke="#e0a800" stroke-width="2.5" stroke-linejoin="round"/>`,
+  flower: () => `${petal(150, 56, 8, '#ff8fc3')}<circle cx="150" cy="56" r="6" fill="#ffe27a" stroke="#e0a800" stroke-width="1.5"/>`,
+  bow: () => `<path d="M112 40 L84 24 L84 56 Z M112 40 L140 24 L140 56 Z" fill="#ff4f93" stroke="#c2185b" stroke-width="2.5" stroke-linejoin="round"/><circle cx="112" cy="40" r="9" fill="#ff86b8" stroke="#c2185b" stroke-width="2.5"/>`,
+  bell: () => `<path d="M44 158 Q100 180 156 158" fill="none" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="176" r="10" fill="#ffd54f" stroke="#e0a800" stroke-width="2.5"/><path d="M94 178 H106" stroke="#a87800" stroke-width="2.5" stroke-linecap="round"/>`,
+  scarf: () => `<path d="M40 156 Q100 184 160 156" fill="none" stroke="#ef5350" stroke-width="17" stroke-linecap="round"/><path d="M40 156 Q100 184 160 156" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round"/><path d="M128 172 L142 196 L120 194 Z" fill="#ef5350" stroke="#c62828" stroke-width="2" stroke-linejoin="round"/>`,
+  glasses: () => `<g stroke="#1b1b1b" stroke-width="4"><rect x="44" y="102" width="46" height="34" rx="14" fill="#222" fill-opacity=".88"/><rect x="110" y="102" width="46" height="34" rx="14" fill="#222" fill-opacity=".88"/><path d="M90 114 H110" fill="none"/></g><path d="M52 110 L66 108 M118 110 L132 108" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
+  cap: () => `<path d="M48 62 Q52 14 100 14 Q148 14 152 62 Z" fill="#4dabf7" stroke="#1971c2" stroke-width="3.5" stroke-linejoin="round"/><path d="M130 58 Q176 58 184 74 Q150 76 120 68 Z" fill="#339af0" stroke="#1971c2" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="14" r="5" fill="#1971c2"/>`,
+  hat: () => `<ellipse cx="100" cy="46" rx="62" ry="11" fill="#3a2a5a" stroke="#241838" stroke-width="3"/><path d="M68 46 L100 -18 L132 46 Z" fill="#5b3fa8" stroke="#241838" stroke-width="3" stroke-linejoin="round"/><path d="M72 38 Q100 48 128 38" fill="none" stroke="#ffd54f" stroke-width="6"/><path d="${starPath(100, 14, 8)}" fill="#ffd54f"/>`,
+  phones: () => `<path d="M24 112 Q100 -26 176 112" fill="none" stroke="#3b3b4f" stroke-width="9" stroke-linecap="round"/><rect x="8" y="94" width="26" height="46" rx="12" fill="#ff6fa8" stroke="#c2185b" stroke-width="3"/><rect x="166" y="94" width="26" height="46" rx="12" fill="#ff6fa8" stroke="#c2185b" stroke-width="3"/>`,
+  wings: () => `<g transform="translate(142 44) rotate(14)"><ellipse cx="-12" cy="-6" rx="14" ry="10" fill="#ffa94d" stroke="#e8590c" stroke-width="2" transform="rotate(-25 -12 -6)"/><ellipse cx="12" cy="-6" rx="14" ry="10" fill="#b197fc" stroke="#7048e8" stroke-width="2" transform="rotate(25 12 -6)"/><ellipse cx="-8" cy="8" rx="9" ry="7" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/><ellipse cx="8" cy="8" rx="9" ry="7" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/><path d="M0 -12 V14" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/></g>`,
+  rainbow: () => `<g fill="none" stroke-linecap="round" stroke-width="5"><path d="M20 64 A30 30 0 0 1 80 64" stroke="#ff6b6b"/><path d="M27 64 A23 23 0 0 1 73 64" stroke="#ffd43b"/><path d="M34 64 A16 16 0 0 1 66 64" stroke="#4dabf7"/></g>`,
+  crown: () => `<path d="M62 50 L66 12 L84 32 L100 4 L116 32 L134 12 L138 50 Z" fill="#ffd54f" stroke="#e0a800" stroke-width="3.5" stroke-linejoin="round"/><rect x="62" y="44" width="76" height="9" rx="3" fill="#ffc107" stroke="#e0a800" stroke-width="2.5"/><circle cx="100" cy="30" r="4.5" fill="#ff4f93"/><circle cx="82" cy="40" r="3.4" fill="#4dabf7"/><circle cx="118" cy="40" r="3.4" fill="#69db7c"/>`,
+  unicorn: () => `<path d="M88 44 L100 -18 L112 44 Z" fill="#fff3bf" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><path d="M91 30 L109 26 M94 14 L106 11" stroke="#ff8fc3" stroke-width="3.5"/>${petal(70, 46, 6, '#ff8fc3')}${petal(130, 46, 6, '#b197fc')}`,
+};
+
+/** tone: happy | ok | hungry. wear: danh sách mã đồ đang đeo. Trả về chuỗi SVG. */
+export function catSvg(tone = 'ok', wear = []) {
   const n = ++uid;
   const eyes = EYES[tone] || EYES.ok;
   const mouth = MOUTH[tone] || MOUTH.ok;
-  return `<svg viewBox="-10 0 220 196" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+  return `<svg viewBox="-10 -24 220 220" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
   <defs>
     <radialGradient id="b${n}" cx="34%" cy="26%" r="90%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fbf3e6"/><stop offset="1" stop-color="#dcc7a8"/></radialGradient>
     <linearGradient id="h${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".55" stop-color="#ffd23f"/><stop offset="1" stop-color="#eaa800"/></linearGradient>
@@ -75,6 +95,7 @@ export function catSvg(tone = 'ok') {
   ${eyes()}
   <ellipse cx="100" cy="127" rx="4" ry="3" fill="#ff7f9f" stroke="${INK}" stroke-width="2"/>
   ${mouth()}
+  ${wear.map((id) => (WEAR[id] ? `<g class="wear-${id}">${WEAR[id]()}</g>` : '')).join('')}
   ${tone === 'hungry' ? '<path d="M178 82 Q186 96 178 104 Q170 96 178 82 Z" fill="#74c0fc" stroke="#339af0" stroke-width="1.5"/>' : ''}
   ${tone === 'happy' ? '<g fill="#ffd43b" stroke="#f59f00" stroke-width="1"><path d="M10 50 l3.5 8 8 3.5 -8 3.5 -3.5 8 -3.5 -8 -8 -3.5 8 -3.5z"/><path d="M188 36 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>' : ''}
 </svg>`;

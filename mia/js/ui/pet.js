@@ -21,13 +21,11 @@ let tab = 'care';
 export function catFigure(state, extra = '') {
   const pet = P.ensurePet(state);
   const mood = P.mood(state);
-  const size = Math.min(1.1, 0.85 + (P.level(state) - 1) * 0.04);
+  const size = Math.min(1.1, 0.9 + (P.level(state) - 1) * 0.04);
   const worn = Object.values(pet.wear).map((id) => P.ITEMS.find((x) => x.id === id)).filter(Boolean);
   const body = h('span', { class: 'cat-body', 'aria-hidden': 'true' });
-  body.innerHTML = catSvg(mood.tone);
-  return h('div', { class: `cat ${mood.tone} ${mood.dirty ? 'dirty' : ''} ${extra}`, style: `--size:${size}` },
-    body,
-    worn.map((item) => h('span', { class: `cat-wear on-${item.slot}`, 'aria-hidden': 'true' }, item.icon)));
+  body.innerHTML = catSvg(mood.tone, worn.map((item) => item.id));
+  return h('div', { class: `cat ${mood.tone} ${mood.dirty ? 'dirty' : ''} ${extra}`, style: `--size:${size}` }, body);
 }
 
 const meter = (label, value) => h('div', { class: 'pet-meter' }, h('small', {}, `${label} ${value}%`), h('span', { class: 'meter' }, h('i', { style: `width:${value}%` })));
@@ -56,7 +54,7 @@ export function petView(ctx) {
   const hint = h('p', { class: 'bath-hint' });
   const scrub = h('span', { class: 'meter bath-meter' }, h('i', { style: 'width:0%' }));
   // Bạn thú ấp ra từ trứng đi chơi trong phòng; chạm vào bạn thì bạn nhảy và đọc tên tiếng Anh.
-  const crew = pet.friends.slice(-4).map((id, k) => {
+  const crew = pet.friends.slice(-3).map((id, k) => {
     const f = P.FRIENDS.find((x) => x.id === id);
     if (!f) return null;
     const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${12 + k * 22}%;bottom:${8 + (k % 2) * 26}px;animation-delay:${-k * 1.3}s` });
@@ -286,8 +284,8 @@ export function petView(ctx) {
           h('button', { class: 'btn game wide', type: 'button', disabled: !party, onclick: () => partyGame(ctx, redraw) }, party ? `▶ Cùng chơi (còn ${party}/${P.PARTY_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
           h('h3', {}, '🎣 Câu cá biển'),
-          h('p', {}, 'Mèo cầm cần câu trên cầu gỗ. Bấm vào chỗ có cá để thả dây câu! 🌟 cá vàng được 5 điểm, tránh 🥾 chiếc ủng cũ (trừ 1 điểm). Cứ 5 điểm được 1 🐟, tối đa 6 🐟.'),
-          h('button', { class: 'btn game wide', type: 'button', disabled: !fishing, onclick: () => fishingGame(ctx, redraw) }, fishing ? `▶ Chơi (còn ${fishing}/${P.FISHING_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
+          h('p', {}, 'Mèo cầm cần câu trên cầu gỗ. Bấm vào chỗ có cá để thả dây câu! 🌟 cá vàng được 5 điểm, tránh 🥾 chiếc ủng cũ (trừ 1 điểm). Có 5 màn, thêm 💎 hộp kim cương và 🥅 lưới to. Cứ 5 điểm được 1 🐟.'),
+          h('button', { class: 'btn game wide', type: 'button', disabled: !fishing, onclick: () => fishingMenu(ctx, redraw) }, fishing ? `▶ Chơi (còn ${fishing}/${P.FISHING_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
           h('h3', {}, '🧶 Bắt bóng len'),
           h('p', {}, `Bóng len chạy nhanh lắm! Bấm thật nhanh để bắt. Cứ 4 quả bắt được là 1 🐟 (tối đa 3 🐟).`),
@@ -423,22 +421,59 @@ function yarnGame(ctx, back) {
   setTimeout(next, 600);
 }
 
+// Vật phẩm dưới biển. p = điểm, w = độ hay gặp (chỉ có ở màn từ lv trở lên).
+const SEA = {
+  fish: { e: '🐟', p: 1, w: 5, lv: 1 }, tropical: { e: '🐠', p: 1, w: 4, lv: 1 }, puffer: { e: '🐡', p: 2, w: 2, lv: 2 },
+  star: { e: '🌟', p: 5, w: 1, lv: 1 }, boot: { e: '🥾', p: -1, w: 2, lv: 1 }, shark: { e: '🦈', p: -3, w: 2, lv: 3 },
+  diamond: { e: '💎', p: 10, w: 1, lv: 3, rare: true }, clock: { e: '⏰', p: 0, w: 1, lv: 2, power: 'time' }, net: { e: '🥅', p: 0, w: 1, lv: 4, power: 'net' },
+};
+const FISH_LEVELS = [
+  { n: 1, name: 'Bãi cạn', icon: '🏖️', secs: [4.8, 6.4], spawn: 950, time: 30 },
+  { n: 2, name: 'Rạn san hô', icon: '🪸', secs: [4.0, 5.4], spawn: 850, time: 30 },
+  { n: 3, name: 'Biển sâu', icon: '🌊', secs: [3.4, 4.8], spawn: 780, time: 30 },
+  { n: 4, name: 'Kho báu', icon: '🏴‍☠️', secs: [3.0, 4.4], spawn: 700, time: 30 },
+  { n: 5, name: 'Vực thẳm', icon: '🌌', secs: [2.5, 3.8], spawn: 620, time: 35 },
+];
+const SEA_NOTES = ['💎 Hộp kim cương: +10 điểm (từ màn 3)', '🥅 Lưới to: lần thả kế tiếp vớt cả đàn cá (từ màn 4)', '⏰ Đồng hồ: thêm 5 giây (từ màn 2)', '🦈 Cá mập: trừ 3 điểm (từ màn 3)'];
+
+/** Chọn màn câu cá. Đủ điểm mục tiêu ở màn cao nhất thì mở màn kế tiếp. */
+function fishingMenu(ctx, back) {
+  const { state } = ctx.store;
+  const unlocked = P.fishingLevel(state);
+  const left = P.fishingLeft(state);
+  const rows = FISH_LEVELS.map((lv) => {
+    const open = lv.n <= unlocked;
+    const goal = P.FISH_GOALS[lv.n - 1];
+    return h('button', { class: `fish-level ${open ? '' : 'locked'}`, type: 'button', disabled: !open || !left, onclick: () => fishingGame(ctx, back, lv) },
+      h('span', { class: 'fl-icon', 'aria-hidden': 'true' }, open ? lv.icon : '🔒'),
+      h('b', {}, `Màn ${lv.n}: ${lv.name}`),
+      h('small', {}, open ? (goal ? `Được ${goal} điểm để mở màn ${lv.n + 1}` : 'Màn khó nhất!') : `Qua màn ${lv.n - 1} để mở`));
+  });
+  ctx.root.replaceChildren(
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: back }, '‹ Về với mèo'), h('strong', {}, '🎣 Chọn màn câu cá'), h('span', {}, `${left}/${P.FISHING_PER_DAY} lượt`)),
+    h('section', { class: 'card' }, h('div', { class: 'fish-levels' }, rows),
+      h('details', { open: true }, h('summary', {}, 'Vật phẩm trong biển'), SEA_NOTES.map((n) => h('p', { class: 'muted' }, n)))));
+}
+
 /** Câu cá: mèo cầm cần câu trên cầu gỗ. Bé bấm vào chỗ có cá, dây câu thả xuống, trúng cá thì cuốn cá lên. */
-function fishingGame(ctx, back) {
+function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
   let ok = false;
   ctx.store.update((s) => { ok = P.startFishing(s); });
   if (!ok) return back();
   ctx.busy(true);
-  const TIME = 30;
-  const KINDS = [{ e: '🐟', p: 1, w: 5 }, { e: '🐠', p: 1, w: 4 }, { e: '🐡', p: 2, w: 2 }, { e: '🌟', p: 5, w: 1 }, { e: '🥾', p: -1, w: 2 }];
-  const total = KINDS.reduce((n, k) => n + k.w, 0);
-  let left = TIME;
+  const kinds = Object.values(SEA).filter((k) => k.lv <= level.n);
+  const total = kinds.reduce((n, k) => n + k.w, 0);
+  const byEmoji = Object.fromEntries(Object.values(SEA).map((k) => [k.e, k]));
+  const startLv = P.fishingLevel(ctx.store.state);
+  let left = level.time;
   let score = 0;
   let stopped = false;
   let casting = false;
+  let netReady = false;
   const scoreEl = h('strong', {}, '0 điểm');
-  const timeEl = h('strong', {}, `⏱ ${TIME}`);
-  const sea = h('div', { class: 'sea-field rod-field' });
+  const timeEl = h('strong', {}, `⏱ ${left}`);
+  const netEl = h('span', { class: 'net-badge', hidden: true }, '🥅 Lưới to sẵn sàng!');
+  const sea = h('div', { class: `sea-field rod-field sea-lv${level.n}` });
   const pierCat = h('span', { class: 'pier-cat', 'aria-hidden': 'true' });
   pierCat.innerHTML = catSvg('happy');
   const tip = { x: 0, y: 0 };
@@ -449,10 +484,9 @@ function fishingGame(ctx, back) {
   sea.append(h('div', { class: 'pier' }), pierCat, svgBox, hint);
   const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
   ctx.root.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🎣 Câu cá'), timeEl),
-    h('section', { class: 'card center' }, scoreEl, sea));
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, `🎣 Màn ${level.n}: ${level.name}`), timeEl),
+    h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, netEl), sea));
 
-  // Vẽ cần câu, dây câu và lưỡi câu bằng SVG theo kích thước thật của khung.
   let draw = () => {};
   const layout = () => {
     const W = sea.clientWidth || 340;
@@ -462,6 +496,7 @@ function fishingGame(ctx, back) {
     if (!casting) { hook.x = rest.x; hook.y = rest.y; }
     svgBox.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
       <path d="M${W * 0.2} 62 Q${W * 0.27} 34 ${tip.x} ${tip.y}" stroke="#7a4a22" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <circle class="netring" r="0" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/>
       <path class="line" d="" stroke="#fff" stroke-width="1.8" fill="none" opacity=".9"/>
       <text class="hk" font-size="26" text-anchor="middle">🪝</text><text class="cg" font-size="34" text-anchor="middle"></text>
       <text class="pop" font-size="26" font-weight="900" text-anchor="middle" fill="#fff" stroke="#0007" stroke-width="3" paint-order="stroke"></text></svg>`;
@@ -470,6 +505,8 @@ function fishingGame(ctx, back) {
     const cg = svgBox.querySelector('.cg');
     draw = (caught) => {
       line.setAttribute('d', `M${tip.x} ${tip.y} L${hook.x} ${hook.y - 12}`);
+      hk.textContent = netReady ? '🥅' : '🪝';
+      hk.setAttribute('font-size', netReady ? '40' : '26');
       hk.setAttribute('x', hook.x); hk.setAttribute('y', hook.y + 6);
       cg.setAttribute('x', hook.x); cg.setAttribute('y', hook.y + 36);
       if (caught !== undefined) cg.textContent = caught;
@@ -497,22 +534,49 @@ function fishingGame(ctx, back) {
     el.setAttribute('x', x); el.setAttribute('y', y);
     el.style.animation = 'none';
     void el.getBoundingClientRect();
-    el.style.animation = 'rod-pop .8s forwards';
+    el.style.animation = 'rod-pop .9s forwards';
   };
+  const setNet = (on) => { netReady = on; netEl.hidden = !on; draw(); };
+  const cheer = () => { pierCat.classList.remove('cheer'); void pierCat.offsetWidth; pierCat.classList.add('cheer'); };
 
   const finish = () => {
     if (stopped) return;
     stop();
     let fish = 0;
-    ctx.store.update((s) => { fish = P.finishFishing(s, score); });
+    ctx.store.update((s) => { fish = P.finishFishing(s, score, level.n); });
+    const nowLv = P.fishingLevel(ctx.store.state);
+    const opened = nowLv > startLv ? FISH_LEVELS[nowLv - 1] : null;
+    const goal = P.FISH_GOALS[level.n - 1];
     ctx.busy(false);
     sfx(fish ? 'win' : 'tap');
-    if (fish) confetti(70);
+    if (fish || opened) confetti(opened ? 140 : 70);
     ctx.root.replaceChildren(h('section', { class: 'card center pop' },
-      h('p', { class: 'emoji bob' }, fish ? '🎉' : '🎣'),
+      h('p', { class: 'emoji bob' }, opened ? '🔓' : fish ? '🎉' : '🎣'),
       h('h2', {}, `Được ${score} điểm!`),
       h('p', { class: 'meaning' }, fish ? `+${fish} 🐟` : 'Chưa đủ 5 điểm để được cá, lần sau cố nhé!'),
-      h('button', { class: 'btn primary wide', type: 'button', onclick: back }, 'Về với mèo')));
+      opened ? h('p', { class: 'meaning' }, `🔓 Mở khóa Màn ${opened.n}: ${opened.name}!`)
+        : (goal && level.n === startLv && score < goal) ? h('p', { class: 'muted' }, `Cần ${goal} điểm để mở màn ${level.n + 1}.`) : '',
+      h('button', { class: 'btn primary wide', type: 'button', onclick: () => fishingMenu(ctx, back) }, 'Chơi tiếp / chọn màn'),
+      h('button', { class: 'btn soft wide', type: 'button', onclick: back }, 'Về với mèo')));
+  };
+
+  // Tính tất cả cá trong bán kính quanh điểm thả; lưới to thì bán kính lớn và vớt cả đàn.
+  const fishAround = (x, y, radius) => {
+    const box = sea.getBoundingClientRect();
+    const found = [];
+    sea.querySelectorAll('.swim').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - box.left - x, r.top + r.height / 2 - box.top - y);
+      if (d < radius) found.push({ el, d, kind: byEmoji[el.dataset.e] || SEA.fish });
+    });
+    return found.sort((p, q) => p.d - q.d);
+  };
+  const gain = (kind) => {
+    if (kind.power === 'time') { left += 5; timeEl.textContent = `⏱ ${left}`; return '+5 giây'; }
+    if (kind.power === 'net') { setNet(true); return 'Lưới to!'; }
+    score = Math.max(0, score + kind.p);
+    scoreEl.textContent = `${score} điểm`;
+    return kind.p > 0 ? `+${kind.p}` : `${kind.p}`;
   };
 
   const cast = async (x, y) => {
@@ -520,28 +584,28 @@ function fishingGame(ctx, back) {
     casting = true;
     hint.remove();
     sfx('tap');
+    const bigNet = netReady;
     await tween({ x, y }, 260);
     if (stopped) return;
-    // Cá nào gần lưỡi câu nhất (trong 50 điểm ảnh) thì cắn câu.
-    const box = sea.getBoundingClientRect();
-    let best = null;
-    let bestDist = 52;
-    sea.querySelectorAll('.swim').forEach((fish) => {
-      const r = fish.getBoundingClientRect();
-      const d = Math.hypot(r.left + r.width / 2 - box.left - x, r.top + r.height / 2 - box.top - y);
-      if (d < bestDist) { best = fish; bestDist = d; }
-    });
-    if (best) {
-      const kind = KINDS.find((k) => k.e === best.dataset.e) || KINDS[0];
-      best.remove();
-      draw(kind.e);
-      sfx(kind.p < 0 ? 'bad' : 'good');
-      await tween(rest, 520);
+    const hits = bigNet ? fishAround(x, y, 150) : fishAround(x, y, 52).slice(0, 1);
+    if (bigNet) {
+      const ring = svgBox.querySelector('.netring');
+      ring.setAttribute('cx', x); ring.setAttribute('cy', y); ring.setAttribute('r', 150);
+      ring.style.animation = 'none'; void ring.getBoundingClientRect(); ring.style.animation = 'net-ring .7s forwards';
+      setNet(false);
+    }
+    if (hits.length) {
+      const labels = [];
+      hits.forEach((hit) => { hit.el.remove(); labels.push(hit.kind.e); });
+      draw(bigNet ? labels.slice(0, 4).join('') : labels[0]);
+      const best = hits.some((p) => p.kind.rare || p.kind.p >= 5);
+      sfx(hits.every((p) => p.kind.p < 0) ? 'bad' : 'good');
+      if (best) confetti(40);
+      await tween(rest, 560);
       draw('');
-      score = Math.max(0, score + kind.p);
-      scoreEl.textContent = `${score} điểm`;
-      pop(kind.p > 0 ? `+${kind.p}` : `${kind.p}`, tip.x, tip.y + 34);
-      pierCat.classList.remove('cheer'); void pierCat.offsetWidth; pierCat.classList.add('cheer');
+      const texts = hits.map((p) => gain(p.kind));
+      pop(bigNet ? `Lưới to: ${hits.length} con!` : texts[0], tip.x, tip.y + 34);
+      cheer();
     } else {
       await tween(rest, 380);
     }
@@ -558,22 +622,22 @@ function fishingGame(ctx, back) {
   const spawn = () => {
     if (stopped || !sea.isConnected) return;
     let roll = Math.random() * total;
-    const kind = KINDS.find((k) => (roll -= k.w) < 0) || KINDS[0];
+    const kind = kinds.find((k) => (roll -= k.w) < 0) || kinds[0];
     const dir = Math.random() < 0.5 ? 'l' : 'r';
-    const secs = (kind.p === 5 ? 3.2 : 4.2) + Math.random() * 1.6;
-    const fish = h('span', { class: `swim swim-${dir}`, 'data-e': kind.e, style: `top:${36 + Math.random() * 54}%;animation-duration:${secs}s` }, kind.e);
+    const [lo, hi] = level.secs;
+    const secs = (kind.rare || kind.p >= 5 ? lo - 0.8 : lo) + Math.random() * (hi - lo);
+    const fish = h('span', { class: `swim swim-${dir} ${kind.rare ? 'rare' : ''} ${kind.power ? 'power' : ''}`, 'data-e': kind.e, style: `top:${36 + Math.random() * 54}%;animation-duration:${secs}s` }, kind.e);
     fish.addEventListener('animationend', () => fish.remove());
     sea.append(fish);
   };
   const clock = setInterval(() => {
     left -= 1;
-    timeEl.textContent = `⏱ ${left}`;
+    timeEl.textContent = `⏱ ${Math.max(0, left)}`;
     if (left <= 0) finish();
   }, 1000);
-  const spawner = setInterval(spawn, 900);
+  const spawner = setInterval(spawn, level.spawn);
   requestAnimationFrame(() => { layout(); spawn(); });
 }
-
 /** Tiệc trà cùng Mimi: mèo nói món muốn ăn bằng tiếng Anh, bé nghe và chọn đúng món cho mèo. */
 function partyGame(ctx, back) {
   let ok = false;

@@ -25,9 +25,14 @@ test('câu cá: 3 lượt mỗi ngày, 5 điểm được 1 cá, tối đa 6 cá
   const s = S.defaultState();
   for (let i = 0; i < 3; i++) assert.ok(P.startFishing(s, T(21)));
   assert.equal(P.startFishing(s, T(21)), false);
-  assert.equal(P.finishFishing(s, 12, T(21)), 2);
-  assert.equal(P.finishFishing(s, 99, T(21)), 6);
-  assert.equal(P.finishFishing(s, -4, T(21)), 0);
+  assert.equal(P.finishFishing(s, 12, 1, T(21)), 2);
+  assert.equal(P.finishFishing(s, 99, 1, T(21)), 6);
+  assert.equal(P.finishFishing(s, -4, 1, T(21)), 0);
+  assert.equal(s.pet.fishLv, 2);
+  assert.equal(P.finishFishing(s, 99, 3, T(21)), 8);
+  assert.equal(s.pet.fishLv, 2);
+  assert.equal(P.finishFishing(s, P.FISH_GOALS[1], 2, T(21)), 2);
+  assert.equal(s.pet.fishLv, 3);
   assert.ok(P.startFishing(s, T(22)));
 });
 
@@ -206,4 +211,13 @@ test('dữ liệu mèo cũ (bản trước) vẫn dùng được', () => {
   assert.equal(s.pet.fish, 7);
   P.ensureDaily(s, T(18));
   assert.equal(s.daily.pats, 0);
+});
+test('bản cũ: lượt câu cá và tiệc trà đã dùng được trả lại đúng một lần', () => {
+  const s = S.defaultState();
+  s.pet = { fish: 3 };
+  s.daily = { day: P.dayKey(T(22)), fishing: 3, party: 3, yarn: 1, asked: 0, claimed: [], bonus: false };
+  assert.equal(P.fishingLeft(s, T(22)), P.FISHING_PER_DAY);
+  assert.equal(P.partyLeft(s, T(22)), P.PARTY_PER_DAY);
+  P.startFishing(s, T(22));
+  assert.equal(P.fishingLeft(s, T(22)), P.FISHING_PER_DAY - 1);
 });

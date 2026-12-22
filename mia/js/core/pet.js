@@ -14,6 +14,7 @@ export const PAT_FISH_PER_DAY = 3;
 export const EGG_COST = 6;
 export const FISHING_PER_DAY = 3;
 export const PARTY_PER_DAY = 3;
+export const FISH_GOALS = [8, 12, 16, 20]; // điểm cần để mở màn câu cá kế tiếp (màn 1 -> 2, 2 -> 3...)
 const EGG_REFUND = [2, 4, 8]; // trứng ra bạn đã có thì được hoàn cá
 /** Bạn thú ấp ra từ trứng. tier: 0 thường, 1 hiếm, 2 siêu hiếm. */
 export const FRIENDS = [
@@ -81,13 +82,13 @@ export const dayKey = (now = Date.now()) => {
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
 export function ensurePet(state, now = Date.now()) {
-  if (!state.pet || typeof state.pet !== 'object') state.pet = {};
+  if (!state.pet || typeof state.pet !== 'object') state.pet = { tv: 2 }; // thú mới không cần trả lại lượt
   const p = state.pet;
   const fill = (k, v) => { if (p[k] === undefined) p[k] = v; };
   fill('name', 'Mimi'); fill('fish', 0); fill('crumbs', 0); fill('fed', 0);
   fill('food', 55); fill('foodAt', now); fill('clean', 70); fill('cleanAt', now); fill('love', 30); fill('loveAt', now);
   fill('owned', []); fill('wear', {}); fill('rooms', ['home']); fill('room', 'home');
-  fill('friends', []); fill('streak', 0); fill('best', 0); fill('lastDay', '');
+  fill('friends', []); fill('fishLv', 1); fill('streak', 0); fill('best', 0); fill('lastDay', '');
   return p;
 }
 
@@ -97,6 +98,8 @@ const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0
 export function ensureDaily(state, now = Date.now()) {
   const day = dayKey(now);
   if (!state.daily || state.daily.day !== day) state.daily = { day, ...DAILY_ZERO, claimed: [], bonus: false };
+  // Bản cập nhật trò mới: trả lại lượt câu cá và tiệc trà một lần để bé chơi thử từ đầu.
+  if (state.pet && state.pet.tv !== 2) { state.pet.tv = 2; state.daily.fishing = 0; state.daily.party = 0; }
   else for (const [k, v] of Object.entries(DAILY_ZERO)) if (state.daily[k] === undefined) state.daily[k] = v;
   return state.daily;
 }
@@ -267,10 +270,14 @@ export function startFishing(state, now = Date.now()) {
   return true;
 }
 
-/** Cứ 5 điểm được 1 cá, tối đa 6 cá mỗi lượt. */
-export function finishFishing(state, score, now = Date.now()) {
-  const fish = Math.min(6, Math.floor(Math.max(0, score) / 5));
-  ensurePet(state, now).fish += fish;
+export const fishingLevel = (state) => ensurePet(state).fishLv;
+
+/** Cứ 5 điểm được 1 cá, màn càng cao thưởng tối đa càng nhiều (5 + số màn). Đủ điểm mục tiêu ở màn cao nhất đang mở thì mở màn kế. */
+export function finishFishing(state, score, level = 1, now = Date.now()) {
+  const pet = ensurePet(state, now);
+  const fish = Math.min(5 + level, Math.floor(Math.max(0, score) / 5));
+  pet.fish += fish;
+  if (level === pet.fishLv && level <= FISH_GOALS.length && score >= FISH_GOALS[level - 1]) pet.fishLv = level + 1;
   return fish;
 }
 
