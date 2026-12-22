@@ -1,11 +1,11 @@
 // Mở nhanh: dùng ngay bản đã lưu trong máy, không chờ mạng.
 // MỖI LẦN SỬA BẤT KỲ TỆP NÀO thì tăng VERSION, điện thoại mới tải bản mới (hiện ra ở lần mở thứ hai).
-const VERSION = '2026-12-22.4';
+const VERSION = '2026-12-22.6';
 const PREFIX = 'pho-tieng-anh-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'index.html', 'css/style.css', 'manifest.webmanifest', 'icon-180.png',
-  'js/main.js', 'js/data/lessons.js', 'js/data/trips.js', 'js/data/words.js',
+  'js/main.js', 'js/config.js', 'js/core/cloud.js','js/data/lessons.js', 'js/data/trips.js', 'js/data/words.js',
   'js/core/course.js', 'js/core/progress.js', 'js/core/library.js', 'js/core/reading.js',
   'js/ui/speech.js', 'js/ui/clips.js', 'js/ui/screens.js', 'js/ui/play.js', 'js/ui/reader.js', 'js/ui/scorecard.js', 'js/ui/fun.js', 'js/ui/wheel.js',
 ];

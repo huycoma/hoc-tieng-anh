@@ -1,6 +1,7 @@
 // Chỉ lo màn chọn. Hai ứng dụng con (mia/, adult/) có service worker riêng nên ở đây bỏ qua.
-const CACHE = 'hub-v1';
-const FILES = ['./', 'index.html', 'css/hub.css', 'js/hub.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'hub-v2';
+const FILES = ['./', 'index.html', 'css/hub.css', 'js/hub.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
+  'sync/index.html', 'sync/app.js', 'sync/core.js', 'sync/qrcode.js', 'sync/jsQR.js'];
 const mine = FILES.map(f => new URL(f, self.registration.scope).pathname);
 
 self.addEventListener('install', e => {

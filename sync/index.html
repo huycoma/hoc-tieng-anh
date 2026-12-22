@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Đồng bộ giữa 2 máy</title>
+  <meta name="theme-color" content="#6741d9">
+  <style>
+    body { margin: 0; padding: max(16px, env(safe-area-inset-top)) 16px 40px; font-family: system-ui, sans-serif; background: #f3f0ff; color: #2b2150; text-align: center; }
+    main { max-width: 420px; margin: 0 auto; }
+    a { color: #6741d9; font-weight: 700; }
+    .back { display: inline-block; margin-bottom: 4px; }
+    button { display: block; width: 100%; margin: 12px 0; padding: 18px; border: 0; border-radius: 18px; font: inherit; font-size: 1.15rem; font-weight: 800; background: #fff; color: #4527a0; box-shadow: 0 4px 0 #d0bfff; cursor: pointer; }
+    button.main { background: #6741d9; color: #fff; box-shadow: 0 4px 0 #3b2190; }
+    button[hidden] { display: none; }
+    .box { margin-top: 16px; padding: 14px; border-radius: 20px; background: #fff; }
+    #qr svg { display: block; width: 100%; height: auto; }
+    video { width: 100%; border-radius: 14px; background: #000; min-height: 220px; }
+    #undo { font-size: .9rem; padding: 10px; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="../">‹ Về trang chính</a>
+    <h1>🔄 Đồng bộ 2 máy</h1>
+    <p>Máy <b>vừa học</b> tạo mã, máy kia quét. Gồm cả Mia và Người lớn.</p>
+    <button id="make" class="main">📤 Tạo QR đồng bộ</button>
+    <button id="scan">📷 Quét mã QR</button>
+    <div id="out"></div>
+    <button id="undo" hidden>↩️ Hoàn tác lần quét vừa rồi</button>
+  </main>
+  <script src="qrcode.js"></script>
+  <script src="jsQR.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

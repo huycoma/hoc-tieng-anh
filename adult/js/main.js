@@ -8,6 +8,8 @@ import { openWheel, wheelButton } from './ui/wheel.js';
 import { startPlay } from './ui/play.js';
 import { startReader } from './ui/reader.js';
 import { say, useVoice } from './ui/speech.js';
+import * as C from './core/cloud.js';
+import { FIREBASE } from './config.js';
 
 const screens = { ...views, game: fun.game, gift: fun.gift };
 const root = document.getElementById('app');
@@ -19,7 +21,7 @@ let state = P.load();
 if (state.rateV !== 2) {
   state.rate = { 0.55: 0.75, 0.65: 0.75, 0.8: 1, 0.85: 1, 1: 1, 1.15: 1.25 }[state.rate] || 1;
   state.rateV = 2;
-  P.save(state);
+  P.save(state, false);
 }
 let tab = 'today';
 useVoice(state.voice);
@@ -34,8 +36,62 @@ function draw(next = tab) {
     const box = fun.BOXES.find(b => b.cost === Number(slot.dataset.cost));
     slot.replaceWith(wheelButton(fun.starsLeft(state) >= box.cost, () => spin(box)));
   });
+  if (tab === 'settings') root.querySelector('.grid')?.insertAdjacentHTML('beforeend', views.familyCard(familyInfo()));
   window.scrollTo(0, 0);
 }
+
+// ---- Mã gia đình: điện thoại và máy tính dùng chung tiến độ ----
+const stored = key => { try { return localStorage.getItem(key) || ''; } catch { return ''; } };
+const ready = Boolean(FIREBASE.projectId && FIREBASE.apiKey);
+let syncNote = 'Chưa đồng bộ lần nào.';
+let syncing = false;
+let syncTimer;
+
+function familyInfo() {
+  return { ready, code: C.prettyCode(stored(C.FAMILY_KEY)), note: syncNote };
+}
+
+function refreshFamily() {
+  const card = root.querySelector('#family');
+  if (card) card.outerHTML = views.familyCard(familyInfo());
+}
+
+async function syncNow() {
+  const code = stored(C.FAMILY_KEY);
+  if (!ready || !code || syncing) return;
+  syncing = true;
+  try {
+    const joining = stored(C.LINK_KEY) !== code;
+    const result = await C.syncAdult(state, { ...FIREBASE, code }, { joining, canApply: () => !nav.hidden });
+    if (result.action === 'later') return;
+    if (result.action === 'pull') {
+      const data = P.parseBackup(result.data);
+      try { localStorage.setItem(`${P.KEY}-before-sync`, JSON.stringify(state)); } catch { /* bỏ qua */ }
+      state = { ...data, voice: state.voice };
+      P.save(state, false);
+      draw();
+    } else if (result.action === 'push') P.save(state, false);
+    localStorage.setItem(C.LINK_KEY, code);
+    syncNote = `Đã đồng bộ lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
+  } catch (e) {
+    syncNote = `Chưa đồng bộ được: ${e.message}`;
+  } finally {
+    syncing = false;
+    refreshFamily();
+  }
+}
+
+function joinFamily(code) {
+  localStorage.setItem(C.FAMILY_KEY, code);
+  localStorage.removeItem(C.LINK_KEY);
+  syncNote = 'Đang đồng bộ';
+  refreshFamily();
+  syncNow();
+}
+
+P.onSave(() => { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 2500); });
+document.addEventListener('visibilitychange', syncNow);
+window.addEventListener('online', syncNow);
 
 function spin(box) {
   openWheel({
@@ -142,6 +198,20 @@ const actions = {
   city: () => draw('city'),
   rate: el => { state.rate = Number(el.dataset.rate); P.save(state); draw(); say('Hello! Nice to meet you. How is it going?', state.rate); },
   sound: () => { state.sound = !state.sound; P.save(state); draw(); },
+  familymake: () => joinFamily(C.randomCode()),
+  familyjoin: () => {
+    const code = C.cleanCode(root.querySelector('#familycode').value);
+    if (!C.validCode(code)) { root.querySelector('#familynote').textContent = 'Mã chưa đúng. Mã gồm 12 chữ và số.'; return; }
+    if (!confirm('Máy này sẽ lấy tiến độ đang lưu theo mã đó. Tiếp tục?')) return;
+    joinFamily(code);
+  },
+  familynow: () => syncNow(),
+  familyoff: () => {
+    if (!confirm('Tắt dùng chung trên máy này? Tiến độ vẫn còn trên máy.')) return;
+    for (const key of [C.FAMILY_KEY, C.LINK_KEY, 'mia-sync']) localStorage.removeItem(key);
+    syncNote = 'Chưa đồng bộ lần nào.';
+    refreshFamily();
+  },
   testvoice: () => say('Hello! Nice to meet you. How is it going?', state.rate),
   export: async () => {
     const box = root.querySelector('#backup');
@@ -198,6 +268,7 @@ root.addEventListener('change', e => {
 });
 
 draw('today');
+syncNow();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

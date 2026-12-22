@@ -134,6 +134,25 @@ export function city(s) {
   </div>`;
 }
 
+/** Thẻ "mã gia đình" trong Cài đặt: nhập cùng một mã trên các máy thì dùng chung tiến độ. */
+export function familyCard({ ready, code, note }) {
+  // Chưa gắn kho lưu thì đồng bộ bằng mã QR.
+  if (!ready) return `<section class="card" id="family"><h3>🔄 Đồng bộ điện thoại và máy tính</h3>
+    <p class="muted">Máy vừa học tạo mã QR, máy kia quét.</p>
+    <div class="row"><a class="btn" href="../sync/index.html">Mở đồng bộ QR</a></div></section>`;
+  const body = code
+      ? `<p>Mã gia đình: <b>${esc(code)}</b></p>
+        <p class="muted">Nhập mã này trên máy kia (cả Người lớn và Mia dùng chung mã). Chỉ đưa cho người trong nhà.</p>
+        <p class="muted" id="familynote" role="status">${esc(note)}</p>
+        <div class="row"><button class="btn" data-act="familynow">Đồng bộ ngay</button><button class="btn ghost" data-act="familyoff">Tắt</button></div>`
+      : `<p class="muted">Máy đang có tiến độ thì bấm "Tạo mã". Máy kia thì gõ mã đó vào.</p>
+        <div class="row"><button class="btn" data-act="familymake">Tạo mã</button></div>
+        <input id="familycode" placeholder="XXXX-XXXX-XXXX" aria-label="Mã gia đình" autocapitalize="characters" autocomplete="off">
+        <div class="row"><button class="btn ghost" data-act="familyjoin">Nhập mã</button></div>
+        <p class="muted" id="familynote" role="status"></p>`;
+  return `<section class="card" id="family"><h3>📱💻 Dùng chung điện thoại và máy tính</h3>${body}</section>`;
+}
+
 export function settings(s) {
   const speeds = [[0.75, 'Chậm'], [1, 'Vừa'], [1.25, 'Nhanh']];
   const voices = voiceList();
@@ -159,7 +178,7 @@ export function settings(s) {
       <h3>Nhắc mình học mỗi ngày</h3>
       <p>Trên iPhone: mở trang này bằng Safari, bấm nút Chia sẻ rồi chọn <b>Thêm vào MH chính</b>. Sau đó vào app Lời nhắc, đặt nhắc lặp lại hằng ngày vào giờ bạn rảnh.</p>
       <h3>Sao lưu tiến độ</h3>
-      <p class="muted">Tiến độ chỉ nằm trên máy này. Chép mã dưới đây để chuyển sang máy khác.</p>
+      <p class="muted">Cất một bản dự phòng, hoặc chuyển tay sang máy khác bằng đoạn mã dưới đây.</p>
       <textarea id="backup" rows="4" spellcheck="false" aria-label="Mã sao lưu"></textarea>
       <div class="row">
         <button class="btn" data-act="export">Lấy mã</button>

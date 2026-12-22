@@ -101,7 +101,13 @@ export function load() {
   }
 }
 
-export function save(s) {
+let listener = null;
+export const onSave = fn => { listener = fn; };
+
+/** touch = false: lưu mà không tính là bạn vừa học (dùng khi nhận bản đồng bộ, chuyển cài đặt cũ). */
+export function save(s, touch = true) {
+  if (touch) s.updatedAt = Date.now();
+  if (touch && listener) listener();
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* chế độ riêng tư: bỏ qua */ }
 }
 
