@@ -558,3 +558,36 @@ nav button { min-width: 0; }
 @keyframes swim-left { from { transform: scaleX(-1); } to { transform: translateX(calc(-100vw - 140px)) scaleX(-1); } }
 .swim.caught { animation: fish-caught .35s forwards !important; font-size: 1.8rem; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #0006; }
 @keyframes fish-caught { to { transform: translateY(-40px) scale(1.5); opacity: 0; } }
+/* ---- Bạn thú vẽ tay, câu cá có cần câu, tiệc trà ---- */
+.friend svg, .egg svg, .friend-cell span svg { display: block; width: 100%; height: auto; }
+.friend { width: 46px; }
+.friend .emo { font-size: 34px; }
+.egg svg { width: 92px; margin: 0 auto; }
+.egg .emo { font-size: 86px; }
+.friend-cell span { display: block; width: 100%; max-width: 54px; font-size: 1.9rem; }
+.friend-cell.got span { filter: none; }
+.friend-cell:not(.got) span { text-align: center; }
+.rod-field { background: linear-gradient(180deg, #ffe9b8 0, #ffe9b8 84px, #6fd0ff 84px, #2f9fe8 55%, #145ea8 100%); box-shadow: inset 0 0 0 4px #ffffffaa; }
+.rod-field::after { content: ''; position: absolute; left: 0; right: 0; top: 84px; height: 14px; background: repeating-radial-gradient(circle at 12px 14px, #ffffff99 0 6px, #fff0 7px 20px); pointer-events: none; }
+.pier { position: absolute; left: 0; top: 74px; width: 46%; height: 14px; border-radius: 0 8px 8px 0; background: repeating-linear-gradient(90deg, #b9783b 0 22px, #9c602c 22px 24px); box-shadow: 0 5px 0 #7a4a22; z-index: 1; }
+.pier-cat { position: absolute; left: 4%; top: 6px; width: 76px; z-index: 3; transform-origin: 50% 100%; }
+.pier-cat svg { display: block; width: 100%; height: auto; }
+.pier-cat.cheer { animation: cat-cheer .6s; }
+@keyframes cat-cheer { 30% { transform: translateY(-14px) rotate(-6deg); } 60% { transform: translateY(0) rotate(5deg); } }
+.rod-layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.rod-layer svg { display: block; }
+.rod-layer .pop { opacity: 0; }
+@keyframes rod-pop { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-34px); } }
+.rod-hint { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 5; margin: 0; padding: 8px 10px; border-radius: 14px; background: #ffffffd9; color: #1c5f9b; font-weight: 800; font-size: .95rem; pointer-events: none; }
+.rod-field .swim { pointer-events: none; font-size: 2.4rem; }
+.rod-field .swim-r { animation-name: swim-right; }
+.party-table { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; text-align: left; }
+.party-cat svg { display: block; width: 110px; height: auto; }
+.party-bubble { position: relative; display: grid; gap: 6px; justify-items: start; padding: 12px 14px; border-radius: 20px; background: #fff7d9; box-shadow: inset 0 0 0 3px #ffd54f; }
+.party-bubble::before { content: ''; position: absolute; left: -10px; top: 30px; border: 10px solid transparent; border-right-color: #ffd54f; border-left: 0; }
+.party-bubble b { font-size: 1.6rem; color: #7a4a00; }
+.party-bubble small { color: #9a6a00; font-weight: 700; }
+.party-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.party-pick { padding: 14px 4px; font-size: 3.4rem; line-height: 1; border: 0; border-radius: 22px; background: #fff; box-shadow: 0 6px 0 var(--edge, #e4daf1), inset 0 0 0 3px #f0e6fa; cursor: pointer; }
+.party-pick.right { background: #dcf8d8; box-shadow: 0 6px 0 #6cc56a, inset 0 0 0 3px #6cc56a; animation: egg-pop .5s; }
+.party-pick.wrong { background: #ffe0e0; box-shadow: 0 6px 0 #e08a8a, inset 0 0 0 3px #e08a8a; animation: egg-shake .3s 2; }

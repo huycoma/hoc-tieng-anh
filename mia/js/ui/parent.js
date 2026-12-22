@@ -106,10 +106,24 @@ export function parentView(ctx) {
       h('span', {}, `${new Date(b.at).toLocaleString('vi-VN')} (${REASONS[b.reason] || b.reason})`),
       b.reason === 'corrupt' ? '' : act('Khôi phục', () => { if (confirm('Khôi phục bản này?')) { store.restore(i); ctx.rebuild(); redraw(); } }))) : h('p', { class: 'muted' }, 'Chưa có.'));
 
-  ctx.root.replaceChildren(h('h2', {}, 'Góc của mẹ'), gifts, words, syncCard(ctx, redraw), backup, pin);
+  const redo = card('Cho bé làm lại từng phần',
+    h('p', { class: 'muted' }, 'Muốn bé chơi lại hay học lại phần nào thì bấm "Làm lại" ở phần đó. Các phần khác không bị mất. Máy tự giữ một bản dự phòng ở mục Sao lưu bên dưới.'),
+    S.RESET_PARTS.map((part) => h('div', { class: 'word-row' },
+      h('span', {}, h('b', {}, `${part.icon} ${part.name}`), h('br'), h('small', { class: 'muted' }, part.note)),
+      act('Làm lại', () => {
+        if (!confirm(`Cho bé làm lại "${part.name}"?\n${part.note}`)) return;
+        const next = JSON.parse(JSON.stringify(store.state));
+        S.resetPart(next, part.id);
+        store.replace(next, 'before-reset');
+        ctx.rebuild();
+        redraw();
+        toast(`Đã cho bé làm lại: ${part.name}`);
+      }))));
+
+  ctx.root.replaceChildren(h('h2', {}, 'Góc của mẹ'), gifts, redo, words, syncCard(ctx, redraw), backup, pin);
 }
 
-const REASONS = { daily: 'hằng ngày', 'before-import': 'trước khi nhập', 'before-sync': 'trước khi đồng bộ', 'before-restore': 'trước khi khôi phục', corrupt: 'bản lỗi' };
+const REASONS = { daily: 'hằng ngày', 'before-import': 'trước khi nhập', 'before-reset': 'trước khi làm lại', 'before-sync': 'trước khi đồng bộ', 'before-restore': 'trước khi khôi phục', corrupt: 'bản lỗi' };
 
 function syncCard(ctx, redraw) {
   const cfg = ctx.sync.config();

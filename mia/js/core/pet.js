@@ -13,6 +13,7 @@ export const PATS_PER_FISH = 10;
 export const PAT_FISH_PER_DAY = 3;
 export const EGG_COST = 6;
 export const FISHING_PER_DAY = 3;
+export const PARTY_PER_DAY = 3;
 const EGG_REFUND = [2, 4, 8]; // trứng ra bạn đã có thì được hoàn cá
 /** Bạn thú ấp ra từ trứng. tier: 0 thường, 1 hiếm, 2 siêu hiếm. */
 export const FRIENDS = [
@@ -24,6 +25,12 @@ export const FRIENDS = [
   { id: 'koala', icon: '🐨', name: 'Koala', en: 'koala', tier: 1 }, { id: 'penguin', icon: '🐧', name: 'Chim cánh cụt', en: 'penguin', tier: 1 },
   { id: 'unicorn', icon: '🦄', name: 'Kỳ lân', en: 'unicorn', tier: 1 },
   { id: 'dragon', icon: '🐉', name: 'Rồng thần', en: 'dragon', tier: 2 }, { id: 'dino', icon: '🦖', name: 'Khủng long', en: 'dinosaur', tier: 2 },
+  // Bạn thú tự vẽ (hình trong pals.js)
+  { id: 'bunny-bow', icon: '🐰', name: 'Thỏ Nơ Hồng', en: 'bunny', tier: 0 }, { id: 'bear-berry', icon: '🐻', name: 'Gấu Dâu', en: 'bear', tier: 0 },
+  { id: 'boba', icon: '🧋', name: 'Bé Trà Sữa', en: 'bubble tea', tier: 0 }, { id: 'cupcake', icon: '🧁', name: 'Bé Bánh Kem', en: 'cupcake', tier: 0 },
+  { id: 'star-cat', icon: '🐱', name: 'Mèo Sao Tím', en: 'cat', tier: 1 }, { id: 'rainbow-corn', icon: '🦄', name: 'Kỳ Lân Cầu Vồng', en: 'unicorn', tier: 1 },
+  { id: 'fairy', icon: '🧚', name: 'Tiên Hoa', en: 'fairy', tier: 1 }, { id: 'princess', icon: '👸', name: 'Công Chúa Nhỏ', en: 'princess', tier: 1 },
+  { id: 'mermaid', icon: '🧜', name: 'Tiên Cá', en: 'mermaid', tier: 2 }, { id: 'angel-cloud', icon: '☁️', name: 'Thiên Thần Mây', en: 'angel', tier: 2 },
 ];
 export const TIERS = ['Thường', 'Hiếm', 'Siêu hiếm'];
 
@@ -84,7 +91,7 @@ export function ensurePet(state, now = Date.now()) {
   return p;
 }
 
-const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, egg: false };
+const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, party: 0, egg: false };
 
 /** Sang ngày mới thì làm lại nhiệm vụ. */
 export function ensureDaily(state, now = Date.now()) {
@@ -264,6 +271,26 @@ export function startFishing(state, now = Date.now()) {
 export function finishFishing(state, score, now = Date.now()) {
   const fish = Math.min(6, Math.floor(Math.max(0, score) / 5));
   ensurePet(state, now).fish += fish;
+  return fish;
+}
+
+export const partyLeft = (state, now = Date.now()) => Math.max(0, PARTY_PER_DAY - (ensureDaily(state, now).party || 0));
+
+/** Bắt đầu một buổi tiệc trà cùng mèo. Vào chơi là tính 1 lượt. */
+export function startParty(state, now = Date.now()) {
+  if (!partyLeft(state, now)) return false;
+  const daily = ensureDaily(state, now);
+  daily.party = (daily.party || 0) + 1;
+  daily.cares += 1;
+  addLove(state, 8, now);
+  return true;
+}
+
+/** 2 câu đúng được 1 cá (tối đa 4), đúng hết thì thêm 1 cá. Tính vào nhiệm vụ chơi game. */
+export function finishParty(state, correct, total, now = Date.now()) {
+  const fish = Math.min(4, Math.floor(correct / 2)) + (total > 0 && correct >= total ? 1 : 0);
+  ensurePet(state, now).fish += fish;
+  if (correct >= Math.ceil(total * 0.75)) noteWin(state, now);
   return fish;
 }
 

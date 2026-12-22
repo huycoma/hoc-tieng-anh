@@ -33,3 +33,18 @@ test('dữ liệu bản cũ: thế giới làm lại từ đầu một lần, sa
   const again = S.normalize(JSON.parse(JSON.stringify(s)));
   assert.equal(again.worlds.world1.wins, 1);
 });
+
+test('mẹ làm lại từng phần: chỉ phần đó bị xóa', () => {
+  const make = () => {
+    const s = S.defaultState();
+    s.levels = { 1: { passed: true } }; s.words = { a: { box: 3 } }; s.games = { balloons: { plays: 2 } }; s.winCount = 1;
+    s.worlds = { world1: { plays: 3, wins: 2 } }; s.worldWins = 2; s.bonusStars = 4; s.pet = { fish: 9 }; s.daily = { day: 'x' };
+    return s;
+  };
+  let s = make(); assert.ok(S.resetPart(s, 'worlds'));
+  assert.deepEqual(s.worlds, {}); assert.equal(s.worldWins, 0); assert.equal(s.bonusStars, 4); assert.deepEqual(s.games, make().games);
+  s = make(); S.resetPart(s, 'games'); assert.deepEqual(s.games, {}); assert.equal(s.winCount, 0); assert.equal(s.worldWins, 2);
+  s = make(); S.resetPart(s, 'learn'); assert.deepEqual(s.levels, {}); assert.deepEqual(s.words, {}); assert.equal(s.last, 1); assert.equal(s.pet.fish, 9);
+  s = make(); S.resetPart(s, 'pet'); assert.equal(s.pet, undefined); assert.equal(s.worldWins, 2);
+  assert.equal(S.resetPart(make(), 'nope'), false);
+});

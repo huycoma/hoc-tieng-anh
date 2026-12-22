@@ -14,6 +14,24 @@ export const defaultState = () => ({
   levels: {}, words: {}, cambridge: {}, custom: [], gifts: [], hiddenGifts: [], requests: [], pin: '', bonusStars: 0, winCount: 0, fastStars: 0, games: {}, last: 1,
 });
 
+/** Các phần mẹ có thể cho bé làm lại mà không ảnh hưởng phần khác. */
+export const RESET_PARTS = [
+  { id: 'learn', icon: '📚', name: 'Học từ vựng', note: 'Bé học lại các cấp từ cấp 1 (sao của bài học tính lại theo bài đã qua).' },
+  { id: 'worlds', icon: '🌍', name: '10 thế giới trò chơi', note: 'Mở lại tất cả thế giới, đếm lại số vòng thắng. Sao đã có vẫn giữ.' },
+  { id: 'games', icon: '🎮', name: 'Các trò chơi 3D', note: 'Cho bé chơi lại các trò (bóng bay, ghép chữ...). Sao đã có vẫn giữ.' },
+  { id: 'pet', icon: '🐱', name: 'Bé mèo Mimi', note: 'Mèo về như mới nhận nuôi: mất cá, đồ, phòng và bạn thú.' },
+];
+
+/** Làm lại một phần. Trả về false nếu không có phần đó. */
+export function resetPart(state, id) {
+  if (id === 'learn') { state.levels = {}; state.words = {}; state.cambridge = {}; state.fastStars = 0; state.last = 1; }
+  else if (id === 'worlds') { state.worlds = {}; state.worldWins = 0; state.worldsV = 2; }
+  else if (id === 'games') { state.games = {}; state.winCount = 0; }
+  else if (id === 'pet') { delete state.pet; delete state.daily; }
+  else return false;
+  return true;
+}
+
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
 /** Khi số cấp dựng sẵn tăng, dời tiến độ các cấp của mẹ lên tương ứng. */
