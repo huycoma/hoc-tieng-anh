@@ -13,6 +13,8 @@ const thumb = (id) => { const e = h('span', { class: 'room-thumb', 'aria-hidden'
 
 const HELLO = ['Hello! I love you!', 'Let us play today!', 'You are so smart!', 'I am happy!', 'Good morning, friend!'];
 const YUM = ['Yummy! Thank you!', 'Delicious!', 'Meow! I love it!'];
+// Hình tròn màu và số khó đoán với bé, không dùng trong các trò ghép hình với từ.
+const ABSTRACT = /[\u{1F534}\u{1F7E0}-\u{1F7E4}\u26AB\u26AA\u{1F535}\u{1F51F}]|[0-9]\uFE0F?\u20E3/u;
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const TABS = [['care', '🏠', 'Chăm sóc'], ['play', '🎮', 'Chơi'], ['pals', '🥚', 'Bạn bè'], ['task', '📋', 'Nhiệm vụ'], ['shop', '🛍️', 'Cửa hàng']];
 let tab = 'care';
@@ -277,18 +279,23 @@ export function petView(ctx) {
       const quiz = P.quizLeft(state);
       const fishing = P.fishingLeft(state);
       const party = P.partyLeft(state);
+      const hunt = P.huntLeft(state);
       return [
         h('section', { class: 'card play-card' },
           h('h3', {}, '🍰 Tiệc trà cùng Mimi'),
           h('p', {}, 'Mimi nói món muốn ăn bằng tiếng Anh, bé nghe rồi chọn đúng món cho mèo nhé! 8 món, đúng 2 món được 1 🐟 (đúng hết thưởng thêm).'),
           h('button', { class: 'btn game wide', type: 'button', disabled: !party, onclick: () => partyGame(ctx, redraw) }, party ? `▶ Cùng chơi (còn ${party}/${P.PARTY_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
+          h('h3', {}, '🐭 Mimi bắt chuột'),
+          h('p', {}, 'Nghe từ tiếng Anh rồi đập đúng chuột đang cầm món đó! Đập trúng liên tiếp được combo, phô mai 🧀 được 5 điểm. Cứ 8 điểm được 1 🐟 (tối đa 5 🐟).'),
+          h('button', { class: 'btn game wide', type: 'button', disabled: !hunt, onclick: () => huntGame(ctx, redraw) }, hunt ? `▶ Chơi (còn ${hunt}/${P.HUNT_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
+        h('section', { class: 'card play-card' },
           h('h3', {}, '🎣 Câu cá biển'),
           h('p', {}, 'Mèo cầm cần câu trên cầu gỗ. Bấm vào chỗ có cá để thả dây câu! 🌟 cá vàng được 5 điểm, tránh 🥾 chiếc ủng cũ (trừ 1 điểm). Có 5 màn, thêm 💎 hộp kim cương và 🥅 lưới to. Cứ 5 điểm được 1 🐟.'),
           h('button', { class: 'btn game wide', type: 'button', disabled: !fishing, onclick: () => fishingMenu(ctx, redraw) }, fishing ? `▶ Chơi (còn ${fishing}/${P.FISHING_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
           h('h3', {}, '🧶 Bắt bóng len'),
-          h('p', {}, `Bóng len chạy nhanh lắm! Bấm thật nhanh để bắt. Cứ 4 quả bắt được là 1 🐟 (tối đa 3 🐟).`),
+          h('p', {}, `Bóng len nảy khắp nơi, bấm để mèo nhảy vồ! Bắt liền nhau được combo, 🌟 và 🐟 điểm cao, tránh con ong 🐝. Cứ 6 điểm được 1 🐟 (tối đa 4 🐟).`),
           h('button', { class: 'btn game wide', type: 'button', disabled: !yarn, onclick: () => yarnGame(ctx, redraw) }, yarn ? `▶ Chơi (còn ${yarn}/${P.YARN_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
           h('h3', {}, `📚 ${pet.name} hỏi bài`),
@@ -368,59 +375,228 @@ export function petView(ctx) {
   ctx.root.replaceChildren(stage, tabs, ...panels[tab]());
 }
 
-/** Bắt bóng len: bóng hiện ở chỗ ngẫu nhiên khoảng 1 giây, bấm trúng là bắt được. */
+/** Bắt bóng len: bóng nảy khắp sân, bấm trúng để mèo nhảy vồ. Bắt liên tiếp được combo; cá và sao điểm cao; tránh con ong. */
 function yarnGame(ctx, back) {
   let ok = false;
   ctx.store.update((s) => { ok = P.startYarn(s); });
   if (!ok) return back();
   ctx.busy(true);
-  const TOTAL = 20;
-  let shown = 0;
-  let caught = 0;
-  const score = h('strong', {}, '0 🧶');
-  const field = h('div', { class: 'yarn-field' });
-  const status = h('p', { class: 'muted' }, 'Bấm vào quả bóng len nhé!');
-  ctx.root.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stopped = true; ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🧶 Bắt bóng len'), score),
-    h('section', { class: 'card center' }, status, field));
+  const TIME = 25;
+  const SIZE = 54;
+  const KINDS = [
+    { e: '🧶', p: 1, w: 6 }, { e: '🧶', p: 1, w: 3, cls: 'pinkball' }, { e: '🐟', p: 3, w: 2 },
+    { e: '🌟', p: 5, w: 1, cls: 'gold' }, { e: '🐝', p: -2, w: 2, cls: 'bee' }, { e: '⏰', p: 0, w: 1, power: 'time' },
+  ];
+  const total = KINDS.reduce((n, k) => n + k.w, 0);
+  let left = TIME;
+  let score = 0;
+  let combo = 0;
   let stopped = false;
+  const items = new Set();
+  const scoreEl = h('strong', {}, '0 điểm');
+  const timeEl = h('strong', {}, `⏱ ${TIME}`);
+  const comboEl = h('span', { class: 'combo-badge', hidden: true });
+  const field = h('div', { class: 'yarn-field yarn2' });
+  const cat = h('span', { class: 'y2-cat', 'aria-hidden': 'true' });
+  const mood = (tone) => { cat.innerHTML = catSvg(tone); };
+  mood('ok');
+  field.append(cat, h('p', { class: 'rod-hint y2-hint' }, '👆 Bấm bóng len để mèo vồ! Tránh con ong 🐝'));
+  const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
+  ctx.root.replaceChildren(
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🧶 Bắt bóng len'), timeEl),
+    h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, comboEl), field));
+
+  const floatText = (text, x, y) => {
+    const el = h('i', { class: 'y2-pop' }, text);
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+    field.append(el);
+    setTimeout(() => el.remove(), 800);
+  };
+  const setCombo = (n) => {
+    combo = n;
+    const mult = 1 + Math.min(2, Math.floor(combo / 4));
+    comboEl.hidden = combo < 2;
+    comboEl.textContent = `🔥 Combo ${combo}${mult > 1 ? ` · x${mult}` : ''}`;
+    return mult;
+  };
   const finish = () => {
     if (stopped) return;
-    stopped = true;
+    stop();
     let fish = 0;
-    ctx.store.update((s) => { fish = P.finishYarn(s, caught); });
+    ctx.store.update((s) => { fish = P.finishYarn(s, score); });
     ctx.busy(false);
     sfx(fish ? 'win' : 'tap');
     if (fish) confetti(60);
     ctx.root.replaceChildren(h('section', { class: 'card center pop' },
       h('p', { class: 'emoji bob' }, fish ? '🎉' : '🧶'),
-      h('h2', {}, `Bắt được ${caught}/${TOTAL} quả!`),
-      h('p', { class: 'meaning' }, fish ? `+${fish} 🐟` : 'Chưa đủ 4 quả để được cá, lần sau cố nhé!'),
+      h('h2', {}, `Được ${score} điểm!`),
+      h('p', { class: 'meaning' }, fish ? `+${fish} 🐟` : 'Chưa đủ 6 điểm để được cá, lần sau cố nhé!'),
       h('button', { class: 'btn primary wide', type: 'button', onclick: back }, 'Về với mèo')));
   };
-  const next = () => {
-    if (stopped || !field.isConnected) return;
-    if (shown >= TOTAL) return finish();
-    shown += 1;
-    const ball = h('button', { class: 'yarn', type: 'button', 'aria-label': 'Bóng len', style: `left:${Math.random() * 78}%;top:${Math.random() * 74}%` }, '🧶');
-    let hit = false;
-    ball.addEventListener('click', () => {
-      if (hit) return;
-      hit = true;
-      caught += 1;
-      score.textContent = `${caught} 🧶`;
-      sfx('good');
-      ball.classList.add('caught');
-      ball.textContent = '💥';
-      setTimeout(() => ball.remove(), 250);
-    });
-    field.append(ball);
-    setTimeout(() => ball.remove(), 1150);
-    setTimeout(next, 1000);
+  const catch1 = (it) => {
+    items.delete(it);
+    const kind = it.kind;
+    field.querySelector('.y2-hint')?.remove();
+    cat.style.left = `${Math.min(field.clientWidth - 70, Math.max(0, it.x - 8))}px`;
+    cat.classList.remove('pounce'); void cat.offsetWidth; cat.classList.add('pounce');
+    let text;
+    if (kind.power === 'time') { left += 4; timeEl.textContent = `⏱ ${left}`; text = '+4 giây'; setCombo(combo + 1); mood('happy'); sfx('good'); }
+    else if (kind.p < 0) { setCombo(0); score = Math.max(0, score + kind.p); text = `${kind.p}`; mood('hungry'); sfx('bad'); }
+    else { const mult = setCombo(combo + 1); const gain = kind.p * mult; score += gain; text = `+${gain}`; mood('happy'); sfx('good'); if (kind.p >= 5) confetti(30); }
+    scoreEl.textContent = `${score} điểm`;
+    it.el.classList.add('caught');
+    it.el.textContent = text;
+    floatText(text, it.x, it.y - 10);
+    setTimeout(() => { it.el.remove(); if (!stopped) mood('ok'); }, 380);
   };
-  setTimeout(next, 600);
+  field.addEventListener('pointerdown', (e) => {
+    if (e.target === field && combo) { setCombo(0); sfx('tap'); }
+  });
+  const spawn = () => {
+    if (stopped || !field.isConnected || items.size >= 7) return;
+    let roll = Math.random() * total;
+    const kind = KINDS.find((k) => (roll -= k.w) < 0) || KINDS[0];
+    const W = field.clientWidth || 320;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 110 + Math.random() * 90;
+    const el = h('button', { class: `y2-item ${kind.cls || ''}`, type: 'button', 'aria-label': kind.e }, kind.e);
+    const it = { el, kind, x: Math.random() * (W - SIZE), y: Math.random() * 120, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed + 40, age: 0, life: kind.p >= 5 ? 2.6 : 3.8 };
+    el.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (items.has(it)) catch1(it); });
+    items.add(it);
+    field.append(el);
+  };
+  let last = performance.now();
+  const tick = (now) => {
+    if (stopped) return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const W = field.clientWidth;
+    const H = field.clientHeight - 74;
+    const ramp = 1 + ((TIME - left) / TIME) * 0.9;
+    items.forEach((it) => {
+      it.x += it.vx * dt * ramp; it.y += it.vy * dt * ramp; it.age += dt;
+      if (it.x < 0 || it.x > W - SIZE) { it.vx = -it.vx; it.x = Math.min(W - SIZE, Math.max(0, it.x)); }
+      if (it.y < 0 || it.y > H - SIZE) { it.vy = -it.vy; it.y = Math.min(H - SIZE, Math.max(0, it.y)); }
+      if (it.age > it.life) { items.delete(it); it.el.remove(); return; }
+      it.el.style.transform = `translate(${it.x}px, ${it.y}px) rotate(${(it.age * 200) % 360}deg)`;
+    });
+    requestAnimationFrame(tick);
+  };
+  const clock = setInterval(() => { left -= 1; timeEl.textContent = `⏱ ${Math.max(0, left)}`; if (left <= 0) finish(); }, 1000);
+  const spawner = setInterval(spawn, 520);
+  requestAnimationFrame((now) => { last = now; spawn(); spawn(); tick(now); });
 }
 
+/** Mimi bắt chuột: nghe từ tiếng Anh, đập đúng chuột đang cầm món đó. Đập trúng liên tiếp được combo, phô mai 🧀 được nhiều điểm. */
+function huntGame(ctx, back) {
+  let ok = false;
+  ctx.store.update((s) => { ok = P.startHunt(s); });
+  if (!ok) return back();
+  ctx.busy(true);
+  const { state } = ctx.store;
+  const withPic = ctx.words.filter((w) => w.emoji && !ABSTRACT.test(w.emoji));
+  const seen = withPic.filter((w) => state.words[w.id]);
+  const source = seen.length >= 8 ? seen : withPic.slice(0, 80);
+  const TIME = 30;
+  let left = TIME;
+  let score = 0;
+  let combo = 0;
+  let stopped = false;
+  let target = null;
+  let targetAt = 0;
+  const scoreEl = h('strong', {}, '0 điểm');
+  const timeEl = h('strong', {}, `⏱ ${TIME}`);
+  const comboEl = h('span', { class: 'combo-badge', hidden: true });
+  const word = h('b', {}, '...');
+  const cat = h('span', { class: 'hunt-cat', 'aria-hidden': 'true' });
+  const mood = (tone) => { cat.innerHTML = catSvg(tone); };
+  mood('ok');
+  const prompt = h('div', { class: 'hunt-prompt' }, cat,
+    h('div', {}, h('small', {}, 'Bắt chuột cầm:'), word),
+    h('button', { class: 'btn soft', type: 'button', onclick: () => target && speak(target.en) }, '🔊'));
+  const holes = Array.from({ length: 9 }, () => ({ busy: false, el: h('div', { class: 'hole' }, h('i', { class: 'hole-back' }), h('i', { class: 'hole-front' })) }));
+  const grid = h('div', { class: 'hunt-grid' }, holes.map((x) => x.el));
+  const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
+  ctx.root.replaceChildren(
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🐭 Mimi bắt chuột'), timeEl),
+    h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, comboEl), prompt, grid));
+
+  const newTarget = () => {
+    const pool = source.filter((w) => !target || w.id !== target.id);
+    target = pool[Math.floor(Math.random() * pool.length)];
+    targetAt = Date.now();
+    word.textContent = target.en;
+    speak(target.en);
+  };
+  const setCombo = (n) => {
+    combo = n;
+    const mult = 1 + Math.min(2, Math.floor(combo / 3));
+    comboEl.hidden = combo < 2;
+    comboEl.textContent = `🔥 Combo ${combo}${mult > 1 ? ` · x${mult}` : ''}`;
+    return mult;
+  };
+  const finish = () => {
+    if (stopped) return;
+    stop();
+    let fish = 0;
+    ctx.store.update((s) => { fish = P.finishHunt(s, score); });
+    ctx.busy(false);
+    sfx(fish ? 'win' : 'tap');
+    if (fish) confetti(80);
+    ctx.root.replaceChildren(h('section', { class: 'card center pop' },
+      h('p', { class: 'emoji bob' }, fish ? '🏆' : '🐭'),
+      h('h2', {}, `Được ${score} điểm!`),
+      h('p', { class: 'meaning' }, fish ? `+${fish} 🐟` : 'Chưa đủ 8 điểm để được cá, lần sau cố nhé!'),
+      h('button', { class: 'btn primary wide', type: 'button', onclick: back }, 'Về với mèo')));
+  };
+  const pop = (hole) => {
+    const roll = Math.random();
+    const kind = roll < 0.07 ? 'cheese' : roll < 0.52 ? 'target' : 'decoy';
+    const item = kind === 'target' ? target
+      : kind === 'decoy' ? (() => { const others = source.filter((w) => w.emoji !== target.emoji); return others[Math.floor(Math.random() * others.length)]; })() : null;
+    if (kind !== 'cheese' && !item) return;
+    hole.busy = true;
+    const mouse = h('button', { class: `mouse ${kind}`, type: 'button', 'aria-label': kind === 'cheese' ? 'Phô mai' : 'Chuột' },
+      h('span', { class: 'mouse-item' }, kind === 'cheese' ? '🧀' : item.emoji), h('span', { class: 'mouse-face' }, '🐭'));
+    hole.el.insertBefore(mouse, hole.el.lastChild);
+    requestAnimationFrame(() => mouse.classList.add('up'));
+    let done = false;
+    const leave = (ms = 260) => { mouse.classList.remove('up'); setTimeout(() => { mouse.remove(); hole.busy = false; }, ms); };
+    mouse.addEventListener('pointerdown', () => {
+      if (done || stopped) return;
+      done = true;
+      const rect = mouse.getBoundingClientRect();
+      const box = grid.getBoundingClientRect();
+      const note = (text) => {
+        const el = h('i', { class: 'y2-pop' }, text);
+        el.style.left = `${rect.left - box.left + 12}px`; el.style.top = `${rect.top - box.top}px`;
+        grid.append(el); setTimeout(() => el.remove(), 800);
+      };
+      if (kind === 'cheese') { score += 5; note('+5 🧀'); setCombo(combo); mood('happy'); sfx('win'); }
+      else if (kind === 'target') {
+        const mult = setCombo(combo + 1);
+        const gain = 2 * mult;
+        score += gain; note(`+${gain}`); mood('happy'); sfx('good');
+        mouse.classList.add('hit');
+        setTimeout(newTarget, 350);
+      } else { setCombo(0); score = Math.max(0, score - 1); note('-1'); mood('hungry'); sfx('bad'); mouse.classList.add('nope'); }
+      scoreEl.textContent = `${score} điểm`;
+      setTimeout(() => { if (!stopped) mood('ok'); }, 450);
+      leave(300);
+    });
+    setTimeout(() => { if (!done) leave(); }, Math.max(850, 1600 - (TIME - left) * 22));
+  };
+  const spawn = () => {
+    if (stopped || !grid.isConnected) return;
+    if (Date.now() - targetAt > 8000) newTarget();
+    const free = holes.filter((x) => !x.busy);
+    if (free.length > 5) pop(free[Math.floor(Math.random() * free.length)]);
+    else if (free.length > 2 && Math.random() < 0.7) pop(free[Math.floor(Math.random() * free.length)]);
+  };
+  const clock = setInterval(() => { left -= 1; timeEl.textContent = `⏱ ${Math.max(0, left)}`; if (left <= 0) finish(); }, 1000);
+  const spawner = setInterval(spawn, 560);
+  newTarget();
+}
 // Vật phẩm dưới biển. p = điểm, w = độ hay gặp (chỉ có ở màn từ lv trở lên).
 const SEA = {
   fish: { e: '🐟', p: 1, w: 5, lv: 1 }, tropical: { e: '🐠', p: 1, w: 4, lv: 1 }, puffer: { e: '🐡', p: 2, w: 2, lv: 2 },
@@ -645,7 +821,7 @@ function partyGame(ctx, back) {
   if (!ok) return back();
   ctx.busy(true);
   const { state } = ctx.store;
-  const withPic = ctx.words.filter((w) => w.emoji);
+  const withPic = ctx.words.filter((w) => w.emoji && !ABSTRACT.test(w.emoji));
   const seen = withPic.filter((w) => state.words[w.id]);
   const source = seen.length >= 6 ? seen : withPic.slice(0, 80);
   const ROUNDS = 8;

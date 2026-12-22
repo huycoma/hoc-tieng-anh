@@ -173,8 +173,9 @@ test('bắt bóng len: mỗi ngày 3 lượt, cứ 4 quả được 1 cá, tối
   assert.ok(P.startYarn(s, T(18)));
   assert.equal(P.startYarn(s, T(18)), false);
   assert.equal(P.finishYarn(s, 3, T(18)), 0);
-  assert.equal(P.finishYarn(s, 9, T(18)), 2);
+  assert.equal(P.finishYarn(s, 9, T(18)), 1);
   assert.equal(P.finishYarn(s, 20, T(18)), 3);
+  assert.equal(P.finishYarn(s, 99, T(18)), 4);
   assert.equal(P.yarnLeft(s, T(19)), 3);
 });
 
@@ -220,4 +221,13 @@ test('bản cũ: lượt câu cá và tiệc trà đã dùng được trả lạ
   assert.equal(P.partyLeft(s, T(22)), P.PARTY_PER_DAY);
   P.startFishing(s, T(22));
   assert.equal(P.fishingLeft(s, T(22)), P.FISHING_PER_DAY - 1);
+});
+test('bắt chuột: 3 lượt mỗi ngày, 8 điểm được 1 cá, tối đa 5 cá', () => {
+  const s = S.defaultState();
+  for (let i = 0; i < 3; i++) assert.ok(P.startHunt(s, T(22)));
+  assert.equal(P.startHunt(s, T(22)), false);
+  assert.equal(P.finishHunt(s, 7, T(22)), 0);
+  assert.equal(P.finishHunt(s, 17, T(22)), 2);
+  assert.equal(P.finishHunt(s, 99, T(22)), 5);
+  assert.equal(P.huntLeft(s, T(23)), 3);
 });

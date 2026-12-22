@@ -1,6 +1,6 @@
 // Mở nhanh: dùng ngay bản đã lưu trong máy, không chờ mạng.
 // MỖI LẦN SỬA BẤT KỲ TỆP NÀO thì tăng VERSION, điện thoại mới tải bản mới (hiện ra ở lần mở thứ hai).
-const VERSION = '2026-12-22.3';
+const VERSION = '2026-12-22.4';
 const PREFIX = 'mia-';
 const CACHE = PREFIX + VERSION;
 const FILES = [

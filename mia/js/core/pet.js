@@ -14,6 +14,7 @@ export const PAT_FISH_PER_DAY = 3;
 export const EGG_COST = 6;
 export const FISHING_PER_DAY = 3;
 export const PARTY_PER_DAY = 3;
+export const HUNT_PER_DAY = 3;
 export const FISH_GOALS = [8, 12, 16, 20]; // điểm cần để mở màn câu cá kế tiếp (màn 1 -> 2, 2 -> 3...)
 const EGG_REFUND = [2, 4, 8]; // trứng ra bạn đã có thì được hoàn cá
 /** Bạn thú ấp ra từ trứng. tier: 0 thường, 1 hiếm, 2 siêu hiếm. */
@@ -92,7 +93,7 @@ export function ensurePet(state, now = Date.now()) {
   return p;
 }
 
-const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, party: 0, egg: false };
+const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, egg: false };
 
 /** Sang ngày mới thì làm lại nhiệm vụ. */
 export function ensureDaily(state, now = Date.now()) {
@@ -251,9 +252,9 @@ export function startYarn(state, now = Date.now()) {
   return true;
 }
 
-/** Cứ 4 quả bóng bắt được thì 1 cá, tối đa 3 cá mỗi lượt. */
-export function finishYarn(state, caught, now = Date.now()) {
-  const fish = Math.min(3, Math.floor(caught / 4));
+/** Cứ 6 điểm được 1 cá, tối đa 4 cá mỗi lượt. */
+export function finishYarn(state, score, now = Date.now()) {
+  const fish = Math.min(4, Math.floor(Math.max(0, score) / 6));
   ensurePet(state, now).fish += fish;
   return fish;
 }
@@ -298,6 +299,26 @@ export function finishParty(state, correct, total, now = Date.now()) {
   const fish = Math.min(4, Math.floor(correct / 2)) + (total > 0 && correct >= total ? 1 : 0);
   ensurePet(state, now).fish += fish;
   if (correct >= Math.ceil(total * 0.75)) noteWin(state, now);
+  return fish;
+}
+
+export const huntLeft = (state, now = Date.now()) => Math.max(0, HUNT_PER_DAY - (ensureDaily(state, now).hunt || 0));
+
+/** Bắt đầu một lượt bắt chuột. Vào chơi là tính 1 lượt. */
+export function startHunt(state, now = Date.now()) {
+  if (!huntLeft(state, now)) return false;
+  const daily = ensureDaily(state, now);
+  daily.hunt = (daily.hunt || 0) + 1;
+  daily.cares += 1;
+  addLove(state, 6, now);
+  return true;
+}
+
+/** Cứ 8 điểm được 1 cá, tối đa 5 cá. Đủ 16 điểm tính là thắng 1 trò cho nhiệm vụ. */
+export function finishHunt(state, score, now = Date.now()) {
+  const fish = Math.min(5, Math.floor(Math.max(0, score) / 8));
+  ensurePet(state, now).fish += fish;
+  if (score >= 16) noteWin(state, now);
   return fish;
 }
 
