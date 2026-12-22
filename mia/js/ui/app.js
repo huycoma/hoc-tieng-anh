@@ -10,7 +10,7 @@ import { ACTIVE, keysFor } from '../core/profiles.js';
 import { settingsView } from './settings.js';
 import { buildLevels, wordId } from '../core/levels.js';
 import { decodeText } from '../core/codec.js';
-import { SYNC_KEY, syncOnce } from '../core/sync.js';
+import { SYNC_KEY, FAMILY_KEY, syncOnce } from '../core/sync.js';
 import { LEVEL_TITLES, CORE_WORDS } from '../data/index.js';
 import { FIREBASE } from '../config.js';
 
@@ -63,11 +63,21 @@ let running = false;
 const readSync = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; } };
 
 ctx.sync = {
-  config: () => ({ ...FIREBASE, ...readSync() }),
+  config: () => {
+    const saved = readSync();
+    return {
+      ...saved,
+      projectId: FIREBASE.projectId || saved.projectId || '',
+      apiKey: FIREBASE.apiKey || saved.apiKey || '',
+      code: localStorage.getItem(FAMILY_KEY) || '',
+    };
+  },
   status: () => syncStatus,
   save(cfg) {
-    if (cfg) localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
-    else localStorage.removeItem(SYNC_KEY);
+    if (cfg) {
+      localStorage.setItem(FAMILY_KEY, cfg.code);
+      localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+    } else for (const key of [FAMILY_KEY, SYNC_KEY, 'adult-sync']) localStorage.removeItem(key);
   },
   async run() {
     const cfg = ctx.sync.config();
@@ -75,9 +85,10 @@ ctx.sync = {
     if (ACTIVE.id !== 'mia' || !cfg.code || !cfg.projectId || !cfg.apiKey || running) return;
     running = true;
     try {
-      const action = await syncOnce(store, cfg, { joining: !!cfg.joining, canApply: () => !busy });
+      // Lần đầu máy này dùng mã (kể cả mã nhập bên Người lớn) thì ưu tiên bản đang có trên mạng.
+      const action = await syncOnce(store, cfg, { joining: cfg.linked !== cfg.code, canApply: () => !busy });
       if (action === 'later') return;
-      if (cfg.joining) ctx.sync.save({ ...cfg, joining: false });
+      ctx.sync.save({ ...cfg, joining: false, linked: cfg.code });
       syncStatus = `Đã đồng bộ lúc ${new Date().toLocaleTimeString('vi-VN')}.`;
       if (action === 'pull') {
         ctx.rebuild();

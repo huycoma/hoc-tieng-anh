@@ -5,11 +5,12 @@ export const SYNC_KEY = 'mia-sync';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function randomCode() {
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(bytes, (b) => ALPHABET[b % 32]).join('');
 }
 
-export const validCode = (c) => /^[A-HJ-NP-Z2-9]{24}$/.test(c);
+export const validCode = (c) => /^(?:[A-HJ-NP-Z2-9]{12}){1,2}$/.test(c);
+export const FAMILY_KEY = 'family-code'; // mã gia đình, dùng chung với phần Người lớn
 
 export const docUrl = ({ projectId, apiKey, code }) =>
   `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/miaSync/${code}?key=${encodeURIComponent(apiKey)}`;

@@ -127,9 +127,16 @@ const REASONS = { daily: 'hằng ngày', 'before-import': 'trước khi nhập',
 
 function syncCard(ctx, redraw) {
   const cfg = ctx.sync.config();
+  // Chưa gắn kho lưu thì đồng bộ bằng mã QR.
+  if (!cfg.projectId || !cfg.apiKey) {
+    return card('🔄 Đồng bộ điện thoại và máy tính',
+      h('p', { class: 'muted' }, 'Máy vừa học tạo mã QR, máy kia quét.'),
+      act('Mở đồng bộ QR', () => { location.href = '../sync/index.html'; }, 'primary'));
+  }
   const project = h('input', { placeholder: 'Project ID', value: cfg.projectId || '', 'aria-label': 'Project ID' });
   const key = h('input', { placeholder: 'Web API Key', value: cfg.apiKey || '', 'aria-label': 'Web API Key' });
-  const code = h('input', { placeholder: 'Mã ghép nối 24 ký tự', 'aria-label': 'Mã ghép nối', autocapitalize: 'characters' });
+  const code = h('input', { placeholder: 'XXXX-XXXX-XXXX', 'aria-label': 'Mã gia đình', autocapitalize: 'characters' });
+  const pretty = (c) => (c.match(/.{1,4}/g) || []).join('-');
   const out = h('textarea', { rows: '2', readonly: true, hidden: true, 'aria-label': 'Liên kết ghép nối' });
 
   const enable = async (pairCode, joining) => {
@@ -142,8 +149,8 @@ function syncCard(ctx, redraw) {
   };
 
   if (cfg.code) {
-    return card('Đồng bộ tự động',
-      h('p', {}, 'Mã ghép nối: ', h('code', {}, cfg.code)),
+    return card('📱💻 Dùng chung điện thoại và máy tính',
+      h('p', {}, 'Mã gia đình: ', h('code', {}, pretty(cfg.code))),
       h('p', { class: 'muted' }, ctx.sync.status()),
       h('div', { class: 'row' },
         act('Đồng bộ ngay', async () => { await ctx.sync.run(); redraw(); }, 'primary'),
@@ -151,9 +158,11 @@ function syncCard(ctx, redraw) {
         act('Tắt đồng bộ', () => { ctx.sync.save(null); redraw(); })),
       out, h('p', { class: 'muted' }, 'Ai có mã hoặc liên kết này sẽ xem và sửa được tiến độ. Chỉ gửi cho máy của nhà mình. PIN không được đồng bộ.'));
   }
-  return card('Đồng bộ tự động giữa máy tính và iPhone',
-    project, key,
-    act('Tạo mã mới trên máy này', () => enable(randomCode(), false), 'primary'),
+  // Đã gắn sẵn kho lưu trong config.js thì không phải gõ gì ngoài mã.
+  const built = cfg.projectId && cfg.apiKey;
+  return card('📱💻 Dùng chung điện thoại và máy tính',
+    built ? '' : project, built ? '' : key,
+    act('Tạo mã trên máy này', () => enable(randomCode(), false), 'primary'),
     h('p', { class: 'muted' }, 'Hoặc nhập mã đã tạo ở máy kia. Tiến độ máy kia sẽ được dùng cho máy này.'),
-    code, act('Ghép nối', () => enable(code.value.replace(/[\s-]/g, '').toUpperCase(), true)));
+    code, act('Nhập mã', () => enable(code.value.replace(/[\s-]/g, '').toUpperCase(), true)));
 }
