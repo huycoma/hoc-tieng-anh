@@ -5,8 +5,12 @@ import { shuffle } from '../core/course.js';
 import * as P from '../core/progress.js';
 import { say, beep, stopSpeaking } from './speech.js';
 import { esc } from './screens.js';
+import { startCafe } from './cafe.js';
+import { startBlocks } from './blocks.js';
+import { startTwins } from './twins.js';
 
 export const PLAYS_PER_DAY = 5;
+export const BIG_PLAYS = 3; // số ly cafe, số màn tìm hình được thưởng sao mỗi ngày
 export const WIN_STARS = 50;
 const QUESTIONS = 10;
 const TO_WIN = 8;
@@ -15,6 +19,13 @@ const GAMES = [
   { key: 'listen', icon: '🎧', title: 'Nghe và chọn', how: 'Nghe một câu, chọn đúng câu vừa nghe.', kind: 'phrases' },
   { key: 'meaning', icon: '🧠', title: 'Đoán nghĩa', how: 'Nhìn từ tiếng Anh, chọn nghĩa tiếng Việt.', kind: 'words' },
   { key: 'say', icon: '💬', title: 'Nói sao đây?', how: 'Nhìn câu tiếng Việt, chọn cách nói tiếng Anh.', kind: 'phrases' },
+];
+
+const BIG_GAMES = [
+  { key: 'blocks', icon: '🧩', title: 'Xếp khối', how: 'Thả khối, xóa hàng, đua kỷ lục. Trả lời tiếng Anh để cứu ván và lấy bom.', look: 'blockcard', start: startBlocks,
+    note: s => (s.blocks?.best ? `Kỷ lục của bạn: ${s.blocks.best} điểm` : 'Chơi ngay, không giới hạn') },
+  { key: 'cafe', icon: '☕', title: 'Quán cafe Mai Lisa', how: 'Trả lời đúng để lấy nguyên liệu, tự pha ly 3D rồi mời Mia chấm điểm.', unit: 'ly', look: 'cafecard', start: startCafe },
+  { key: 'twins', icon: '🔍', title: 'Tìm hình giống nhau', how: 'Mỗi câu đúng được tìm một hình có ở cả hai bức tranh.', unit: 'màn', look: 'twincard', start: startTwins },
 ];
 
 export const BOXES = [
@@ -28,7 +39,7 @@ export const starsLeft = P.starsLeft;
 
 export function playsLeft(s, key, day) {
   const used = s.plays?.day === day ? s.plays.counts[key] || 0 : 0;
-  return Math.max(0, PLAYS_PER_DAY - used);
+  return Math.max(0, (BIG_GAMES.some(g => g.key === key) ? BIG_PLAYS : PLAYS_PER_DAY) - used);
 }
 
 export function usePlay(s, key, day) {
@@ -56,8 +67,11 @@ export function game(s, day) {
       <span class="gicon">${g.icon}</span><b>${g.title}</b><small>${g.how}</small>
       <small class="left">${left ? `Hôm nay còn ${left}/${PLAYS_PER_DAY} lượt` : 'Hết lượt hôm nay, mai chơi tiếp nhé'}</small></button>`;
   }).join('');
-  return `${top('Game 🎮', `Đúng từ ${TO_WIN}/${QUESTIONS} câu là thắng và được ${WIN_STARS} ⭐. Bạn đang có ${starsLeft(s)} ⭐.`)}
-    <div class="grid">${cards}</div>`;
+  const big = BIG_GAMES.map(g => `<button class="card gbig ${g.look}" data-act="startgame" data-id="${g.key}">
+      <span class="gicon">${g.icon}</span><b>${g.title}</b><small>${g.how}</small>
+      <small>${g.note ? g.note(s) : playsLeft(s, g.key, day) ? `Còn ${playsLeft(s, g.key, day)} ${g.unit} được thưởng sao hôm nay` : 'Hết lượt thưởng sao, vẫn chơi vui được'}</small></button>`).join('');
+  return `${top('Game 🎮', `Bạn đang có ${starsLeft(s)} ⭐. Ba trò nhỏ: đúng từ ${TO_WIN}/${QUESTIONS} câu được ${WIN_STARS} ⭐.`)}
+    <div class="grid">${big}${cards}</div>`;
 }
 
 export function gift(s) {
@@ -95,6 +109,8 @@ function questions(g) {
 }
 
 export function startGame(root, { key, state, day, onExit, onChange }) {
+  const big = BIG_GAMES.find(x => x.key === key);
+  if (big) return big.start(root, { state, day, onExit, onChange, playsLeft, usePlay });
   const g = GAMES.find(x => x.key === key);
   if (!g || !usePlay(state, key, day)) return onExit();
   onChange();
