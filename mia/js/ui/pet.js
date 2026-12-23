@@ -6,6 +6,8 @@ import { shuffle } from '../core/util.js';
 import { catSvg } from './catart.js';
 import { roomSvg } from './rooms.js';
 import { friendHtml } from './pals.js';
+import { kitchenView } from './kitchen.js';
+import { fashionView } from './fashion.js';
 
 // Việc cần làm sau lần vẽ lại kế tiếp: nháy sáng khi mua đồ, hiệu ứng khi chuyển phòng.
 const next = { flash: false, room: false };
@@ -56,10 +58,10 @@ export function petView(ctx) {
   const hint = h('p', { class: 'bath-hint' });
   const scrub = h('span', { class: 'meter bath-meter' }, h('i', { style: 'width:0%' }));
   // Bạn thú ấp ra từ trứng đi chơi trong phòng; chạm vào bạn thì bạn nhảy và đọc tên tiếng Anh.
-  const crew = pet.friends.slice(-3).map((id, k) => {
+  const crew = P.shownFriends(state).map((id, k) => {
     const f = P.FRIENDS.find((x) => x.id === id);
     if (!f) return null;
-    const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${12 + k * 22}%;bottom:${8 + (k % 2) * 26}px;animation-delay:${-k * 1.3}s` });
+    const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${[3, 18, 64, 77, 33][k]}%;bottom:${[10, 52, 50, 10, 4][k]}px;animation-delay:${-k * 1.3}s` });
     el.innerHTML = friendHtml(f);
     el.addEventListener('click', () => {
       el.classList.remove('hop');
@@ -258,11 +260,19 @@ export function petView(ctx) {
       const egg = h('button', { class: `egg-btn ${free ? 'free' : ''}`, type: 'button', disabled: !free && pet.fish < P.EGG_COST, onclick: () => hatch(egg) },
         h('span', { class: 'egg', 'aria-hidden': 'true' }, '🥚'),
         h('b', {}, free ? '🎁 Ấp trứng MIỄN PHÍ hôm nay!' : `Ấp trứng: ${P.EGG_COST} 🐟`));
+      const inHouse = P.shownFriends(state);
       const cells = P.FRIENDS.map((f) => {
         const pic = h('span', { 'aria-hidden': 'true' });
         pic.innerHTML = owned.has(f.id) ? friendHtml(f) : '❔';
-        return h('div', { class: `friend-cell tier-${f.tier} ${owned.has(f.id) ? 'got' : ''}` }, pic,
-          h('small', {}, owned.has(f.id) ? f.name : P.TIERS[f.tier]));
+        const home = inHouse.includes(f.id);
+        return h('button', { class: `friend-cell tier-${f.tier} ${owned.has(f.id) ? 'got' : ''} ${home ? 'home' : ''}`, type: 'button', disabled: !owned.has(f.id), 'aria-pressed': String(home), onclick: () => {
+          let result;
+          change((s) => { result = P.toggleShow(s, f.id); });
+          if (result === 'full') return toast(`Nhà đã đủ ${P.SHOW_MAX} bạn. Chạm một bạn có 🏠 để cho ra trước nhé.`);
+          if (result === 'none') return toast('Nhà cần ít nhất 1 bạn.');
+          if (result === 'in') speak(f.en);
+          redraw();
+        } }, pic, h('small', {}, owned.has(f.id) ? f.name : P.TIERS[f.tier]), home ? h('i', { class: 'home-mark', 'aria-hidden': 'true' }, '🏠') : '');
       });
       return [
         h('section', { class: 'card center egg-card' },
@@ -271,7 +281,7 @@ export function petView(ctx) {
           egg),
         h('h2', {}, `📖 Sổ sưu tập ${pet.friends.length}/${P.FRIENDS.length}`),
         h('div', { class: 'friend-grid' }, cells),
-        h('p', { class: 'muted' }, 'Chạm vào bạn thú trong phòng để nghe tên tiếng Anh của bạn ấy nhé.'),
+        h('p', { class: 'muted' }, `Chạm vào bạn đã mở trong sổ để chọn bạn yêu thích vào nhà (tối đa ${P.SHOW_MAX} bạn, có dấu 🏠). Chạm vào bạn trong phòng để nghe tên tiếng Anh.`),
       ];
     },
     play() {
@@ -281,6 +291,14 @@ export function petView(ctx) {
       const party = P.partyLeft(state);
       const hunt = P.huntLeft(state);
       return [
+        h('section', { class: 'card play-card' },
+          h('h3', {}, '👩‍🍳 Bếp của Mimi'),
+          h('p', {}, `Tự cắt, nhào, nướng để làm pizza, bánh kem và kem cho ${pet.name} ăn! Nấu bao nhiêu cũng được, ${P.COOK_PER_DAY} món đầu mỗi ngày được thưởng 🐟.`),
+          h('button', { class: 'btn primary wide', type: 'button', onclick: () => kitchenView(ctx, redraw) }, '▶ Vào bếp')),
+        h('section', { class: 'card play-card' },
+          h('h3', {}, '👗 Ngôi sao thời trang'),
+          h('p', {}, `Chọn đồ cho bé hoặc cho ${pet.name} theo chủ đề rồi lên sàn diễn! ${P.STYLE_PER_DAY} lần đầu mỗi ngày được 2 🐟.`),
+          h('button', { class: 'btn primary wide', type: 'button', onclick: () => fashionView(ctx, redraw) }, '▶ Đi diễn')),
         h('section', { class: 'card play-card' },
           h('h3', {}, '🍰 Tiệc trà cùng Mimi'),
           h('p', {}, 'Mimi nói món muốn ăn bằng tiếng Anh, bé nghe rồi chọn đúng món cho mèo nhé! 8 món, đúng 2 món được 1 🐟 (đúng hết thưởng thêm).'),

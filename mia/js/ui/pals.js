@@ -42,7 +42,31 @@ const ART = {
     <path d="M22 76 Q8 76 12 60 Q14 44 32 48 Q36 28 54 32 Q70 30 74 46 Q92 44 88 62 Q90 78 76 78Z" fill="#fff" stroke="#cfe8ff" stroke-width="2"/>${face(50, 58, 12)}`,
 };
 
-export const palArt = (id) => (ART[id] ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${ART[id]()}</svg>` : '');
+// Thêm nhiều bạn cùng kiểu: đầu tròn + tai + đồ trang sức riêng.
+const head = (c, line = 'none') => `<circle cx="50" cy="62" r="30" fill="${c}" stroke="${line}" stroke-width="2"/>`;
+const rounds = (c, inner, y = 36, r = 11) => [24, 76].map((x) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r / 2}" fill="${inner}"/>`).join('');
+const flower = (x, y, c) => `${[0, 72, 144, 216, 288].map((a) => `<circle cx="${x}" cy="${y - 6}" r="5" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}<circle cx="${x}" cy="${y}" r="3.5" fill="#ffd54f"/>`;
+const crown = (x, y) => `<path d="M${x - 14} ${y + 10} L${x - 14} ${y - 6} L${x - 6} ${y + 2} L${x} ${y - 10} L${x + 6} ${y + 2} L${x + 14} ${y - 6} L${x + 14} ${y + 10}Z" fill="#ffd54f" stroke="#e0a800" stroke-width="1.5"/>`;
+const scarf = (c) => `<path d="M26 82 Q50 96 74 82 L72 90 Q50 102 28 90Z" fill="${c}"/><path d="M64 90 L72 99 L78 92 L70 86Z" fill="${c}"/>`;
+
+Object.assign(ART, {
+  'panda-bow': () => `${rounds('#3a3145', '#6a5f7a')}${head('#fff', '#e8e2ee')}<ellipse cx="37" cy="62" rx="9" ry="11" fill="#e7def0"/><ellipse cx="63" cy="62" rx="9" ry="11" fill="#e7def0"/>${bow(50, 34, '#ff4f93')}${face(50, 63)}`,
+  puppy: () => `<ellipse cx="22" cy="54" rx="10" ry="22" fill="#c98a5b" transform="rotate(18 22 54)"/><ellipse cx="78" cy="54" rx="10" ry="22" fill="#c98a5b" transform="rotate(-18 78 54)"/>${head('#ffe3c2')}${flower(68, 37, '#ff8fc3')}<ellipse cx="50" cy="68" rx="4" ry="3" fill="#6b3f2a"/>${face(50, 61)}`,
+  'chick-flower': () => `${head('#ffe66d', '#ffd23f')}<path d="M44 34 Q50 18 56 34Z" fill="#ffd23f"/>${flower(70, 40, '#ff6fa8')}<path d="M45 72 L50 78 L55 72Z" fill="#ff9a3c"/>${face(50, 63)}`,
+  strawberry: () => `<path d="M16 46 Q22 28 50 32 Q78 28 84 46 Q84 74 50 96 Q16 74 16 46Z" fill="#ff5a70"/><path d="M28 34 L40 22 L46 30 L50 16 L54 30 L60 22 L72 34 Q50 42 28 34Z" fill="#4cc360"/>${[[28, 52], [72, 52], [36, 80], [64, 80], [50, 86]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="1.8" ry="2.8" fill="#ffe27a"/>`).join('')}${face(50, 58)}`,
+  donut: () => `<circle cx="50" cy="56" r="38" fill="#e8b27a"/><path d="M14 52 Q18 18 50 18 Q82 18 86 52 Q76 62 68 52 Q60 66 50 56 Q40 68 32 54 Q22 62 14 52Z" fill="#ff8fc3"/>${[[30, 32, '#fff'], [46, 26, '#5ec8ff'], [64, 30, '#ffe66d'], [74, 44, '#6bd47c'], [24, 45, '#b388ff']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="8" height="3" rx="1.5" fill="${c}" transform="rotate(35 ${x} ${y})"/>`).join('')}${face(50, 72, 12)}`,
+  icecream: () => `<path d="M28 60 L72 60 L50 98Z" fill="#f2b56b"/><path d="M36 66 L62 82 M64 66 L40 84" stroke="#d99248" stroke-width="2"/><circle cx="50" cy="46" r="28" fill="#ffc1dc"/><circle cx="30" cy="62" r="7" fill="#ffc1dc"/><circle cx="70" cy="62" r="7" fill="#ffc1dc"/><circle cx="50" cy="14" r="7" fill="#ff3b5c"/>${face(50, 46, 12)}`,
+  ballerina: () => `<circle cx="50" cy="24" r="12" fill="#5b3420"/>${head('#ffdcc2')}<path d="M22 58 Q26 32 50 32 Q74 32 78 58 Q62 44 50 44 Q38 44 22 58Z" fill="#5b3420"/><path d="M26 88 Q50 80 74 88 L84 98 Q50 90 16 98Z" fill="#ffb3d1"/>${bow(50, 30, '#ff8fc3')}${face(50, 66, 12)}`,
+  'penguin-pink': () => `${head('#4a5a8a')}<path d="M50 46 Q68 36 74 58 Q78 86 50 88 Q22 86 26 58 Q32 36 50 46Z" fill="#fff"/><path d="M45 70 L50 77 L55 70Z" fill="#ff9a3c"/>${scarf('#ff6fa8')}${face(50, 62, 12)}`,
+  'frog-prince': () => `<circle cx="32" cy="38" r="13" fill="#7ed37a"/><circle cx="68" cy="38" r="13" fill="#7ed37a"/>${head('#7ed37a')}${crown(50, 22)}${face(50, 58, 15)}`,
+  honeybee: () => `<ellipse cx="18" cy="44" rx="14" ry="18" fill="#dff4ff" stroke="#bfe3f7" stroke-width="2"/><ellipse cx="82" cy="44" rx="14" ry="18" fill="#dff4ff" stroke="#bfe3f7" stroke-width="2"/><path d="M42 34 Q34 14 28 16 M58 34 Q66 14 72 16" stroke="#3a2540" stroke-width="2.4" fill="none"/><circle cx="28" cy="16" r="4" fill="#ff6fa8"/><circle cx="72" cy="16" r="4" fill="#ff6fa8"/>${head('#ffd54f')}<path d="M24 78 Q50 88 76 78 M32 88 Q50 95 68 88" stroke="#3a2540" stroke-width="5" fill="none"/>${face(50, 60)}`,
+  'koala-flower': () => `${rounds('#aab4c4', '#ffd6e6', 44, 16)}${head('#bcc6d6')}<ellipse cx="50" cy="67" rx="6" ry="8" fill="#4a4a5e"/>${flower(72, 34, '#ffb3d1')}${face(50, 59, 15)}`,
+  'moon-bunny': () => `<path d="M62 4 Q96 18 90 54 Q84 30 62 26Z" fill="#ffe27a"/><ellipse cx="34" cy="28" rx="8" ry="21" fill="#e6dcff" transform="rotate(-10 34 28)"/><ellipse cx="58" cy="28" rx="8" ry="21" fill="#e6dcff" transform="rotate(10 58 28)"/>${head('#efe8ff', '#cdbcf5')}${star(26, 44, 8, '#ffd54f')}${face(50, 64)}`,
+  'candy-princess': () => `<circle cx="18" cy="56" r="13" fill="#ff8fc3"/><circle cx="82" cy="56" r="13" fill="#8fd8ff"/>${head('#ffdcc2')}<path d="M22 58 Q24 30 50 30 Q76 30 78 58 Q62 44 50 46 Q36 42 22 58Z" fill="#ff8fc3"/>${crown(50, 22)}${face(50, 66, 12)}`,
+  'rainbow-cloud': () => `${['#ff6b6b', '#ffb84d', '#ffe66d', '#6bd47c', '#5ec8ff'].map((c, k) => `<path d="M${14 + k * 6} 62 A${36 - k * 6} ${36 - k * 6} 0 0 1 ${86 - k * 6} 62" stroke="${c}" stroke-width="6" fill="none"/>`).join('')}<path d="M20 90 Q6 88 12 74 Q18 62 32 68 Q40 52 56 60 Q72 54 76 70 Q92 68 90 82 Q90 92 76 90Z" fill="#fff" stroke="#cfe8ff" stroke-width="2"/>${face(50, 74, 12)}`,
+});
+
+export const palArt =(id) => (ART[id] ? `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${ART[id]()}</svg>` : '');
 export const hasPalArt = (id) => Boolean(ART[id]);
 
 /** HTML của bạn thú: hình tự vẽ nếu có, không thì emoji. */

@@ -33,7 +33,65 @@ export const FRIENDS = [
   { id: 'star-cat', icon: '🐱', name: 'Mèo Sao Tím', en: 'cat', tier: 1 }, { id: 'rainbow-corn', icon: '🦄', name: 'Kỳ Lân Cầu Vồng', en: 'unicorn', tier: 1 },
   { id: 'fairy', icon: '🧚', name: 'Tiên Hoa', en: 'fairy', tier: 1 }, { id: 'princess', icon: '👸', name: 'Công Chúa Nhỏ', en: 'princess', tier: 1 },
   { id: 'mermaid', icon: '🧜', name: 'Tiên Cá', en: 'mermaid', tier: 2 }, { id: 'angel-cloud', icon: '☁️', name: 'Thiên Thần Mây', en: 'angel', tier: 2 },
+  { id: 'panda-bow', icon: '🐼', name: 'Gấu Trúc Nơ', en: 'panda', tier: 0 }, { id: 'puppy', icon: '🐶', name: 'Cún Má Hồng', en: 'puppy', tier: 0 },
+  { id: 'chick-flower', icon: '🐥', name: 'Gà Cài Hoa', en: 'chick', tier: 0 }, { id: 'strawberry', icon: '🍓', name: 'Bé Dâu Tây', en: 'strawberry', tier: 0 },
+  { id: 'donut', icon: '🍩', name: 'Bé Donut', en: 'donut', tier: 0 }, { id: 'icecream', icon: '🍦', name: 'Bé Kem', en: 'ice cream', tier: 0 },
+  { id: 'ballerina', icon: '🩰', name: 'Bé Múa Ba Lê', en: 'ballerina', tier: 1 }, { id: 'penguin-pink', icon: '🐧', name: 'Cánh Cụt Khăn Hồng', en: 'penguin', tier: 1 },
+  { id: 'frog-prince', icon: '🐸', name: 'Ếch Hoàng Tử', en: 'frog prince', tier: 1 }, { id: 'honeybee', icon: '🐝', name: 'Ong Mật Xinh', en: 'bee', tier: 1 },
+  { id: 'koala-flower', icon: '🐨', name: 'Koala Cài Hoa', en: 'koala', tier: 1 }, { id: 'moon-bunny', icon: '🌙', name: 'Thỏ Mặt Trăng', en: 'moon bunny', tier: 2 },
+  { id: 'candy-princess', icon: '🍭', name: 'Công Chúa Kẹo', en: 'candy princess', tier: 2 }, { id: 'rainbow-cloud', icon: '🌈', name: 'Mây Cầu Vồng', en: 'rainbow', tier: 2 },
 ];
+export const SHOW_MAX = 5;
+export const COOK_PER_DAY = 3; // số món được thưởng cá mỗi ngày, nấu thì không giới hạn
+export const STYLE_PER_DAY = 3;
+
+/** Các bạn đang ở trong nhà mèo: bé tự chọn, chưa chọn thì là 5 bạn mới nhất. */
+export function shownFriends(state) {
+  const pet = ensurePet(state);
+  const picked = (pet.show || []).filter((id) => pet.friends.includes(id));
+  return picked.length ? picked.slice(0, SHOW_MAX) : pet.friends.slice(-SHOW_MAX);
+}
+
+/** Bấm vào bạn trong sổ: cho vào nhà hoặc cho ra. Trả về 'in', 'out', 'full' hoặc 'none'. */
+export function toggleShow(state, id) {
+  const pet = ensurePet(state);
+  if (!pet.friends.includes(id)) return 'none';
+  const now = shownFriends(state);
+  if (now.includes(id)) {
+    if (now.length === 1) return 'none';
+    pet.show = now.filter((x) => x !== id);
+    return 'out';
+  }
+  if (now.length >= SHOW_MAX) return 'full';
+  pet.show = [...now, id];
+  return 'in';
+}
+
+/** Nấu xong một món (stars 1-3): mèo ăn luôn, không tốn cá. Trả về số cá thưởng. */
+export function finishCook(state, stars, now = Date.now()) {
+  const pet = ensurePet(state, now);
+  const daily = ensureDaily(state, now);
+  pet.food = Math.min(100, fullness(state, now) + 30);
+  pet.foodAt = now;
+  addLove(state, 10, now);
+  daily.cares += 1;
+  if ((daily.cooked || 0) >= COOK_PER_DAY) return 0;
+  daily.cooked = (daily.cooked || 0) + 1;
+  const fish = Math.max(1, Math.min(3, stars));
+  pet.fish += fish;
+  return fish;
+}
+
+/** Trình diễn thời trang xong: mỗi ngày 3 lần đầu được thưởng 2 cá. */
+export function finishStyle(state, now = Date.now()) {
+  const pet = ensurePet(state, now);
+  const daily = ensureDaily(state, now);
+  addLove(state, 8, now);
+  if ((daily.styled || 0) >= STYLE_PER_DAY) return 0;
+  daily.styled = (daily.styled || 0) + 1;
+  pet.fish += 2;
+  return 2;
+}
 export const TIERS = ['Thường', 'Hiếm', 'Siêu hiếm'];
 
 export const MISSIONS = [
@@ -93,7 +151,7 @@ export function ensurePet(state, now = Date.now()) {
   return p;
 }
 
-const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, egg: false };
+const DAILY_ZERO = { correct: 0, wins: 0, reads: 0, cares: 0, feeds: 0, baths: 0, pats: 0, patFish: 0, yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, cooked: 0, styled: 0, egg: false };
 
 /** Sang ngày mới thì làm lại nhiệm vụ. */
 export function ensureDaily(state, now = Date.now()) {

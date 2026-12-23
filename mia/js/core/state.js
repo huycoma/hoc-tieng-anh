@@ -28,7 +28,7 @@ export function resetPart(state, id) {
   if (id === 'learn') { state.levels = {}; state.words = {}; state.cambridge = {}; state.fastStars = 0; state.last = 1; }
   else if (id === 'worlds') { state.worlds = {}; state.worldWins = 0; state.worldsV = 2; }
   else if (id === 'games') { state.games = {}; state.winCount = 0; }
-  else if (id === 'petplay') { if (state.daily) Object.assign(state.daily, { yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, egg: false }); }
+  else if (id === 'petplay') { if (state.daily) Object.assign(state.daily, { yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, cooked: 0, styled: 0, egg: false }); }
   else if (id === 'pet') { delete state.pet; delete state.daily; }
   else return false;
   return true;

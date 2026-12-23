@@ -644,3 +644,57 @@ nav button { min-width: 0; }
 .mouse.cheese .mouse-item { background: #fff3bf; font-size: 2.6rem; box-shadow: 0 0 14px #ffd54f; }
 .mouse.hit { animation: egg-pop .3s; }
 .mouse.nope { animation: egg-shake .3s 2; }
+/* ---- Chọn bạn vào nhà ---- */
+button.friend-cell { position: relative; border: 0; font: inherit; cursor: pointer; }
+button.friend-cell:disabled { cursor: default; opacity: 1; }
+.friend-cell.home { outline: 3px solid #ff6fa8; }
+.home-mark { position: absolute; top: -6px; right: -3px; font-style: normal; font-size: 1rem; }
+/* ---- Bếp của Mimi ---- */
+.shops { display: grid; gap: 12px; }
+.shop { display: grid; justify-items: center; gap: 4px; border: 0; font: inherit; cursor: pointer; }
+.shop span { font-size: 4rem; }
+.step-say { border: 0; border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: 800; font-size: 1.15rem; background: #fff1c2; color: #7a4a00; cursor: pointer; }
+.kitchen .meter { display: block; margin-bottom: 8px; }
+.kitchen .meter[hidden] { display: none; }
+.board { position: relative; height: 300px; overflow: hidden; border-radius: 22px; background: repeating-linear-gradient(90deg, #f7d9ae 0 34px, #f2cf9d 34px 68px); touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-items: center; }
+.board.nope { animation: egg-shake .25s 2; }
+.food-big { font-size: 7rem; line-height: 1; transition: transform .08s; pointer-events: none; }
+.food-big.chop { animation: chop .25s; }
+@keyframes chop { 40% { transform: scale(1.15, .75); } }
+.knife, .tool { position: absolute; right: 14px; top: 10px; font-size: 3rem; pointer-events: none; }
+.pieces { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 4px; font-size: 2rem; }
+.great { position: absolute; top: 40%; left: 0; right: 0; font-style: normal; font-weight: 900; font-size: 2.4rem; color: #fff; text-shadow: 0 3px 0 #0007; animation: egg-pop .3s; }
+.oven { width: 190px; height: 170px; border-radius: 20px; background: #7d8694; display: grid; place-items: center; box-shadow: inset 0 0 0 10px #5d6572, inset 0 0 50px 20px #ff8a3d; font-size: 4.5rem; }
+.heat { position: relative; width: 80%; height: 22px; border-radius: 999px; background: #fff; }
+.heat .zone { position: absolute; left: 55%; width: 27%; top: 0; bottom: 0; background: #7ed37a; }
+.heat .needle { position: absolute; top: -5px; width: 7px; height: 32px; margin-left: -3px; border-radius: 4px; background: #d6336c; }
+.dish { position: relative; width: 230px; height: 230px; margin: 0 auto; flex: none; }
+.pizza-body { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(#ffdf6b 0 58%, #e2502f 60% 64%, #e6a95c 66%); box-shadow: 0 8px 0 #0002; }
+.cake-body { position: absolute; left: 10px; right: 10px; bottom: 14px; height: 140px; border-radius: 22px; background: linear-gradient(var(--cream) 0 38%, #f3c98b 38% 62%, var(--cream) 62% 70%, #f3c98b 70%); box-shadow: 0 8px 0 #0002; }
+.cake-body::before { content: ''; position: absolute; left: 0; right: 0; top: -22px; height: 46px; border-radius: 50%; background: var(--cream); box-shadow: inset 0 -4px 0 #0001; }
+.cone { position: absolute; left: 70px; bottom: 6px; width: 0; height: 0; border-left: 45px solid transparent; border-right: 45px solid transparent; border-top: 108px solid #e8a95c; }
+.scoop-ball { z-index: 1; position: absolute; left: 67px; width: 96px; height: 70px; border-radius: 50% 50% 42% 42%; box-shadow: inset -8px -8px 14px #0002; animation: egg-pop .3s; }
+.top-bit { position: absolute; transform: translate(-50%, -50%); font-size: 2rem; line-height: 1; pointer-events: none; z-index: 3; }
+.swatches, .topping-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
+.swatch { width: 48px; height: 48px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 2px 6px #0003; cursor: pointer; }
+.swatch.on { border-color: #d6336c; }
+.topping-row button { font-size: 1.9rem; padding: 6px 8px; border: 3px solid transparent; border-radius: 14px; background: #fff; cursor: pointer; }
+.topping-row button.on { border-color: #d6336c; background: #ffe3ef; }
+.serve-cat { width: 150px; margin: 6px auto; }
+.serve-cat svg, .model-cat svg, .model-girl svg { display: block; width: 100%; height: auto; }
+.serve-cat.munch { animation: y2-pounce .5s 4; }
+.dish.eaten { animation: eaten 1.6s forwards; }
+@keyframes eaten { 100% { transform: scale(.2) translateY(200px); opacity: 0; height: 0; } }
+.serve-say { font-weight: 900; font-size: 1.3rem; color: #a3286a; }
+/* ---- Ngôi sao thời trang ---- */
+.runway { position: relative; height: 310px; margin: 8px 0; border-radius: 22px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+.model-girl { width: 158px; position: relative; z-index: 2; }
+.model-cat { width: 240px; position: relative; z-index: 2; margin-bottom: 14px; }
+.model.walk { animation: catwalk 3s ease-in-out 2 alternate; }
+@keyframes catwalk { 0% { transform: translateX(-55px) scale(.85) rotate(-3deg); } 50% { transform: scale(1) rotate(3deg); } 100% { transform: translateX(55px) scale(.92) rotate(-3deg); } }
+.spot { position: absolute; top: -30px; left: 10%; width: 90px; height: 120%; background: linear-gradient(#fff9, #fff0); clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); animation: spot 2.4s ease-in-out infinite alternate; transform-origin: top center; }
+.spot.two { left: auto; right: 10%; animation-delay: -1.2s; }
+@keyframes spot { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
+.pill { border: 0; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .9rem; font-weight: 700; background: #f2edf8; color: #4a2d6b; cursor: pointer; }
+.pill.on { background: #ff6fa8; color: #fff; }
