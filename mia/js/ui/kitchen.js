@@ -31,6 +31,7 @@ export const SHOPS = [
 
 export function kitchenView(ctx, back) {
   ctx.busy(true);
+  document.body.classList.add('gaming');
   const leave = () => { ctx.busy(false); back(); };
   const frame = (title, ...body) => ctx.root.replaceChildren(
     h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: leave }, '✕ Thoát'), h('strong', {}, title), h('span', {})),

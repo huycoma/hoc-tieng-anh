@@ -4,6 +4,7 @@ import { h, speak, sfx, confetti, toast } from './dom.js';
 import * as P from '../core/pet.js';
 import { catSvg } from './catart.js';
 import { friendHtml } from './pals.js';
+import { buildDoll, getView, VIEWS, NECK, HEAD_SCALE } from './doll3d.js';
 
 const THEMES = [
   { id: 'party', en: 'Party time', vi: 'Đi dự tiệc', bg: 'linear-gradient(#5a2d82,#ff8fc3)' },
@@ -75,32 +76,56 @@ const SHADOW = ['#7fd8ff', '#c9a0ff', '#ffd54f', '#7ed37a', '#ff8fc3'];
 const STICKERS = ['💖', '⭐', '🌸', '🦋', '💎', '🍓'];
 const POSES = [['spin', '🌀', 'Spin!'], ['jump', '🦘', 'Jump!'], ['wave', '👋', 'Wave!'], ['kiss', '😘', 'Kiss!']];
 
-export const newLook = () => ({ dress: 0, hair: 0, color: 0, shoes: 0, extra: 0, neck: 0, wings: 0, lips: '#c2456b', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [] });
+export const newLook = () => ({ dress: 0, hair: 3, color: 0, shoes: 0, extra: 0, neck: 0, wings: 0, lips: '#e0567a', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [] });
 
+let dollCount = 0;
+const LIP = '#e0567a'; // son mặc định
+
+// Mắt tròn đen long lanh, mi cong nhẹ: side = -1 mắt trái, 1 mắt phải.
+const eye = (cx, side) => `
+  <ellipse cx="${cx}" cy="67" rx="4.2" ry="5.2" fill="#3b2030"/>
+  <circle cx="${cx + 2}" cy="64" r="1.6" fill="#fff"/><circle cx="${cx - 1.5}" cy="69" r="0.8" fill="#fff"/>
+  <path d="M${cx - side * 4} 61 Q${cx} 59 ${cx + side * 4} 61 M${cx + side * 4} 61 l${side * 3.4} -2 M${cx + side * 2} 60 l${side * 2} -3" stroke="#3b2030" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
 export function doll(look, view = '-12 -8 164 264') {
   const item = (g) => (WARDROBE[g].items[look[g]] || WARDROBE[g].items[0])[2];
   const color = item('color');
+  const id = (dollCount += 1); // mỗi hình một bộ màu riêng để không đè nhau
+  const lips = look.lips && look.lips !== '#c2456b' ? look.lips : LIP;
+  const solid = (part) => `<g filter="url(#solid${id})">${part}</g>`;
+  const blush = look.blush || '#ff7f9f';
+  const blushOn = look.blush ? look.blushOn : 0.45;
   const stickers = look.stickers.map((s) => `<text x="${s.x}" y="${s.y}" font-size="12" text-anchor="middle" dominant-baseline="central">${s.icon}</text>`).join('');
   return `<svg viewBox="${view}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    ${item('wings')()}${item('hair')(color)}
-    <path d="M58 180 V242 M82 180 V242" stroke="#ffd9bd" stroke-width="12" stroke-linecap="round"/>
-    <path d="M48 118 L26 158 M92 118 L114 148" stroke="#ffd9bd" stroke-width="10" stroke-linecap="round"/>
-    <rect x="62" y="94" width="16" height="22" fill="#ffd9bd"/>
-    <ellipse cx="70" cy="62" rx="36" ry="39" fill="${SKIN}"/>
-    <path d="M34 56 Q40 20 70 22 Q100 20 106 56 Q84 36 74 40 Q56 52 34 56Z" fill="${color}"/>
-    <ellipse class="shadow-l" cx="56" cy="60" rx="9" ry="6" fill="${look.shadow || 'none'}" opacity="${look.shadowOn}"/><ellipse class="shadow-r" cx="84" cy="60" rx="9" ry="6" fill="${look.shadow || 'none'}" opacity="${look.shadowOn}"/>
-    <circle cx="56" cy="66" r="4.5" fill="#3a2540"/><circle cx="84" cy="66" r="4.5" fill="#3a2540"/><circle cx="57.5" cy="64.5" r="1.6" fill="#fff"/><circle cx="85.5" cy="64.5" r="1.6" fill="#fff"/>
-    <ellipse class="blush" cx="47" cy="78" rx="8" ry="5" fill="${look.blush || '#ff8fb5'}" opacity="${look.blush ? look.blushOn : 0.35}"/><ellipse class="blush" cx="93" cy="78" rx="8" ry="5" fill="${look.blush || '#ff8fb5'}" opacity="${look.blush ? look.blushOn : 0.35}"/>
-    <path d="M62 82 Q70 ${look.lips === '#c2456b' ? 90 : 93} 78 82${look.lips === '#c2456b' ? '' : 'Z'}" stroke="${look.lips}" stroke-width="3" fill="${look.lips === '#c2456b' ? 'none' : look.lips}" stroke-linecap="round" stroke-linejoin="round"/>
-    ${stickers}${item('dress')()}${item('neck')()}${item('shoes')()}${item('extra')()}
+    <defs>
+      <filter id="solid${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="180" height="290">
+        <feOffset in="SourceAlpha" dx="-4" dy="-4"/><feGaussianBlur stdDeviation="3.5" result="a"/>
+        <feComposite in="SourceAlpha" in2="a" operator="out" result="dark"/><feFlood flood-color="#4a1535" flood-opacity=".38"/><feComposite in2="dark" operator="in" result="shade"/>
+        <feOffset in="SourceAlpha" dx="4" dy="4"/><feGaussianBlur stdDeviation="3" result="b"/>
+        <feComposite in="SourceAlpha" in2="b" operator="out" result="light"/><feFlood flood-color="#ffd9c9" flood-opacity=".28"/><feComposite in2="light" operator="in" result="shine"/>
+        <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="shade"/><feMergeNode in="shine"/></feMerge>
+      </filter>
+      <radialGradient id="skin${id}" cx=".42" cy=".38" r=".72"><stop offset="0" stop-color="#fff1e4"/><stop offset=".65" stop-color="${SKIN}"/><stop offset="1" stop-color="#f2bfa0"/></radialGradient>
+      <radialGradient id="blush${id}"><stop offset="0" stop-color="${blush}"/><stop offset="1" stop-color="${blush}" stop-opacity="0"/></radialGradient>
+    </defs>
+    ${item('wings')()}${solid(item('hair')(color))}
+    ${solid('<path d="M58 180 V242 M82 180 V242" stroke="#ffd9bd" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M48 118 Q34 136 26 158 M92 118 Q106 134 114 148" stroke="#ffd9bd" stroke-width="10" stroke-linecap="round" fill="none"/>')}
+    <rect x="62" y="90" width="16" height="26" rx="6" fill="#f6c6a6"/>
+    <path d="M34 58 Q34 22 70 22 Q106 22 106 58 Q106 82 92 92 Q81 101 70 101 Q59 101 48 92 Q34 82 34 58Z" fill="url(#skin${id})"/>
+    <ellipse class="shadow-l" cx="55" cy="58" rx="12" ry="8" fill="${look.shadow || 'none'}" opacity="${look.shadowOn}"/><ellipse class="shadow-r" cx="85" cy="58" rx="12" ry="8" fill="${look.shadow || 'none'}" opacity="${look.shadowOn}"/>
+    ${eye(56, -1)}${eye(84, 1)}
+    <ellipse class="blush" cx="46" cy="80" rx="10" ry="7" fill="url(#blush${id})" opacity="${blushOn}"/><ellipse class="blush" cx="94" cy="80" rx="10" ry="7" fill="url(#blush${id})" opacity="${blushOn}"/>
+    <path d="M64 83 Q70 90 76 83" stroke="${lips}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${solid(`<path d="M32 62 Q28 16 70 15 Q112 16 108 62 Q102 42 90 33 Q82 50 56 52 Q42 53 32 62Z" fill="${color}"/>`)}
+    <path d="M46 34 Q62 20 88 24 M50 42 Q66 34 80 30" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".32"/>
+    ${stickers}${solid(item('dress')())}${item('neck')()}${solid(item('shoes')())}${item('extra')()}
   </svg>`;
 }
-
 export const themeMatch = (look, theme) => ['dress', 'hair', 'color', 'shoes', 'extra', 'neck', 'wings']
   .filter((g) => WARDROBE[g].items[look[g]][1].includes(theme)).length;
 
 export function fashionView(ctx, back) {
   ctx.busy(true);
+  document.body.classList.add('gaming');
   let alive = 0; // tăng mỗi lần đổi màn để dừng đồng hồ của màn cũ
   const leave = () => { alive += 1; ctx.busy(false); back(); };
   const pet = () => P.ensurePet(ctx.store.state);
@@ -117,7 +142,29 @@ export function fashionView(ctx, back) {
       h('section', { class: 'card center fashion' }, ...body));
   };
   const html = (tag, cls, markup) => { const el = h(tag, { class: cls }); el.innerHTML = markup; return el; };
-  const model = () => (who === 'girl' ? html('div', 'model model-girl', doll(look)) : html('div', 'model model-cat', catSvg('happy', Object.values(catWear))));
+  // Tên từng món đang mặc, để dựng hình 3D.
+  const names = (l) => Object.fromEntries(Object.entries(WARDROBE).filter(([g]) => g !== 'color').map(([g, w]) => [g, (w.items[l[g]] || w.items[0])[0]]));
+  // Bé gái 3D (máy không hỗ trợ thì dùng hình vẽ phẳng).
+  const girl3d = (cls, view, turnable) => {
+    const v = getView();
+    if (!v) return html('div', cls, doll(look, view === VIEWS.face ? '24 12 92 96' : undefined));
+    v.set(buildDoll(look, names(look)));
+    v.view = view;
+    v.canvas.className = `doll3d ${turnable ? 'turnable' : ''}`;
+    if (!turnable) { v.yaw = 0; v.idle = false; }
+    const box = h('div', { class: cls }, v.canvas);
+    requestAnimationFrame(() => v.start());
+    return box;
+  };
+  // Ảnh chụp một bộ đồ cho bìa tạp chí.
+  const photo = (l) => {
+    const v = getView();
+    if (!v) return doll(l);
+    v.set(buildDoll(l, names(l)));
+    v.draw(360, 576, 0.18, VIEWS.full);
+    return `<img alt="" src="${v.canvas.toDataURL()}">`;
+  };
+  const model = () => (who === 'girl' ? girl3d('model model-girl', VIEWS.full, true) : html('div', 'model model-cat', catSvg('happy', Object.values(catWear))));
   const pill = (text, on, fn) => h('button', { type: 'button', class: `pill ${on ? 'on' : ''}`, onclick: fn }, text);
   const themeButton = () => h('button', { class: 'step-say', type: 'button', onclick: () => speak(theme.en) }, `🔊 ${theme.en} · ${theme.vi}`);
   const main = (text, fn) => h('button', { class: 'btn primary wide', type: 'button', onclick: fn }, text);
@@ -129,7 +176,7 @@ export function fashionView(ctx, back) {
     frame('👗 Ngôi sao thời trang', themeButton(),
       h('p', {}, 'Ai sẽ là ngôi sao hôm nay?'),
       h('div', { class: 'who' },
-        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; makeup(); } }, html('span', 'who-art', doll(look, '14 -8 112 130')), h('b', {}, '👧 Bé')),
+        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art', doll(look, '14 -8 112 130')), h('b', {}, '👧 Bé')),
         h('button', { type: 'button', class: 'card', onclick: () => { who = 'cat'; dressing(); } }, html('span', 'who-art', catSvg('happy')), h('b', {}, `🐱 ${pet().name}`))),
       h('p', { class: 'muted' }, locked.length ? `🔒 Còn ${locked.length} món bí mật. Thêm ${locked[0][3] - total()} ⭐ nữa là mở món mới!` : '🏆 Bé đã mở hết tủ đồ!'),
       covers.length ? h('h3', {}, '📚 Tạp chí của bé') : '',
@@ -140,8 +187,24 @@ export function fashionView(ctx, back) {
   // ---- Bước 1: trang điểm ----
   function makeup() {
     let tool = 'lips';
-    const face = html('div', 'face-zoom', '');
-    const paint = () => { face.innerHTML = doll(look, '26 14 88 92'); };
+    const face = girl3d('face-zoom', VIEWS.face, false);
+    const v = getView();
+    let waiting = false;
+    const paint = () => {
+      if (!v) { face.innerHTML = doll(look, '24 12 92 96'); return; }
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(() => { waiting = false; v.set(buildDoll(look, names(look))); });
+    };
+    // Điểm chạm trên khung hình đổi sang toạ độ khuôn mặt.
+    const spot = (e) => {
+      if (!v) return new DOMPoint(e.clientX, e.clientY).matrixTransform(face.querySelector('svg').getScreenCTM().inverse());
+      const r = v.canvas.getBoundingClientRect();
+      const half = (VIEWS.face[2] / 2) * (1 - (32 * HEAD_SCALE) / 900);
+      const X = (((e.clientX - r.left) / r.width) * 2 - 1) * half * (r.width / r.height);
+      const Y = VIEWS.face[1] + (1 - ((e.clientY - r.top) / r.height) * 2) * half;
+      return { x: 70 + X / HEAD_SCALE, y: 130 - (NECK + (Y - NECK) / HEAD_SCALE) };
+    };
     const row = h('div', { class: 'pills' });
     const tools = h('div', { class: 'pills' });
     let sticker = STICKERS[0];
@@ -163,8 +226,7 @@ export function fashionView(ctx, back) {
     };
     let down = false;
     const touch = (e, first) => {
-      const svg = face.querySelector('svg');
-      const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const point = spot(e);
       if (tool === 'sticker') {
         if (!first || look.stickers.length >= 8) return;
         look.stickers.push({ icon: sticker, x: Math.round(point.x), y: Math.round(point.y) });
@@ -190,7 +252,7 @@ export function fashionView(ctx, back) {
   function dressing() {
     const groups = who === 'girl' ? Object.entries(WARDROBE).map(([id, g]) => [id, g.label]) : [['head', '🎀'], ['face', '🕶️'], ['neck', '🧣'], ['side', '🌸']];
     if (!groups.some(([id]) => id === group)) group = groups[0][0];
-    const stage = h('div', { class: 'runway', style: `background:${theme.bg}` }, model());
+    const stage = h('div', { class: 'runway', style: `background:${theme.bg}` }, model(), who === 'girl' ? h('small', { class: 'turn-hint' }, '👆 Kéo ngang để xoay') : '');
     let tiles;
     if (who === 'cat') {
       tiles = P.ITEMS.filter((x) => x.slot === group).map((x) => h('button', { type: 'button', class: `tile ${catWear[group] === x.id ? 'on' : ''}`, onclick: () => {
@@ -232,7 +294,8 @@ export function fashionView(ctx, back) {
     const pose = ([id, , word]) => {
       star3.classList.remove('spin', 'jump', 'wave', 'kiss');
       void star3.offsetWidth;
-      star3.classList.add(id);
+      if (id === 'spin' && who === 'girl' && getView()) getView().spin();
+      else star3.classList.add(id);
       if (wanted === id) {
         wanted = null; poses += 1; hearts += 2; sfx('good'); order.textContent = '👏 Great!'; confetti(20);
         score.textContent = `💖 ${hearts}`;
@@ -266,7 +329,7 @@ export function fashionView(ctx, back) {
     const t = THEMES.find((x) => x.id === data.theme) || THEMES[0];
     return h('div', { class: `magazine ${small ? 'small' : ''}`, style: `background:${t.bg}` },
       h('b', {}, 'MIA STAR'),
-      data.who === 'cat' ? html('div', 'mag-cat', catSvg('happy', data.wear)) : html('div', 'mag-girl', doll(data.look)),
+      data.who === 'cat' ? html('div', 'mag-cat', catSvg('happy', data.wear)) : html('div', 'mag-girl', photo(data.look)),
       h('small', {}, `${t.en} ${'⭐'.repeat(data.stars)}`));
   }
 

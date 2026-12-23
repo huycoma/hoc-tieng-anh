@@ -30,9 +30,10 @@ const ctx = {
     ctx.words = CORE_WORDS.concat(custom);
     ctx.levels = buildLevels(LEVEL_TITLES, CORE_WORDS, custom);
   },
-  busy(v) { busy = v; refreshFab(); },
+  busy(v) { busy = v; if (!v) document.body.classList.remove('gaming'); refreshFab(); },
   go(name, arg) {
     busy = false;
+    document.body.classList.remove('gaming');
     stopSpeaking();
     if (name !== 'parent') lockParent();
     current = [name, arg];
