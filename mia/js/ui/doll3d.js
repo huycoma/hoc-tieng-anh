@@ -54,7 +54,7 @@ function builder() {
   };
 
   /** Ống tròn từ a đến b, hai đầu bo tròn. */
-  const tube = (a, b, r1, r2, color, { gloss = 0.15, seg = 14, shade } = {}) => {
+  const tube = (a, b, r1, r2, color, { gloss = 0.15, seg = 14, shade, caps = true } = {}) => {
     const axis = norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     const side = norm(Math.abs(axis[1]) < 0.9 ? [axis[2], 0, -axis[0]] : [0, -axis[2], axis[1]]);
     const up = [axis[1] * side[2] - axis[2] * side[1], axis[2] * side[0] - axis[0] * side[2], axis[0] * side[1] - axis[1] * side[0]];
@@ -67,6 +67,7 @@ function builder() {
       const p = end.map((x, i) => x + n[i] * r);
       return { p, n, c: shade ? shade(p, col) : col };
     }, gloss);
+    if (!caps) return;
     ball(a, [r1, r1, r1], color, { gloss, seg: 10, shade });
     ball(b, [r2, r2, r2], color, { gloss, seg: 10, shade });
   };
@@ -152,20 +153,24 @@ function face(b, look) {
   for (const s of look.stickers || []) sticker(b, s.icon, s.x - 70, 130 - s.y);
 }
 
-/** Miếng phẳng áp sát mặt; edge(góc) trả về điểm viền [dx, dy] quanh tâm (x, y). */
-function decal(b, x, y, edge, color, out) {
+/** Miếng áp sát mặt; edge(góc) = điểm viền quanh tâm (x, y); puff > 0 thì phồng như thạch, sáng ở góc trên trái. */
+function decal(b, x, y, edge, color, out, { puff = 0, gloss = 0.35, light = 0 } = {}) {
   const c = rgb(color);
-  b.grid(72, 4, (u, v) => {
+  b.grid(72, 6, (u, v) => {
     const [dx, dy] = edge(u * Math.PI * 2);
     const p = onFace(x + dx * v, y + dy * v, out).p;
     // Vùng trán có mái tóc: đẩy hình dán ra trước tóc để không bị che.
     const high = p[1] - HEAD.c[1];
     if (high > 11) p[2] = Math.max(p[2], 36 * Math.sqrt(Math.max(0, 1 - (p[0] / 39) ** 2 - ((high - 2) / 42) ** 2)) + 1 + out);
+    p[2] += puff * Math.sqrt(Math.max(0, 1 - v * v));
     const [rx, ry, rz] = HEAD.r;
-    const n = [p[0] / rx ** 2, (p[1] - HEAD.c[1]) / ry ** 2, Math.max(0.01, p[2]) / rz ** 2];
-    const len = Math.hypot(...n);
-    return { p, n: n.map((k) => k / len), c };
-  }, 0.35);
+    const len = Math.hypot(dx, dy) || 1;
+    const tilt = puff ? v * v * 0.95 : 0;
+    const n = [p[0] / rx ** 2 * 30 + (dx / len) * tilt, (p[1] - HEAD.c[1]) / ry ** 2 * 30 + (dy / len) * tilt, 1 - tilt * 0.4];
+    const size = Math.hypot(...n);
+    const shine = light * Math.max(0, (dy * v - dx * v) / 7);
+    return { p, n: n.map((k) => k / size), c: mix(c, [1, 1, 1], shine) };
+  }, gloss);
 }
 
 /** Viền đa giác (tâm nhìn thấy mọi đỉnh): trả về điểm trên viền theo góc. */
@@ -192,20 +197,30 @@ const GEM = polygon([[-3.4, 4.6], [3.4, 4.6], [6, 1.4], [0, -6], [-6, 1.4]]);
 const BERRY = polygon([[0, -6], [3.4, -3.6], [5.2, 0.4], [4.4, 3.4], [0, 3], [-4.4, 3.4], [-5.2, 0.4], [-3.4, -3.6]]);
 
 function sticker(b, icon, x, y) {
-  const put = (edge, color, out, dx = 0, dy = 0) => decal(b, x + dx, y + dy, edge, color, out);
-  if (icon === '⭐') { put(scale(STAR, 1.22), '#e89a00', 4); put(STAR, '#ffd21f', 4.4); }
+  const K = 0.72; // thu nhỏ cho gọn
+  const put = (edge, color, out, dx = 0, dy = 0, opts = {}) => decal(b, x + dx * K, y + dy * K, scale(edge, K), color, out, opts);
+  const jelly = (edge, color, dx = 0, dy = 0, out = 4.3) => put(edge, color, out, dx, dy, { puff: 2, gloss: 1, light: 0.55 });
+  const rim = (edge, dx = 0, dy = 0) => put(scale(edge, 1.17), '#ffffff', 4, dx, dy);
+  const spark = (dx, dy, r = 0.9) => put(circle(r), '#ffffff', 6.6, dx, dy, { gloss: 1 });
+  if (icon === '⭐') { rim(STAR); jelly(STAR, '#ffc61a'); spark(-1.6, 1.6); }
   else if (icon === '🌸') {
-    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i * Math.PI * 2) / 5; put(circle(2.9), '#ff8fc3', 4 + i * 0.05, Math.cos(a) * 3.4, Math.sin(a) * 3.4); }
-    put(circle(2), '#ffe04d', 4.7);
+    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i * Math.PI * 2) / 5; rim(circle(2.8), Math.cos(a) * 3.3, Math.sin(a) * 3.3); }
+    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i * Math.PI * 2) / 5; jelly(circle(2.8), '#ff86bd', Math.cos(a) * 3.3, Math.sin(a) * 3.3); }
+    jelly(circle(2.3), '#ffd93b', 0, 0, 5.4); spark(-0.7, 0.8, 0.6);
   } else if (icon === '🦋') {
-    for (const s of [-1, 1]) { put(circle(3.6, 3.9), '#2f8fe8', 4, s * 3.7, 2.2); put(circle(2.7, 2.9), '#5fc4ff', 4.2, s * 3, -3); put(circle(1.2), '#ffffff', 4.5, s * 4.2, 2.6); }
-    put(circle(0.9, 5.2), '#3b2a55', 4.8);
-  } else if (icon === '💎') { put(scale(GEM, 1.18), '#1f9fd0', 4); put(GEM, '#6fe0ff', 4.4); put(polygon([[-2.6, 3.2], [0.6, 3.2], [-1.4, 0.2], [-3.8, 0.8]]), '#ffffff', 4.8); }
-  else if (icon === '🍓') {
-    put(BERRY, '#ff3450', 4);
-    for (const [dx, dy] of [[-2.4, 0.4], [2.4, 0.4], [0, -1.6], [0, 1.4], [-1.4, -3.4], [1.4, -3.4]]) put(circle(0.55), '#ffe27a', 4.5, dx, dy);
-    for (const dx of [-2.6, 0, 2.6]) put(circle(1.6, 2), '#3fae55', 4.6, dx, 4 + (dx ? 0 : 0.8));
-  } else { put(scale(HEART, 1.2), '#ffffff', 4); put(HEART, '#ff3d8b', 4.4); }
+    for (const s of [-1, 1]) { rim(circle(3.4, 3.7), s * 3.5, 1.8); rim(circle(2.5, 2.7), s * 2.8, -2.8); }
+    for (const s of [-1, 1]) { jelly(circle(3.4, 3.7), '#8f7bff', s * 3.5, 1.8); jelly(circle(2.5, 2.7), '#ff8fd0', s * 2.8, -2.8); spark(s * 4.4, 3, 0.7); }
+    jelly(circle(0.9, 4.6), '#5a3d8c', 0, 0, 5.6);
+  } else if (icon === '💎') {
+    rim(GEM); put(GEM, '#46c8f5', 4.3, 0, 0, { puff: 1.6, gloss: 1, light: 0.7 });
+    put(polygon([[-2.4, 3.6], [2.4, 3.6], [1.2, 1.4], [-1.2, 1.4]]), '#d9f8ff', 6.2, 0, 0, { gloss: 1 });
+    put(polygon([[-1.3, 1.2], [1.3, 1.2], [0, -4.2]]), '#9ce6ff', 6.2, 0, 0, { gloss: 1 });
+    spark(-2.6, 2.4, 0.7);
+  } else if (icon === '🍓') {
+    rim(BERRY); jelly(BERRY, '#ff3b5c');
+    for (const [dx, dy] of [[-2.3, 0.2], [2.3, 0.2], [0, -1.7], [0, 1.2], [-1.3, -3.4], [1.3, -3.4]]) spark(dx, dy, 0.45);
+    for (const dx of [-2.2, 0, 2.2]) put(circle(1.4, 1.9), '#4cc46a', 6.4, dx, 3.8 + (dx ? 0 : 0.7), { gloss: 0.6 });
+  } else { rim(HEART); jelly(HEART, '#ff4f93'); spark(-2.6, 2); spark(-3.6, 0.2, 0.45); }
 }
 
 /** Mắt của bé: open = false là đang nhắm (chớp mắt). */
@@ -325,25 +340,27 @@ function dress(b, name) {
   }
 }
 
-function body(b, look, names) {
+function leg(b, s, names) {
+  const x = s * 10;
+  b.tube([s * 9, -18, 0], [x, -112, 0], 7, 4.6, SKIN);
+  const shoe = (color, ry = 5.5) => b.ball([x + s, -114, 4], [8.5, ry, 12], color, { gloss: 0.6 });
+  if (names.shoes === 'pink shoes') { shoe('#ff4f93'); b.ball([x + s, -109, 13], [3, 2, 2], '#ffffff', { seg: 8 }); }
+  if (names.shoes === 'gold shoes') shoe('#ffcc33');
+  if (names.shoes === 'sandals') { shoe('#c98a5b', 3); b.tube([x - 6, -110, 7], [x + 6, -110, 7], 1.8, 1.8, '#a86b3c'); }
+  if (names.shoes === 'sneakers') { shoe('#4a78d6', 7); b.ball([x + s, -118, 4], [9.5, 2.5, 13], '#ffffff'); }
+  if (names.shoes === 'purple boots') { b.tube([x, -88, 0], [x, -111, 1], 7, 7.5, '#8d5bd0', { gloss: 0.5 }); shoe('#8d5bd0', 6.5); }
+}
+
+function arm(b, s) {
+  b.tube([s * 17, 15, 0], [s * 31, -3, 0], 5.6, 4.6, SKIN);
+  b.tube([s * 31, -3, 0], [s * 44, -27, 3], 4.6, 3.6, SKIN);
+  b.ball([s * 45, -30, 3], [4.6, 5.4, 4], SKIN);
+}
+
+function torso(b, look, names) {
   const gold = '#ffcc33';
-  for (const s of [-1, 1]) {
-    b.tube([s * 9, -18, 0], [s * 10, -112, 0], 7, 4.6, SKIN);
-    b.tube([s * 17, 15, 0], [s * 31, -3, 0], 5.6, 4.6, SKIN);
-    b.tube([s * 31, -3, 0], [s * 44, -27, 3], 4.6, 3.6, SKIN);
-    b.ball([s * 45, -30, 3], [4.6, 5.4, 4], SKIN);
-  }
   b.tube([0, 36, 0], [0, 18, 0], 8, 8.5, '#f6c8aa');
   dress(b, names.dress);
-  for (const s of [-1, 1]) {
-    const x = s * 10;
-    const shoe = (color, ry = 5.5) => b.ball([x + s, -114, 4], [8.5, ry, 12], color, { gloss: 0.6 });
-    if (names.shoes === 'pink shoes') { shoe('#ff4f93'); b.ball([x + s, -109, 13], [3, 2, 2], '#ffffff', { seg: 8 }); }
-    if (names.shoes === 'gold shoes') shoe(gold);
-    if (names.shoes === 'sandals') { shoe('#c98a5b', 3); b.tube([x - 6, -110, 7], [x + 6, -110, 7], 1.8, 1.8, '#a86b3c'); }
-    if (names.shoes === 'sneakers') { shoe('#4a78d6', 7); b.ball([x + s, -118, 4], [9.5, 2.5, 13], '#ffffff'); }
-    if (names.shoes === 'purple boots') { b.tube([x, -88, 0], [x, -111, 1], 7, 7.5, '#8d5bd0', { gloss: 0.5 }); shoe('#8d5bd0', 6.5); }
-  }
   const beads = (color, r, drop) => { for (let i = 0; i <= 10; i++) { const a = -1.5 + i * 0.3; b.ball([Math.sin(a) * 15, 20 - Math.cos(a) * drop, Math.cos(a) * 13 + 2], [r, r, r], color, { gloss: 0.8, seg: 10 }); } };
   if (names.neck === 'pearls') beads('#f4f4ff', 2.4, 9);
   if (names.neck === 'flower lei') { beads('#ff6fa8', 4, 13); beads('#ffd54f', 1.6, 17); }
@@ -401,29 +418,67 @@ function childShape(v) {
 }
 
 const part = (make) => { const b = builder(); make(b); return b.done(); };
-const blinking = (t, shift) => (t + shift) % 3.4 < 0.16;
+const blinking = (t, shift) => (t + shift) % 3.4 > 3.24;
+const HAND = [-45, -18.4, 4];
 
-/** names = tên từng món đang mặc. Trả về { base, parts }: phần đứng yên và các phần cử động. */
+/** Vị trí một điểm sau khi áp tư thế (giống hệt phép biến đổi trong shader). */
+function moved(p, { pivot = [0, 0, 0], move = [0, 0, 0], turn = [0, 0] }) {
+  let [x, y, z] = p.map((v, i) => v - pivot[i]);
+  const [pitch, roll] = turn;
+  [y, z] = [y * Math.cos(pitch) - z * Math.sin(pitch), y * Math.sin(pitch) + z * Math.cos(pitch)];
+  [x, y] = [x * Math.cos(roll) - y * Math.sin(roll), x * Math.sin(roll) + y * Math.cos(roll)];
+  return [x + pivot[0] + move[0], y + pivot[1] + move[1], z + pivot[2] + move[2]];
+}
+
+/**
+ * Dáng của bé theo thời gian. walk = true: đang dắt đi dạo (bước chân, vung tay, đi qua lại);
+ * walk = false: đứng yên nhưng vẫn thở, nghiêng đầu, đung đưa tay. still = true: đứng im (trang điểm).
+ */
+function poses(t, walk, still) {
+  const off = still ? 0 : 1;
+  const go = walk ? off : 0;
+  const w = t * 5.2;
+  const stroll = [Math.sin(t * 0.75) * 17 * go, Math.abs(Math.sin(w)) * 3.2 * go + Math.sin(t * 2.2) * 0.8 * off * (1 - go), 0];
+  const at = (pivot, roll = 0, pitch = 0, extra = [0, 0, 0]) => ({ pivot, turn: [pitch, roll], move: stroll.map((v, i) => v + extra[i]) });
+  const step = (s) => Math.max(0, s * Math.sin(w)) * go;
+  const legPose = (s) => at([s * 9, -8.8, 0], s * step(s) * 0.05, -step(s) * 0.34, [0, step(s) * 5, step(s) * 3]);
+  return {
+    body: at([0, -8.8, 0], Math.sin(w) * 0.035 * go),
+    head: at([0, 30, 0], Math.sin(go ? w : t * 1.5) * (go ? 0.06 : 0.07 * off)),
+    legL: legPose(-1),
+    legR: legPose(1),
+    armL: at([-17, 17.6, 0], (Math.sin(w) * 0.1 * go) + Math.sin(t * 1.8) * 0.04 * off),
+    armR: at([17, 17.6, 0], (Math.sin(w) * 0.3 * go) + (Math.sin(t * 1.8 + 1) * 0.09 * off), -Math.sin(w) * 0.25 * go),
+    stroll,
+  };
+}
+
+/** names = tên từng món đang mặc. Trả về { parts, yaw }: mỗi phần cử động theo tư thế riêng. */
 export function buildDoll(look, names) {
   const color = HAIR[look.color] || HAIR[0];
   const mood = look.mood || 'happy';
-  const base = childShape(part((b) => {
-    body(b, look, names);
-    face(b, look);
-    hair(b, names.hair, color);
-    extra(b, names.extra);
-  }));
-  const parts = [true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t) => (blinking(t, 1.2) === open ? null : {}) }));
-  if (look.pet) parts.push(...buildFairy());
-  return { base, parts };
+  const walk = Boolean(look.pet);
+  const held = names.extra === 'balloon' || names.extra === 'magic wand';
+  const piece = (key, make) => ({ data: childShape(part(make)), at: (t, still) => poses(t, walk, still)[key] });
+  const parts = [
+    piece('legL', (b) => leg(b, -1, names)),
+    piece('legR', (b) => leg(b, 1, names)),
+    piece('body', (b) => { torso(b, look, names); if (names.extra === 'backpack') extra(b, names.extra); }),
+    piece('armL', (b) => arm(b, -1)),
+    piece('armR', (b) => { arm(b, 1); if (held) extra(b, names.extra); }),
+    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); }),
+    ...[true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t, still) => (blinking(t, 1.2) === open ? null : poses(t, walk, still).head) })),
+  ];
+  if (walk) parts.push(...buildFairy(/gown/.test(names.dress) ? -83 : -73)); // váy dài thì bay xa hơn để không bị che
+  // Đi qua lại thì người hơi quay về phía đang đi.
+  return { parts, yaw: (t, still) => (walk && !still ? Math.cos(t * 0.75) * 0.28 : 0) };
 }
 
 /** Tiên Hoa bay cạnh bé: thân tròn hồng, vòng hoa, cánh vỗ, chớp mắt, cầm đũa thần, có dây dắt. */
-function buildFairy() {
-  const x = -70;
+function buildFairy(x) {
   const y = -52;
   const DARK = '#3b2030';
-  const float = (t) => [Math.sin(t * 1.7) * 2.5, Math.sin(t * 3.4) * 4, 0];
+  const float = (t) => [poses(t, true, false).stroll[0] + Math.sin(t * 1.7) * 3, Math.sin(t * 3.4) * 4, 0];
   const dot = (b, p, r, color, gloss = 0.2, seg = 16) => b.ball(p, r, color, { gloss, seg });
   const bodyPart = part((b) => {
     dot(b, [x, y, 0], [22, 21, 17], '#ffd9e6', 0.25, 40);
@@ -462,23 +517,16 @@ function buildFairy() {
     dot(b, [x - 30, y + 12, 11], [3, 3, 2], '#ffe27a', 0.9, 10);
     dot(b, [x - 19, y - 9, 12], [4, 3.6, 3], '#ffd9e6', 0.2, 10);
   });
-  // Dây dắt: dựng sẵn nhiều tư thế để luôn nối từ tay bé tới nơ của Tiên Hoa.
-  const hand = [-45, -18.4, 4];
-  const leashes = new Map();
-  const leash = (t) => {
-    const [dx, dy] = float(t).map((v) => Math.round(v));
-    const key = dx + ',' + dy;
-    if (!leashes.has(key)) {
-      leashes.set(key, part((b) => {
-        const end = [x + 14 + dx, y - 16 + dy, 15];
-        const sag = [-50, -84 + dy / 2, 18];
-        const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * end[i]);
-        for (let i = 0; i < 12; i++) b.tube(at(i / 12), at((i + 1) / 12), 1.2, 1.2, '#ff4f93', { seg: 8 });
-        b.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
-      }));
-    }
-    return leashes.get(key);
-  };
+  // Dây dắt: nối bàn tay đang đung đưa của bé với nơ của Tiên Hoa.
+  const leash = (t) => part((b) => {
+    const hand = moved(HAND, poses(t, true, false).armL);
+    const bow = float(t);
+    const end = [x + 14 + bow[0], y - 16 + bow[1], 15];
+    const sag = [(hand[0] + end[0]) / 2 + 4, Math.min(hand[1], end[1]) - 20, 18];
+    const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * end[i]);
+    for (let i = 0; i < 16; i++) b.tube(at(i / 16), at((i + 1) / 16), 1.2, 1.2, '#ff4f93', { seg: 8, caps: false });
+    b.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
+  });
   const follow = (t) => ({ move: float(t) });
   const flap = (s) => (t) => ({ move: float(t), pivot: [x + s * 14, y, -8], scale: [0.72 + 0.28 * Math.cos(t * 11), 1, 1] });
   return [
@@ -488,18 +536,22 @@ function buildFairy() {
     { data: wing(-1), at: flap(-1) },
     { data: wing(1), at: flap(1) },
     { data: wand, at: (t) => ({ move: [float(t)[0], float(t)[1] + Math.sin(t * 5) * 2.5, 0] }) },
-    { data: leash, at: () => ({}) },
+    { data: leash, live: true, at: () => ({}) },
   ];
 }
 
 // ---- Vẽ ----
 const VERT = `attribute vec3 p; attribute vec3 n; attribute vec3 c; attribute float g;
-uniform vec3 move; uniform vec3 pivot; uniform vec3 size; uniform float yaw; uniform vec3 view; uniform float aspect; varying vec3 vn; varying vec3 vc; varying float vg;
+uniform vec3 move; uniform vec3 pivot; uniform vec3 size; uniform vec2 turn; uniform float yaw; uniform vec3 view; uniform float aspect; varying vec3 vn; varying vec3 vc; varying float vg;
 void main() {
   float s = sin(yaw), k = cos(yaw);
-  vec3 m = pivot + (p - pivot) * size + move;
+  vec3 r = (p - pivot) * size; vec3 rn = n;
+  float cp = cos(turn.x), sp = sin(turn.x), cr = cos(turn.y), sr = sin(turn.y);
+  r = vec3(r.x, r.y * cp - r.z * sp, r.y * sp + r.z * cp); rn = vec3(rn.x, rn.y * cp - rn.z * sp, rn.y * sp + rn.z * cp);
+  r = vec3(r.x * cr - r.y * sr, r.x * sr + r.y * cr, r.z); rn = vec3(rn.x * cr - rn.y * sr, rn.x * sr + rn.y * cr, rn.z);
+  vec3 m = pivot + r + move;
   vec3 q = vec3(m.x * k + m.z * s, m.y, m.z * k - m.x * s);
-  vn = vec3(n.x * k + n.z * s, n.y, n.z * k - n.x * s); vc = c; vg = g;
+  vn = vec3(rn.x * k + rn.z * s, rn.y, rn.z * k - rn.x * s); vc = c; vg = g;
   float half_ = view.z * 0.5;
   float w = 1.0 - q.z / 900.0;
   gl_Position = vec4((q.x - view.x) / (half_ * aspect), (q.y - view.y) / half_, -q.z / 300.0 * w, w);
@@ -542,39 +594,39 @@ function create() {
   });
   gl.enable(gl.DEPTH_TEST);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  const u = Object.fromEntries(['yaw', 'view', 'aspect', 'move', 'pivot', 'size'].map((name) => [name, uniform(name)]));
+  const u = Object.fromEntries(['yaw', 'view', 'aspect', 'move', 'pivot', 'size', 'turn'].map((name) => [name, uniform(name)]));
   // Mỗi mảng đỉnh một bộ đệm, chỉ nạp một lần.
   let buffers = new Map();
-  let scene = { base: new Float32Array(0), parts: [] };
-  const render = (data, pose) => {
-    let buffer = buffers.get(data);
-    if (!buffer) {
-      buffer = gl.createBuffer();
+  let scene = { parts: [], yaw: () => 0 };
+  const liveBuffer = gl.createBuffer();
+  const render = (data, pose, live) => {
+    let buffer = live ? liveBuffer : buffers.get(data);
+    if (live || !buffer) {
+      if (!live) { buffer = gl.createBuffer(); buffers.set(data, buffer); }
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      buffers.set(data, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, live ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
     } else gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [at, size, offset] of attributes) gl.vertexAttribPointer(at, size, gl.FLOAT, false, 40, offset * 4);
     gl.uniform3fv(u.move, pose.move || [0, 0, 0]);
     gl.uniform3fv(u.pivot, pose.pivot || [0, 0, 0]);
     gl.uniform3fv(u.size, pose.scale || [1, 1, 1]);
+    gl.uniform2fv(u.turn, pose.turn || [0, 0]);
     gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
   };
 
   const api = {
-    canvas, yaw: 0, view: VIEWS.full, idle: false, spinning: 0, running: false,
+    canvas, yaw: 0, view: VIEWS.full, idle: false, spinning: 0, running: false, still: false,
     set(next) { for (const buffer of buffers.values()) gl.deleteBuffer(buffer); buffers = new Map(); scene = next; },
-    draw(width, height, yaw = api.yaw, view = api.view, t = 0.5) {
+    draw(width, height, yaw = api.yaw, view = api.view, t = 0) {
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform1f(u.yaw, yaw);
+      gl.uniform1f(u.yaw, yaw + scene.yaw(t, api.still));
       gl.uniform3fv(u.view, view);
       gl.uniform1f(u.aspect, width / height);
-      render(scene.base, {});
       for (const item of scene.parts) {
-        const pose = item.at(t);
-        if (pose) render(typeof item.data === 'function' ? item.data(t) : item.data, pose);
+        const pose = item.at(t, api.still);
+        if (pose) render(item.live ? item.data(t) : item.data, pose, item.live);
       }
     },
     spin() { api.spinning = performance.now(); },

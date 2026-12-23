@@ -156,6 +156,7 @@ export function fashionView(ctx, back) {
     if (!v) return html('div', cls, doll(look, view === VIEWS.face ? '24 12 92 96' : undefined));
     v.set(buildDoll(look, names(look)));
     v.view = view;
+    v.still = view === VIEWS.face; // đang trang điểm thì giữ yên mặt
     v.canvas.className = `doll3d ${turnable ? 'turnable' : ''}`;
     if (!turnable) { v.yaw = 0; v.idle = false; }
     const box = h('div', { class: cls }, v.canvas);
@@ -167,10 +168,11 @@ export function fashionView(ctx, back) {
     const v = getView();
     if (!v) return doll(l);
     v.set(buildDoll(l, names(l)));
+    v.still = false;
     v.draw(width, height, yaw, view);
     return `<img alt="" src="${v.canvas.toDataURL()}">`;
   };
-  const photo = (l) => snapshot(l, 360, 576, 0.18, l.pet ? [-18, 25, 292] : VIEWS.full);
+  const photo = (l) => snapshot(l, 360, 576, 0.18, l.pet ? [-24, 25, 312] : VIEWS.full);
   const redress = () => { const v = getView(); if (v && who === 'girl') v.set(buildDoll(look, names(look))); };
   const model = () => (who === 'girl' ? girl3d('model model-girl', VIEWS.full, true) : html('div', 'model model-cat', catSvg('happy', Object.values(catWear))));
   const pill = (text, on, fn) => h('button', { type: 'button', class: `pill ${on ? 'on' : ''}`, onclick: fn }, text);
@@ -245,7 +247,7 @@ export function fashionView(ctx, back) {
       if (tool === 'sticker') {
         if (!first) return;
         // Chạm đúng hình đã dán thì gỡ hình đó ra.
-        const near = look.stickers.findIndex((s) => Math.hypot(s.x - point.x, s.y - point.y) < 6);
+        const near = look.stickers.findIndex((s) => Math.hypot(s.x - point.x, s.y - point.y) < 5.5);
         if (near >= 0) { look.stickers.splice(near, 1); sfx('tap'); paint(); return; }
         if (look.stickers.length >= 8) return;
         look.stickers.push({ icon: sticker, x: Math.round(point.x), y: Math.round(point.y) });
