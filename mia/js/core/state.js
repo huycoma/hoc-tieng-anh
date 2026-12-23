@@ -20,6 +20,7 @@ export const RESET_PARTS = [
   { id: 'worlds', icon: '🌍', name: '10 thế giới trò chơi', note: 'Mở lại tất cả thế giới, đếm lại số vòng thắng. Sao đã có vẫn giữ.' },
   { id: 'games', icon: '🎮', name: 'Các trò chơi 3D', note: 'Cho bé chơi lại các trò (bóng bay, ghép chữ...). Sao đã có vẫn giữ.' },
   { id: 'petplay', icon: '🎣', name: 'Lượt chơi của mèo hôm nay', note: 'Trả lại lượt câu cá, tiệc trà, bóng len, hỏi bài và trứng miễn phí của hôm nay.' },
+  { id: 'style', icon: '👗', name: 'Ngôi sao thời trang', note: 'Làm lại từ đầu: xoá sao thời trang, tạp chí và khoá lại các món đồ.' },
   { id: 'pet', icon: '🐱', name: 'Bé mèo Mimi', note: 'Mèo về như mới nhận nuôi: mất cá, đồ, phòng và bạn thú.' },
 ];
 
@@ -29,6 +30,7 @@ export function resetPart(state, id) {
   else if (id === 'worlds') { state.worlds = {}; state.worldWins = 0; state.worldsV = 2; }
   else if (id === 'games') { state.games = {}; state.winCount = 0; }
   else if (id === 'petplay') { if (state.daily) Object.assign(state.daily, { yarn: 0, asked: 0, fishing: 0, party: 0, hunt: 0, cooked: 0, styled: 0, egg: false }); }
+  else if (id === 'style') { if (state.pet) { state.pet.styleStars = 0; state.pet.covers = []; } if (state.daily) state.daily.styled = 0; }
   else if (id === 'pet') { delete state.pet; delete state.daily; }
   else return false;
   return true;

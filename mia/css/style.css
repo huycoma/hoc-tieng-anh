@@ -758,3 +758,15 @@ body.gaming nav, body.gaming .pet-fab { display: none !important; }
 .face-zoom { aspect-ratio: 1; }
 .turn-hint { position: absolute; top: 6px; left: 0; right: 0; z-index: 3; color: #fff; font-weight: 700; text-shadow: 0 1px 3px #000a; pointer-events: none; }
 .mag-girl img { display: block; width: 100%; height: auto; }
+.who-girl img { display: block; width: 100%; height: auto; }
+.pills.moods .pill { font-size: 1.1rem; }
+.walk-cat { display: block; margin: 2px auto 6px; }
+.pill.erase { background: #fff3c4; }
+.face-zoom { width: min(210px, 56vw, 27vh); }
+.fashion .pill.erase { padding-top: 4px; padding-bottom: 4px; }
+.fashion .runway { height: min(270px, 37vh); }
+.fashion .runway.show { height: min(300px, 40vh); }
+.fashion .pills.moods { flex-wrap: nowrap; gap: 4px; }
+.fashion .moods .pill { padding: 6px 9px; }
+.fashion .show ~ .moods { flex-wrap: wrap; }
+.fashion .runway.show ~ p.muted { display: none; }

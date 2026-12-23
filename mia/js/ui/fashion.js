@@ -21,6 +21,8 @@ const shoes = (c, ry = 8) => [56, 84].map((x) => `<ellipse cx="${x}" cy="244" rx
 const boots = (c) => [50, 76].map((x) => `<path d="M${x} 214 h14 v26 q6 2 6 10 h-20z" fill="${c}"/>`).join('');
 const wing = (c, d) => `<path d="${d}" fill="${c}" opacity=".9"/><g transform="translate(140 0) scale(-1 1)"><path d="${d}" fill="${c}" opacity=".9"/></g>`;
 
+const headphones = (c, ears = '') => `<path d="M30 66 Q28 12 70 12 Q112 12 110 66" stroke="${c}" stroke-width="7" fill="none"/>${ears}<rect x="22" y="52" width="18" height="32" rx="9" fill="${c}"/><rect x="100" y="52" width="18" height="32" rx="9" fill="${c}"/>`;
+
 // Mỗi món: [tên tiếng Anh, chủ đề hợp, hình SVG, số sao cần để mở (không ghi là có sẵn)].
 export const WARDROBE = {
   dress: { label: '👗', view: '10 100 120 115', items: [
@@ -54,6 +56,8 @@ export const WARDROBE = {
     ['balloon', ['party'], () => '<path d="M112 148 Q128 100 118 62" stroke="#888" fill="none"/><ellipse cx="118" cy="44" rx="18" ry="22" fill="#ff5a70"/>'],
     ['crown', ['princess'], () => '<path d="M50 24 L52 2 L62 14 L70 -2 L78 14 L88 2 L90 24Z" fill="#ffd54f" stroke="#e0a800"/>', 12],
     ['magic wand', ['princess', 'party'], () => `<path d="M114 148 L128 100" stroke="#c98a5b" stroke-width="4" stroke-linecap="round"/>${star(129, 94, '#ffd54f', 11)}`, 30],
+    ['pink headphones', ['party', 'school'], () => headphones('#ff5fa2')],
+    ['cat headphones', ['party', 'beach'], () => headphones('#b98cff', '<path d="M42 20 L40 -4 L60 12Z M98 20 L100 -4 L80 12Z" fill="#b98cff"/>')],
   ] },
   neck: { label: '📿', view: '40 92 60 46', items: [
     ['no necklace', [], () => ''],
@@ -75,8 +79,10 @@ const BLUSH = ['#ff8fb5', '#ff6f61', '#ffa94d', '#d78bff'];
 const SHADOW = ['#7fd8ff', '#c9a0ff', '#ffd54f', '#7ed37a', '#ff8fc3'];
 const STICKERS = ['💖', '⭐', '🌸', '🦋', '💎', '🍓'];
 const POSES = [['spin', '🌀', 'Spin!'], ['jump', '🦘', 'Jump!'], ['wave', '👋', 'Wave!'], ['kiss', '😘', 'Kiss!']];
+// Cảm xúc của bé: [mã, hình, từ tiếng Anh].
+const MOODS = [['happy', '😊', 'happy'], ['laugh', '😆', 'funny'], ['sad', '😢', 'sad'], ['cry', '😭', 'crying'], ['surprised', '😮', 'surprised'], ['wink', '😉', 'wink']];
 
-export const newLook = () => ({ dress: 0, hair: 3, color: 0, shoes: 0, extra: 0, neck: 0, wings: 0, lips: '#e0567a', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [] });
+export const newLook = () => ({ dress: 0, hair: 3, color: 0, shoes: 0, extra: 0, neck: 0, wings: 0, lips: '#e0567a', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [], mood: 'happy', pet: false });
 
 let dollCount = 0;
 const LIP = '#e0567a'; // son mặc định
@@ -156,14 +162,16 @@ export function fashionView(ctx, back) {
     requestAnimationFrame(() => v.start());
     return box;
   };
-  // Ảnh chụp một bộ đồ cho bìa tạp chí.
-  const photo = (l) => {
+  // Ảnh chụp từ hình 3D (bìa tạp chí, thẻ chọn người mẫu).
+  const snapshot = (l, width, height, yaw, view) => {
     const v = getView();
     if (!v) return doll(l);
     v.set(buildDoll(l, names(l)));
-    v.draw(360, 576, 0.18, VIEWS.full);
+    v.draw(width, height, yaw, view);
     return `<img alt="" src="${v.canvas.toDataURL()}">`;
   };
+  const photo = (l) => snapshot(l, 360, 576, 0.18, l.pet ? [-18, 25, 292] : VIEWS.full);
+  const redress = () => { const v = getView(); if (v && who === 'girl') v.set(buildDoll(look, names(look))); };
   const model = () => (who === 'girl' ? girl3d('model model-girl', VIEWS.full, true) : html('div', 'model model-cat', catSvg('happy', Object.values(catWear))));
   const pill = (text, on, fn) => h('button', { type: 'button', class: `pill ${on ? 'on' : ''}`, onclick: fn }, text);
   const themeButton = () => h('button', { class: 'step-say', type: 'button', onclick: () => speak(theme.en) }, `🔊 ${theme.en} · ${theme.vi}`);
@@ -176,7 +184,7 @@ export function fashionView(ctx, back) {
     frame('👗 Ngôi sao thời trang', themeButton(),
       h('p', {}, 'Ai sẽ là ngôi sao hôm nay?'),
       h('div', { class: 'who' },
-        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art', doll(look, '14 -8 112 130')), h('b', {}, '👧 Bé')),
+        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art who-girl', snapshot({ ...look, mood: 'laugh' }, 330, 360, 0, [0, 70, 156])), h('b', {}, '👧 Bé')),
         h('button', { type: 'button', class: 'card', onclick: () => { who = 'cat'; dressing(); } }, html('span', 'who-art', catSvg('happy')), h('b', {}, `🐱 ${pet().name}`))),
       h('p', { class: 'muted' }, locked.length ? `🔒 Còn ${locked.length} món bí mật. Thêm ${locked[0][3] - total()} ⭐ nữa là mở món mới!` : '🏆 Bé đã mở hết tủ đồ!'),
       covers.length ? h('h3', {}, '📚 Tạp chí của bé') : '',
@@ -219,16 +227,27 @@ export function fashionView(ctx, back) {
         onclick: () => {
           if (tool === 'sticker') sticker = value;
           else if (tool === 'lips') look.lips = value;
-          else { look[tool] = value; look[`${tool}On`] = 0.25; }
+          else { look[tool] = value; look[`${tool}On`] = tool === 'shadow' ? 0.5 : 0.3; }
           sfx('tap'); paint(); draw();
         },
-      }, tool === 'sticker' ? value : '')));
+      }, tool === 'sticker' ? value : '')),
+      h('button', { type: 'button', class: 'pill erase', onclick: () => {
+        if (tool === 'sticker') look.stickers.pop();
+        else if (tool === 'lips') look.lips = '#e0567a';
+        else { look[tool] = ''; look[`${tool}On`] = 0; }
+        sfx('tap'); speak('erase'); paint(); draw();
+      } }, '🧽 Xoá'),
+      tool === 'sticker' ? h('button', { type: 'button', class: 'pill erase', onclick: () => { look.stickers = []; sfx('tap'); paint(); } }, '🗑️ Xoá hết') : '');
     };
     let down = false;
     const touch = (e, first) => {
       const point = spot(e);
       if (tool === 'sticker') {
-        if (!first || look.stickers.length >= 8) return;
+        if (!first) return;
+        // Chạm đúng hình đã dán thì gỡ hình đó ra.
+        const near = look.stickers.findIndex((s) => Math.hypot(s.x - point.x, s.y - point.y) < 6);
+        if (near >= 0) { look.stickers.splice(near, 1); sfx('tap'); paint(); return; }
+        if (look.stickers.length >= 8) return;
         look.stickers.push({ icon: sticker, x: Math.round(point.x), y: Math.round(point.y) });
         sfx('good'); paint();
       } else if (tool !== 'lips' && look[tool]) {
@@ -241,7 +260,7 @@ export function fashionView(ctx, back) {
     face.addEventListener('pointerup', () => { down = false; });
     face.addEventListener('pointercancel', () => { down = false; });
     frame('💄 Bước 1: Trang điểm', themeButton(),
-      h('p', { class: 'muted' }, 'Chọn màu, rồi xoa ngón tay lên mặt. Hình dán thì chạm vào chỗ muốn dán.'),
+      h('p', { class: 'muted' }, 'Chọn màu, rồi xoa ngón tay lên mặt. Hình dán: chạm để dán, chạm lại vào hình để gỡ.'),
       face, tools, row, main('👗 Đi chọn đồ', dressing));
     paint();
     draw();
@@ -273,8 +292,12 @@ export function fashionView(ctx, back) {
         } }, art, h('small', {}, locked ? `${need} ⭐` : name));
       });
     }
+    const feel = who === 'girl' ? [
+      h('div', { class: 'pills moods' }, MOODS.map(([id, icon, word]) => h('button', { type: 'button', class: `pill ${look.mood === id ? 'on' : ''}`, 'aria-label': word, onclick: () => { look.mood = id; sfx('tap'); speak(word); dressing(); } }, icon))),
+      h('button', { type: 'button', class: `pill walk-cat ${look.pet ? 'on' : ''}`, onclick: () => { look.pet = !look.pet; sfx('tap'); speak(look.pet ? 'Walk the cat' : 'Bye bye, cat'); dressing(); } }, look.pet ? `🐱 Đang dắt ${pet().name} ✓` : `🐱 Dắt ${pet().name} đi cùng`),
+    ] : [];
     const y = window.scrollY;
-    frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), stage,
+    frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), stage, ...feel,
       h('div', { class: 'pills' }, groups.map(([id, label]) => pill(label, id === group, () => { group = id; dressing(); }))),
       h('div', { class: 'tiles' }, tiles),
       main('✨ Lên sàn diễn', runway));
@@ -296,6 +319,10 @@ export function fashionView(ctx, back) {
       void star3.offsetWidth;
       if (id === 'spin' && who === 'girl' && getView()) getView().spin();
       else star3.classList.add(id);
+      react(id, word);
+    };
+    const emote = ([id, , word]) => { look.mood = id; redress(); react(id, word); };
+    const react = (id, word) => {
       if (wanted === id) {
         wanted = null; poses += 1; hearts += 2; sfx('good'); order.textContent = '👏 Great!'; confetti(20);
         score.textContent = `💖 ${hearts}`;
@@ -303,14 +330,17 @@ export function fashionView(ctx, back) {
     };
     frame('✨ Bước 3: Sàn diễn', h('div', { class: 'row' }, order, score), stage,
       h('p', { class: 'muted' }, 'Nghe giám khảo gọi rồi bấm đúng dáng. Chạm vào tim bay lên để được cổ vũ!'),
-      h('div', { class: 'poses' }, POSES.map((p) => h('button', { type: 'button', onclick: () => pose(p) }, h('span', {}, p[1]), p[2].replace('!', '')))));
+      h('div', { class: 'poses' }, POSES.map((p) => h('button', { type: 'button', onclick: () => pose(p) }, h('span', {}, p[1]), p[2].replace('!', '')))),
+      who === 'girl' ? h('div', { class: 'pills moods' }, MOODS.map((m) => h('button', { type: 'button', class: 'pill', 'aria-label': m[2], onclick: () => emote(m) }, `${m[1]} ${m[2]}`))) : '');
     const mine = alive;
     const tick = () => {
       if (mine !== alive) return;
       left -= 1;
       if (left <= 0) return results(poses, hearts);
       if (left % 8 === 6) {
-        const p = POSES[Math.floor(Math.random() * POSES.length)];
+        // Giám khảo gọi dáng, thỉnh thoảng gọi cả cảm xúc ("Be sad!").
+        const calls = who === 'girl' ? [...POSES, ...MOODS.map(([id, icon, word]) => [id, icon, id === 'wink' ? 'Wink!' : `Be ${word}!`])] : POSES;
+        const p = calls[Math.floor(Math.random() * calls.length)];
         wanted = p[0];
         order.textContent = `📣 ${p[2]}`;
         speak(p[2]);

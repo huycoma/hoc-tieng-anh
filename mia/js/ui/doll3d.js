@@ -107,7 +107,8 @@ function face(b, look) {
   const spots = [];
   if (look.blush) spots.push({ at: [[-23, 50], [23, 50]], color: rgb(look.blush), rx: 12, ry: 9, power: look.blushOn });
   else spots.push({ at: [[-23, 50], [23, 50]], color: rgb('#ff8aa8'), rx: 11, ry: 8, power: 0.5 });
-  if (look.shadow) spots.push({ at: [[-14.5, 75], [14.5, 75]], color: rgb(look.shadow), rx: 13, ry: 9, power: look.shadowOn });
+  // Phấn mắt: một lớp mỏng, màu pha với da, chỉ nằm trên mí.
+  if (look.shadow) spots.push({ at: [[-14.5, 69.5], [14.5, 69.5]], color: mix(rgb(look.shadow), skin, 0.25), rx: 9, ry: 6, power: look.shadowOn * 0.7 });
   // Má hồng và phấn mắt tô thẳng vào màu da.
   b.ball(HEAD.c, HEAD.r, SKIN, { seg: 72, gloss: 0.08, shade: (p) => {
     let c = skin;
@@ -121,21 +122,45 @@ function face(b, look) {
   const line = (points, r, color, out) => {
     for (let i = 0; i < points.length - 1; i++) b.tube(onFace(points[i][0], points[i][1], out).p, onFace(points[i + 1][0], points[i + 1][1], out).p, r, r, color, { seg: 8 });
   };
-  // Mặt kiểu dễ thương: mắt đen tròn long lanh, mi cong nhẹ, miệng cười nhỏ.
+  // Mặt dễ thương, đổi theo cảm xúc: happy, laugh, sad, cry, surprised, wink.
+  const mood = look.mood || 'happy';
+  const DARK = '#3b2030';
   for (const side of [-1, 1]) {
     const x = side * 14;
-    flat(x, 62, 3.7, 4.6, '#3b2030', 0.5, { gloss: 0.5 });
-    flat(x + 1.2, 64, 1.4, 1.6, '#ffffff', 2.2, { gloss: 0 });
-    flat(x - 1.2, 60, 0.7, 0.7, '#ffffff', 2.2, { gloss: 0 });
-    // Hai sợi mi nhỏ ở đuôi mắt, lông mày cong tròn cho mặt hiền.
-    b.tube(onFace(x + side * 3, 65, 1.6).p, onFace(x + side * 6.2, 66.4, 2).p, 0.6, 0.15, '#3b2030', { seg: 6 });
-    b.tube(onFace(x + side * 2.2, 66.6, 1.6).p, onFace(x + side * 4.6, 69.2, 2).p, 0.6, 0.15, '#3b2030', { seg: 6 });
-    line([[x - 3.6, 72.5], [x, 73.8], [x + 3.6, 72.5]], 0.45, '#c08a70', 0.6);
+    const closed = mood === 'laugh' || mood === 'cry' || (mood === 'wink' && side === 1);
+    if (closed) {
+      const up = mood === 'cry' ? -1 : 1; // cười: mắt cong lên, khóc: nhắm chúc xuống
+      line([[x - 5, 62 - up], [x - 2.5, 62 + up * 1.4], [x, 62 + up * 2.2], [x + 2.5, 62 + up * 1.4], [x + 5, 62 - up]], 1.1, DARK, 1);
+    } else {
+      const big = mood === 'surprised' ? 1.18 : 1;
+      flat(x, 62, 3.9 * big, 4.7 * big, DARK, 0.5, { gloss: 0.5 });
+      flat(x + 1.3, 64, 1.5, 1.7, '#ffffff', 2.2, { gloss: 0 });
+      flat(x - 1.3, 60, 0.8, 0.8, '#ffffff', 2.2, { gloss: 0 });
+      b.tube(onFace(x + side * 3.2, 65, 1.6).p, onFace(x + side * 6.4, 66.8, 2).p, 0.6, 0.15, DARK, { seg: 6 });
+    }
+    // Lông mày: buồn thì đầu trong nhướng lên, ngạc nhiên thì cao hơn.
+    const tilt = mood === 'sad' || mood === 'cry' ? 2.2 : 0;
+    const lift = mood === 'surprised' ? 2 : 0;
+    line([[x - 3.6, 73 + lift - side * tilt], [x, 74.2 + lift], [x + 3.6, 73 + lift + side * tilt]], 0.45, '#c08a70', 0.6);
+    if (mood === 'cry') {
+      for (const [dx, dy, r] of [[5, 57, 1.8], [6.5, 52, 2.4], [7.5, 45.5, 3.2]]) flat(x + side * dx, dy, r, r * 1.3, '#7fd0ff', 2.2, { gloss: 0.9 });
+    }
   }
   const lips = look.lips && look.lips !== '#c2456b' ? look.lips : '#e8708c';
-  line([[-6, 47.5], [-3.2, 44.6], [0, 43.6], [3.2, 44.6], [6, 47.5]], 1, lips, 0.7);
-  // Đã tô son thì môi dưới có màu.
-  if (lips !== '#e0567a' && lips !== '#e8708c') flat(0, 42.4, 3.4, 1.6, lips, 0.5, { gloss: 0.6 });
+  if (mood === 'laugh') {
+    flat(0, 43.5, 6.5, 5, '#8c2f45', 0.6);
+    flat(0, 41.5, 4, 2.4, '#ff8a9e', 1.6);
+    line([[-6.5, 46.5], [0, 47.4], [6.5, 46.5]], 0.9, lips, 1.4);
+  } else if (mood === 'surprised') {
+    flat(0, 43, 3.8, 4.6, lips, 0.6);
+    flat(0, 43, 2.3, 3, '#8c2f45', 1.6);
+  } else if (mood === 'sad' || mood === 'cry') {
+    line([[-5.5, 41.5], [-3, 44], [0, 44.8], [3, 44], [5.5, 41.5]], 1, lips, 0.7);
+  } else {
+    line([[-6, 47.5], [-3.2, 44.6], [0, 43.6], [3.2, 44.6], [6, 47.5]], 1, lips, 0.7);
+    // Đã tô son thì môi dưới có màu.
+    if (lips !== '#e0567a' && lips !== '#e8708c') flat(0, 42.4, 3.4, 1.6, lips, 0.5, { gloss: 0.6 });
+  }
   const stickerColor = { '💖': '#ff3d8b', '⭐': '#ffd21f', '🌸': '#ff9ecb', '🦋': '#4fb6ff', '💎': '#7fe7ff', '🍓': '#ff3b4f' };
   for (const s of look.stickers || []) {
     const x = s.x - 70;
@@ -281,6 +306,21 @@ function extra(b, name) {
     for (const s of [-1, 1]) { const f = onFace(s * 14.5, 66, 8); b.ball(f.p, [11, 10, 2], '#2b2230', { yaw: f.yaw, gloss: 0.9 }); b.tube(onFace(s * 24, 68, 7).p, [s * 36, 68, 4], 1.2, 1.2, '#ff5fa2'); }
     b.tube(onFace(-4, 68, 9).p, onFace(4, 68, 9).p, 1.4, 1.4, '#ff5fa2');
   }
+  if (name === 'pink headphones' || name === 'cat headphones') {
+    const cat = name === 'cat headphones';
+    const main = cat ? '#b98cff' : '#ff5fa2';
+    const arc = (a) => [Math.cos(a) * 43, 68 + Math.sin(a) * 47, 2];
+    for (let i = 0; i < 24; i++) b.tube(arc((i / 24) * Math.PI), arc(((i + 1) / 24) * Math.PI), 3, 3, main, { gloss: 0.7, seg: 10 });
+    for (const s of [-1, 1]) {
+      b.ball([s * 41, 62, 2], [7, 13, 13], main, { gloss: 0.8 });
+      b.ball([s * 47, 62, 2], [3, 8, 8], '#ffffff', { gloss: 0.8, seg: 16 });
+      b.ball([s * 49.5, 62, 2], [2, 3.6, 3.6], '#ffd54f', { gloss: 0.9, seg: 10 });
+      if (cat) {
+        b.tube([s * 24, 106, 2], [s * 31, 126, 2], 9, 0.8, main, { gloss: 0.6 });
+        b.tube([s * 24.5, 108, 7], [s * 30, 121, 5], 4.5, 0.5, '#ffc1e0', { gloss: 0.6 });
+      }
+    }
+  }
   if (name === 'crown') {
     b.lathe([[116, 17, '#ffd54f'], [106, 19, '#e8b21f']], { depth: 0.9, gloss: 0.8 });
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const p = [Math.sin(a) * 17, 115, Math.cos(a) * 15]; b.tube(p, [p[0] * 1.12, 128, p[2] * 1.12], 3.6, 0.8, '#ffd54f', { gloss: 0.8 }); b.ball([p[0] * 1.14, 129, p[2] * 1.14], [2.4, 2.4, 2.4], i % 2 ? '#ff4f93' : '#5ec8ff', { gloss: 1, seg: 8 }); }
@@ -309,7 +349,58 @@ export function buildDoll(look, names) {
   face(b, look);
   hair(b, names.hair, color);
   extra(b, names.extra);
-  return childShape(b.done());
+  const girl = childShape(b.done());
+  if (!look.pet) return girl;
+  const cat = buildCat();
+  const all = new Float32Array(girl.length + cat.length);
+  all.set(girl);
+  all.set(cat, girl.length);
+  return all;
+}
+
+/** Mèo đi cạnh bé, dây dắt nối từ tay trái của bé đến vòng cổ. Toạ độ đã tính sẵn (không co theo dáng bé). */
+function buildCat() {
+  const b = builder();
+  const fur = '#f6a95c';
+  const white = '#fff4e6';
+  const x = -74;
+  b.ball([x, -68, 0], [15, 15, 14], fur);
+  b.ball([x, -70, 9], [9, 10, 7], white);
+  for (const [dx, z] of [[-9, 8], [9, 8], [-10, -6], [10, -6]]) {
+    b.tube([x + dx, -72, z], [x + dx, -86, z + 1], 4.6, 4, fur);
+    b.ball([x + dx, -87, z + 3], [5, 3.4, 5.5], white, { seg: 12 });
+  }
+  b.ball([x, -40, 6], [18, 16, 15], fur, { seg: 32 });
+  b.ball([x, -46, 18], [8, 5.5, 4], white);
+  for (const s of [-1, 1]) {
+    b.tube([x + s * 10, -31, 5], [x + s * 16, -17, 4], 7.5, 0.6, fur);
+    b.tube([x + s * 10.5, -29, 10], [x + s * 14.5, -21, 8], 3.6, 0.4, '#ffb3c6');
+    b.ball([x + s * 7, -38, 20], [2.6, 3.4, 1.8], '#3b2030', { gloss: 0.6, seg: 12 });
+    b.ball([x + s * 7 + 0.9, -36.6, 21.8], [0.9, 1, 0.6], '#ffffff', { seg: 8 });
+    b.ball([x + s * 12, -45, 18], [3.2, 2, 1.4], '#ff8aa8', { seg: 8 });
+    b.tube([x + s * 9, -45, 20], [x + s * 22, -43, 18], 0.4, 0.3, '#ffffff', { seg: 6 });
+  }
+  b.ball([x, -43.5, 22], [2, 1.5, 1.2], '#ff6f91', { seg: 8 });
+  const tail = [[x - 10, -72, -10], [x - 22, -68, -12], [x - 27, -56, -10], [x - 24, -46, -8]];
+  for (let i = 0; i < tail.length - 1; i++) b.tube(tail[i], tail[i + 1], 4.5, 4.5, i === 2 ? white : fur);
+  b.lathe([[-52.5, 12.5, '#ff4f93'], [-57, 13, '#ff4f93']].map(([y, r, c]) => [y, r, c]), { depth: 0.95 });
+  const collar = b.done();
+  // Vòng cổ dựng quanh trục giữa nên dời sang chỗ mèo (là khối cuối cùng được thêm).
+  const start = collar.length - 48 * 4 * 6 * 10;
+  for (let i = start; i < collar.length; i += 10) { collar[i] += x; collar[i + 2] += 4; }
+  const d = builder();
+  d.ball([x + 2, -58, 18], [3, 3, 3], '#ffd54f', { gloss: 0.9, seg: 10 });
+  const hand = [-45, -18.4, 4];
+  const sag = [-50, -52, 16];
+  const neck = [x + 11, -54, 11];
+  const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * neck[i]);
+  for (let i = 0; i < 14; i++) d.tube(at(i / 14), at((i + 1) / 14), 1.3, 1.3, '#ff4f93', { seg: 8 });
+  d.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
+  const rest = d.done();
+  const out = new Float32Array(collar.length + rest.length);
+  out.set(collar);
+  out.set(rest, collar.length);
+  return out;
 }
 
 // ---- Vẽ ----

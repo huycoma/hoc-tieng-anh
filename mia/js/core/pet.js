@@ -156,13 +156,15 @@ export const dayKey = (now = Date.now()) => {
 const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
 export function ensurePet(state, now = Date.now()) {
-  if (!state.pet || typeof state.pet !== 'object') state.pet = { tv: 2 }; // thú mới không cần trả lại lượt
+  if (!state.pet || typeof state.pet !== 'object') state.pet = { tv: 2, sv: 1 }; // thú mới không cần trả lại lượt
   const p = state.pet;
   const fill = (k, v) => { if (p[k] === undefined) p[k] = v; };
   fill('name', 'Mimi'); fill('fish', 0); fill('crumbs', 0); fill('fed', 0);
   fill('food', 55); fill('foodAt', now); fill('clean', 70); fill('cleanAt', now); fill('love', 30); fill('loveAt', now);
   fill('owned', []); fill('wear', {}); fill('rooms', ['home']); fill('room', 'home');
   fill('friends', []); fill('fishLv', 1); fill('streak', 0); fill('best', 0); fill('lastDay', '');
+  // Trả Ngôi sao thời trang về ban đầu một lần (mẹ đã chơi thử).
+  if (p.sv !== 1) { p.sv = 1; p.styleStars = 0; p.covers = []; if (state.daily) state.daily.styled = 0; }
   return p;
 }
 
