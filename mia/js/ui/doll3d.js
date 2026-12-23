@@ -127,17 +127,6 @@ function face(b, look) {
   const DARK = '#3b2030';
   for (const side of [-1, 1]) {
     const x = side * 14;
-    const closed = mood === 'laugh' || mood === 'cry' || (mood === 'wink' && side === 1);
-    if (closed) {
-      const up = mood === 'cry' ? -1 : 1; // cười: mắt cong lên, khóc: nhắm chúc xuống
-      line([[x - 5, 62 - up], [x - 2.5, 62 + up * 1.4], [x, 62 + up * 2.2], [x + 2.5, 62 + up * 1.4], [x + 5, 62 - up]], 1.1, DARK, 1);
-    } else {
-      const big = mood === 'surprised' ? 1.18 : 1;
-      flat(x, 62, 3.9 * big, 4.7 * big, DARK, 0.5, { gloss: 0.5 });
-      flat(x + 1.3, 64, 1.5, 1.7, '#ffffff', 2.2, { gloss: 0 });
-      flat(x - 1.3, 60, 0.8, 0.8, '#ffffff', 2.2, { gloss: 0 });
-      b.tube(onFace(x + side * 3.2, 65, 1.6).p, onFace(x + side * 6.4, 66.8, 2).p, 0.6, 0.15, DARK, { seg: 6 });
-    }
     // Lông mày: buồn thì đầu trong nhướng lên, ngạc nhiên thì cao hơn.
     const tilt = mood === 'sad' || mood === 'cry' ? 2.2 : 0;
     const lift = mood === 'surprised' ? 2 : 0;
@@ -148,9 +137,8 @@ function face(b, look) {
   }
   const lips = look.lips && look.lips !== '#c2456b' ? look.lips : '#e8708c';
   if (mood === 'laugh') {
-    flat(0, 43.5, 6.5, 5, '#8c2f45', 0.6);
-    flat(0, 41.5, 4, 2.4, '#ff8a9e', 1.6);
-    line([[-6.5, 46.5], [0, 47.4], [6.5, 46.5]], 0.9, lips, 1.4);
+    decal(b, 0, 46, (a) => { const s = Math.sin(a); return [Math.cos(a) * 6, s > 0 ? s * 0.6 : s * 5.6]; }, '#c2425f', 1.6);
+    decal(b, 0, 42.6, (a) => [Math.cos(a) * 3.2, Math.sin(a) * 1.7], '#ff8fa3', 2.2);
   } else if (mood === 'surprised') {
     flat(0, 43, 3.8, 4.6, lips, 0.6);
     flat(0, 43, 2.3, 3, '#8c2f45', 1.6);
@@ -161,12 +149,83 @@ function face(b, look) {
     // Đã tô son thì môi dưới có màu.
     if (lips !== '#e0567a' && lips !== '#e8708c') flat(0, 42.4, 3.4, 1.6, lips, 0.5, { gloss: 0.6 });
   }
-  const stickerColor = { '💖': '#ff3d8b', '⭐': '#ffd21f', '🌸': '#ff9ecb', '🦋': '#4fb6ff', '💎': '#7fe7ff', '🍓': '#ff3b4f' };
-  for (const s of look.stickers || []) {
-    const x = s.x - 70;
-    const y = 130 - s.y;
-    const color = stickerColor[s.icon] || '#ff3d8b';
-    for (const [dx, dy] of [[0, 2.6], [-2.6, 0.6], [2.6, 0.6], [-1.6, -2.4], [1.6, -2.4], [0, 0]]) flat(x + dx, y + dy, 2.2, 2.2, color, dx || dy ? 2.2 : 3, { gloss: 0.6 });
+  for (const s of look.stickers || []) sticker(b, s.icon, s.x - 70, 130 - s.y);
+}
+
+/** Miếng phẳng áp sát mặt; edge(góc) trả về điểm viền [dx, dy] quanh tâm (x, y). */
+function decal(b, x, y, edge, color, out) {
+  const c = rgb(color);
+  b.grid(72, 4, (u, v) => {
+    const [dx, dy] = edge(u * Math.PI * 2);
+    const p = onFace(x + dx * v, y + dy * v, out).p;
+    // Vùng trán có mái tóc: đẩy hình dán ra trước tóc để không bị che.
+    const high = p[1] - HEAD.c[1];
+    if (high > 11) p[2] = Math.max(p[2], 36 * Math.sqrt(Math.max(0, 1 - (p[0] / 39) ** 2 - ((high - 2) / 42) ** 2)) + 1 + out);
+    const [rx, ry, rz] = HEAD.r;
+    const n = [p[0] / rx ** 2, (p[1] - HEAD.c[1]) / ry ** 2, Math.max(0.01, p[2]) / rz ** 2];
+    const len = Math.hypot(...n);
+    return { p, n: n.map((k) => k / len), c };
+  }, 0.35);
+}
+
+/** Viền đa giác (tâm nhìn thấy mọi đỉnh): trả về điểm trên viền theo góc. */
+const polygon = (points) => (a) => {
+  const d = [Math.cos(a), Math.sin(a)];
+  for (let i = 0; i < points.length; i++) {
+    const [px, py] = points[i];
+    const [qx, qy] = points[(i + 1) % points.length];
+    const ex = qx - px;
+    const ey = qy - py;
+    const det = ex * d[1] - ey * d[0];
+    if (Math.abs(det) < 1e-9) continue;
+    const s = (d[0] * py - d[1] * px) / det;
+    const r = (ex * py - ey * px) / det;
+    if (s >= -1e-6 && s <= 1 + 1e-6 && r >= 0) return [d[0] * r, d[1] * r];
+  }
+  return [0, 0];
+};
+const scale = (edge, k) => (a) => edge(a).map((v) => v * k);
+const circle = (rx, ry = rx) => (a) => [Math.cos(a) * rx, Math.sin(a) * ry];
+const STAR = polygon(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5; const r = i % 2 ? 3.1 : 6.8; return [Math.cos(a) * r, Math.sin(a) * r]; }));
+const HEART = polygon(Array.from({ length: 40 }, (_, i) => { const t = (i / 40) * Math.PI * 2; return [6.2 * Math.sin(t) ** 3, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2) * 0.38]; }));
+const GEM = polygon([[-3.4, 4.6], [3.4, 4.6], [6, 1.4], [0, -6], [-6, 1.4]]);
+const BERRY = polygon([[0, -6], [3.4, -3.6], [5.2, 0.4], [4.4, 3.4], [0, 3], [-4.4, 3.4], [-5.2, 0.4], [-3.4, -3.6]]);
+
+function sticker(b, icon, x, y) {
+  const put = (edge, color, out, dx = 0, dy = 0) => decal(b, x + dx, y + dy, edge, color, out);
+  if (icon === '⭐') { put(scale(STAR, 1.22), '#e89a00', 4); put(STAR, '#ffd21f', 4.4); }
+  else if (icon === '🌸') {
+    for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + (i * Math.PI * 2) / 5; put(circle(2.9), '#ff8fc3', 4 + i * 0.05, Math.cos(a) * 3.4, Math.sin(a) * 3.4); }
+    put(circle(2), '#ffe04d', 4.7);
+  } else if (icon === '🦋') {
+    for (const s of [-1, 1]) { put(circle(3.6, 3.9), '#2f8fe8', 4, s * 3.7, 2.2); put(circle(2.7, 2.9), '#5fc4ff', 4.2, s * 3, -3); put(circle(1.2), '#ffffff', 4.5, s * 4.2, 2.6); }
+    put(circle(0.9, 5.2), '#3b2a55', 4.8);
+  } else if (icon === '💎') { put(scale(GEM, 1.18), '#1f9fd0', 4); put(GEM, '#6fe0ff', 4.4); put(polygon([[-2.6, 3.2], [0.6, 3.2], [-1.4, 0.2], [-3.8, 0.8]]), '#ffffff', 4.8); }
+  else if (icon === '🍓') {
+    put(BERRY, '#ff3450', 4);
+    for (const [dx, dy] of [[-2.4, 0.4], [2.4, 0.4], [0, -1.6], [0, 1.4], [-1.4, -3.4], [1.4, -3.4]]) put(circle(0.55), '#ffe27a', 4.5, dx, dy);
+    for (const dx of [-2.6, 0, 2.6]) put(circle(1.6, 2), '#3fae55', 4.6, dx, 4 + (dx ? 0 : 0.8));
+  } else { put(scale(HEART, 1.2), '#ffffff', 4); put(HEART, '#ff3d8b', 4.4); }
+}
+
+/** Mắt của bé: open = false là đang nhắm (chớp mắt). */
+function eyes(b, mood, open) {
+  const DARK = '#3b2030';
+  const flat = (x, y, rx, ry, color, out, gloss) => { const s = onFace(x, y, out); b.ball(s.p, [rx, ry, 1.4], color, { yaw: s.yaw, pitch: s.pitch, seg: 18, gloss }); };
+  const line = (points, r) => { for (let i = 0; i < points.length - 1; i++) b.tube(onFace(points[i][0], points[i][1], 1).p, onFace(points[i + 1][0], points[i + 1][1], 1).p, r, r, DARK, { seg: 8 }); };
+  for (const side of [-1, 1]) {
+    const x = side * 14;
+    const closed = !open || mood === 'laugh' || mood === 'cry' || (mood === 'wink' && side === 1);
+    if (closed) {
+      const up = mood === 'cry' || (!open && mood !== 'laugh') ? -1 : 1; // cười: mắt cong lên, chớp/khóc: cong xuống
+      line([[x - 5, 62 - up], [x - 2.5, 62 + up * 1.4], [x, 62 + up * 2.2], [x + 2.5, 62 + up * 1.4], [x + 5, 62 - up]], 1.1);
+      continue;
+    }
+    const big = mood === 'surprised' ? 1.18 : 1;
+    flat(x, 62, 3.9 * big, 4.7 * big, DARK, 0.5, 0.5);
+    flat(x + 1.3, 64, 1.5, 1.7, '#ffffff', 2.2, 0);
+    flat(x - 1.3, 60, 0.8, 0.8, '#ffffff', 2.2, 0);
+    b.tube(onFace(x + side * 3.2, 65, 1.6).p, onFace(x + side * 6.4, 66.8, 2).p, 0.6, 0.15, DARK, { seg: 6 });
   }
 }
 
@@ -341,74 +400,105 @@ function childShape(v) {
   return v;
 }
 
-/** names = tên từng món đang mặc. Trả về mảng đỉnh để vẽ. */
+const part = (make) => { const b = builder(); make(b); return b.done(); };
+const blinking = (t, shift) => (t + shift) % 3.4 < 0.16;
+
+/** names = tên từng món đang mặc. Trả về { base, parts }: phần đứng yên và các phần cử động. */
 export function buildDoll(look, names) {
-  const b = builder();
   const color = HAIR[look.color] || HAIR[0];
-  body(b, look, names);
-  face(b, look);
-  hair(b, names.hair, color);
-  extra(b, names.extra);
-  const girl = childShape(b.done());
-  if (!look.pet) return girl;
-  const cat = buildCat();
-  const all = new Float32Array(girl.length + cat.length);
-  all.set(girl);
-  all.set(cat, girl.length);
-  return all;
+  const mood = look.mood || 'happy';
+  const base = childShape(part((b) => {
+    body(b, look, names);
+    face(b, look);
+    hair(b, names.hair, color);
+    extra(b, names.extra);
+  }));
+  const parts = [true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t) => (blinking(t, 1.2) === open ? null : {}) }));
+  if (look.pet) parts.push(...buildFairy());
+  return { base, parts };
 }
 
-/** Mèo đi cạnh bé, dây dắt nối từ tay trái của bé đến vòng cổ. Toạ độ đã tính sẵn (không co theo dáng bé). */
-function buildCat() {
-  const b = builder();
-  const fur = '#f6a95c';
-  const white = '#fff4e6';
-  const x = -74;
-  b.ball([x, -68, 0], [15, 15, 14], fur);
-  b.ball([x, -70, 9], [9, 10, 7], white);
-  for (const [dx, z] of [[-9, 8], [9, 8], [-10, -6], [10, -6]]) {
-    b.tube([x + dx, -72, z], [x + dx, -86, z + 1], 4.6, 4, fur);
-    b.ball([x + dx, -87, z + 3], [5, 3.4, 5.5], white, { seg: 12 });
-  }
-  b.ball([x, -40, 6], [18, 16, 15], fur, { seg: 32 });
-  b.ball([x, -46, 18], [8, 5.5, 4], white);
-  for (const s of [-1, 1]) {
-    b.tube([x + s * 10, -31, 5], [x + s * 16, -17, 4], 7.5, 0.6, fur);
-    b.tube([x + s * 10.5, -29, 10], [x + s * 14.5, -21, 8], 3.6, 0.4, '#ffb3c6');
-    b.ball([x + s * 7, -38, 20], [2.6, 3.4, 1.8], '#3b2030', { gloss: 0.6, seg: 12 });
-    b.ball([x + s * 7 + 0.9, -36.6, 21.8], [0.9, 1, 0.6], '#ffffff', { seg: 8 });
-    b.ball([x + s * 12, -45, 18], [3.2, 2, 1.4], '#ff8aa8', { seg: 8 });
-    b.tube([x + s * 9, -45, 20], [x + s * 22, -43, 18], 0.4, 0.3, '#ffffff', { seg: 6 });
-  }
-  b.ball([x, -43.5, 22], [2, 1.5, 1.2], '#ff6f91', { seg: 8 });
-  const tail = [[x - 10, -72, -10], [x - 22, -68, -12], [x - 27, -56, -10], [x - 24, -46, -8]];
-  for (let i = 0; i < tail.length - 1; i++) b.tube(tail[i], tail[i + 1], 4.5, 4.5, i === 2 ? white : fur);
-  b.lathe([[-52.5, 12.5, '#ff4f93'], [-57, 13, '#ff4f93']].map(([y, r, c]) => [y, r, c]), { depth: 0.95 });
-  const collar = b.done();
-  // Vòng cổ dựng quanh trục giữa nên dời sang chỗ mèo (là khối cuối cùng được thêm).
-  const start = collar.length - 48 * 4 * 6 * 10;
-  for (let i = start; i < collar.length; i += 10) { collar[i] += x; collar[i + 2] += 4; }
-  const d = builder();
-  d.ball([x + 2, -58, 18], [3, 3, 3], '#ffd54f', { gloss: 0.9, seg: 10 });
+/** Tiên Hoa bay cạnh bé: thân tròn hồng, vòng hoa, cánh vỗ, chớp mắt, cầm đũa thần, có dây dắt. */
+function buildFairy() {
+  const x = -70;
+  const y = -52;
+  const DARK = '#3b2030';
+  const float = (t) => [Math.sin(t * 1.7) * 2.5, Math.sin(t * 3.4) * 4, 0];
+  const dot = (b, p, r, color, gloss = 0.2, seg = 16) => b.ball(p, r, color, { gloss, seg });
+  const bodyPart = part((b) => {
+    dot(b, [x, y, 0], [22, 21, 17], '#ffd9e6', 0.25, 40);
+    for (const s of [-1, 1]) dot(b, [x + s * 13, y - 4, 13.6], [4.6, 2.8, 2], '#ff8fb0', 0);
+    const smile = [[-4.5, -3], [-2.3, -5.4], [0, -6], [2.3, -5.4], [4.5, -3]];
+    for (let i = 0; i < smile.length - 1; i++) b.tube([x + smile[i][0], y + smile[i][1], 16.8], [x + smile[i + 1][0], y + smile[i + 1][1], 16.8], 0.9, 0.9, DARK, { seg: 8 });
+    [-2, -1, 0, 1, 2].forEach((k) => {
+      const p = [x + k * 9.4, y + 22 - k * k * 2.1, 9 - Math.abs(k) * 1.5];
+      const petal = k % 2 ? '#ffd95a' : '#ff6fa8';
+      for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; dot(b, [p[0] + Math.cos(a) * 3, p[1] + Math.sin(a) * 3, p[2]], [2.8, 2.8, 2], petal, 0.3, 10); }
+      dot(b, [p[0], p[1], p[2] + 2], [1.9, 1.9, 1.4], '#ffffff', 0.3, 10);
+    });
+    for (const s of [-1, 1]) dot(b, [x + 14 + s * 3.6, y - 16, 13], [3.8, 2.8, 2], '#ff4f93', 0.6);
+    dot(b, [x + 14, y - 16, 14.4], [1.9, 1.9, 1.6], '#ff86bc', 0.6);
+  });
+  const eyeOpen = part((b) => {
+    for (const s of [-1, 1]) {
+      dot(b, [x + s * 8, y + 3, 15.6], [3.2, 4, 1.8], DARK, 0.5);
+      dot(b, [x + s * 8 + 1, y + 4.6, 17.4], [1.2, 1.3, 0.7], '#ffffff', 0);
+    }
+  });
+  const eyeShut = part((b) => {
+    for (const s of [-1, 1]) {
+      const c = x + s * 8;
+      b.tube([c - 3.4, y + 3.6, 16.4], [c, y + 1.8, 17], 0.9, 0.9, DARK, { seg: 8 });
+      b.tube([c, y + 1.8, 17], [c + 3.4, y + 3.6, 16.4], 0.9, 0.9, DARK, { seg: 8 });
+    }
+  });
+  const wing = (s) => part((b) => {
+    b.ball([x + s * 25, y + 7, -8], [14, 19, 3], '#c4eefc', { roll: -s * 0.5, gloss: 0.8 });
+    b.ball([x + s * 22, y - 10, -9], [9, 11, 2.5], '#dcd2ff', { roll: s * 0.5, gloss: 0.8 });
+  });
+  const wand = part((b) => {
+    b.tube([x - 20, y - 10, 10], [x - 29, y + 9, 10], 1.4, 1.4, '#c98a5b');
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.tube([x - 30, y + 12, 10], [x - 30 + Math.sin(a) * 8, y + 12 + Math.cos(a) * 8, 10], 2.6, 0.4, '#ffd54f', { gloss: 1, seg: 8 }); }
+    dot(b, [x - 30, y + 12, 11], [3, 3, 2], '#ffe27a', 0.9, 10);
+    dot(b, [x - 19, y - 9, 12], [4, 3.6, 3], '#ffd9e6', 0.2, 10);
+  });
+  // Dây dắt: dựng sẵn nhiều tư thế để luôn nối từ tay bé tới nơ của Tiên Hoa.
   const hand = [-45, -18.4, 4];
-  const sag = [-50, -52, 16];
-  const neck = [x + 11, -54, 11];
-  const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * neck[i]);
-  for (let i = 0; i < 14; i++) d.tube(at(i / 14), at((i + 1) / 14), 1.3, 1.3, '#ff4f93', { seg: 8 });
-  d.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
-  const rest = d.done();
-  const out = new Float32Array(collar.length + rest.length);
-  out.set(collar);
-  out.set(rest, collar.length);
-  return out;
+  const leashes = new Map();
+  const leash = (t) => {
+    const [dx, dy] = float(t).map((v) => Math.round(v));
+    const key = dx + ',' + dy;
+    if (!leashes.has(key)) {
+      leashes.set(key, part((b) => {
+        const end = [x + 14 + dx, y - 16 + dy, 15];
+        const sag = [-50, -84 + dy / 2, 18];
+        const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * end[i]);
+        for (let i = 0; i < 12; i++) b.tube(at(i / 12), at((i + 1) / 12), 1.2, 1.2, '#ff4f93', { seg: 8 });
+        b.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
+      }));
+    }
+    return leashes.get(key);
+  };
+  const follow = (t) => ({ move: float(t) });
+  const flap = (s) => (t) => ({ move: float(t), pivot: [x + s * 14, y, -8], scale: [0.72 + 0.28 * Math.cos(t * 11), 1, 1] });
+  return [
+    { data: bodyPart, at: follow },
+    { data: eyeOpen, at: (t) => (blinking(t, 0) ? null : follow(t)) },
+    { data: eyeShut, at: (t) => (blinking(t, 0) ? follow(t) : null) },
+    { data: wing(-1), at: flap(-1) },
+    { data: wing(1), at: flap(1) },
+    { data: wand, at: (t) => ({ move: [float(t)[0], float(t)[1] + Math.sin(t * 5) * 2.5, 0] }) },
+    { data: leash, at: () => ({}) },
+  ];
 }
 
 // ---- Vẽ ----
 const VERT = `attribute vec3 p; attribute vec3 n; attribute vec3 c; attribute float g;
-uniform float yaw; uniform vec3 view; uniform float aspect; varying vec3 vn; varying vec3 vc; varying float vg;
+uniform vec3 move; uniform vec3 pivot; uniform vec3 size; uniform float yaw; uniform vec3 view; uniform float aspect; varying vec3 vn; varying vec3 vc; varying float vg;
 void main() {
   float s = sin(yaw), k = cos(yaw);
-  vec3 q = vec3(p.x * k + p.z * s, p.y, p.z * k - p.x * s);
+  vec3 m = pivot + (p - pivot) * size + move;
+  vec3 q = vec3(m.x * k + m.z * s, m.y, m.z * k - m.x * s);
   vn = vec3(n.x * k + n.z * s, n.y, n.z * k - n.x * s); vc = c; vg = g;
   float half_ = view.z * 0.5;
   float w = 1.0 - q.z / 900.0;
@@ -445,28 +535,47 @@ function create() {
   gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
   gl.linkProgram(program);
   gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  [['p', 3, 0], ['n', 3, 3], ['c', 3, 6], ['g', 1, 9]].forEach(([name, size, offset]) => {
+  const attributes = [['p', 3, 0], ['n', 3, 3], ['c', 3, 6], ['g', 1, 9]].map(([name, size, offset]) => {
     const at = gl.getAttribLocation(program, name);
     gl.enableVertexAttribArray(at);
-    gl.vertexAttribPointer(at, size, gl.FLOAT, false, 40, offset * 4);
+    return [at, size, offset];
   });
   gl.enable(gl.DEPTH_TEST);
   const uniform = (name) => gl.getUniformLocation(program, name);
-  const u = { yaw: uniform('yaw'), view: uniform('view'), aspect: uniform('aspect') };
-  let count = 0;
+  const u = Object.fromEntries(['yaw', 'view', 'aspect', 'move', 'pivot', 'size'].map((name) => [name, uniform(name)]));
+  // Mỗi mảng đỉnh một bộ đệm, chỉ nạp một lần.
+  let buffers = new Map();
+  let scene = { base: new Float32Array(0), parts: [] };
+  const render = (data, pose) => {
+    let buffer = buffers.get(data);
+    if (!buffer) {
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+      buffers.set(data, buffer);
+    } else gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    for (const [at, size, offset] of attributes) gl.vertexAttribPointer(at, size, gl.FLOAT, false, 40, offset * 4);
+    gl.uniform3fv(u.move, pose.move || [0, 0, 0]);
+    gl.uniform3fv(u.pivot, pose.pivot || [0, 0, 0]);
+    gl.uniform3fv(u.size, pose.scale || [1, 1, 1]);
+    gl.drawArrays(gl.TRIANGLES, 0, data.length / 10);
+  };
 
   const api = {
     canvas, yaw: 0, view: VIEWS.full, idle: false, spinning: 0, running: false,
-    set(vertices) { gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW); count = vertices.length / 10; },
-    draw(width, height, yaw = api.yaw, view = api.view) {
+    set(next) { for (const buffer of buffers.values()) gl.deleteBuffer(buffer); buffers = new Map(); scene = next; },
+    draw(width, height, yaw = api.yaw, view = api.view, t = 0.5) {
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform1f(u.yaw, yaw);
       gl.uniform3fv(u.view, view);
       gl.uniform1f(u.aspect, width / height);
-      gl.drawArrays(gl.TRIANGLES, 0, count);
+      render(scene.base, {});
+      for (const item of scene.parts) {
+        const pose = item.at(t);
+        if (pose) render(typeof item.data === 'function' ? item.data(t) : item.data, pose);
+      }
     },
     spin() { api.spinning = performance.now(); },
   };
@@ -481,7 +590,7 @@ function create() {
       if (t >= 1) api.spinning = 0;
       else yaw += t * t * (3 - 2 * t) * Math.PI * 2;
     }
-    if (w && h) api.draw(w, h, yaw);
+    if (w && h) api.draw(w, h, yaw, api.view, now / 1000);
     requestAnimationFrame(loop);
   };
   api.start = () => { if (!api.running) { api.running = true; requestAnimationFrame(loop); } };

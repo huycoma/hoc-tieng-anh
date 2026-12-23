@@ -184,7 +184,7 @@ export function fashionView(ctx, back) {
     frame('👗 Ngôi sao thời trang', themeButton(),
       h('p', {}, 'Ai sẽ là ngôi sao hôm nay?'),
       h('div', { class: 'who' },
-        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art who-girl', snapshot({ ...look, mood: 'laugh' }, 330, 360, 0, [0, 70, 156])), h('b', {}, '👧 Bé')),
+        h('button', { type: 'button', class: 'card', onclick: () => { who = 'girl'; const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art who-girl', snapshot({ ...look, mood: 'happy', pet: false }, 330, 360, 0, [0, 70, 156])), h('b', {}, '👧 Bé')),
         h('button', { type: 'button', class: 'card', onclick: () => { who = 'cat'; dressing(); } }, html('span', 'who-art', catSvg('happy')), h('b', {}, `🐱 ${pet().name}`))),
       h('p', { class: 'muted' }, locked.length ? `🔒 Còn ${locked.length} món bí mật. Thêm ${locked[0][3] - total()} ⭐ nữa là mở món mới!` : '🏆 Bé đã mở hết tủ đồ!'),
       covers.length ? h('h3', {}, '📚 Tạp chí của bé') : '',
@@ -294,7 +294,7 @@ export function fashionView(ctx, back) {
     }
     const feel = who === 'girl' ? [
       h('div', { class: 'pills moods' }, MOODS.map(([id, icon, word]) => h('button', { type: 'button', class: `pill ${look.mood === id ? 'on' : ''}`, 'aria-label': word, onclick: () => { look.mood = id; sfx('tap'); speak(word); dressing(); } }, icon))),
-      h('button', { type: 'button', class: `pill walk-cat ${look.pet ? 'on' : ''}`, onclick: () => { look.pet = !look.pet; sfx('tap'); speak(look.pet ? 'Walk the cat' : 'Bye bye, cat'); dressing(); } }, look.pet ? `🐱 Đang dắt ${pet().name} ✓` : `🐱 Dắt ${pet().name} đi cùng`),
+      h('button', { type: 'button', class: `pill walk-cat ${look.pet ? 'on' : ''}`, onclick: () => { look.pet = !look.pet; sfx('tap'); speak(look.pet ? 'Hello, fairy' : 'Bye bye, fairy'); dressing(); } }, look.pet ? '🧚 Đang dắt Tiên Hoa ✓' : '🧚 Dắt Tiên Hoa đi cùng'),
     ] : [];
     const y = window.scrollY;
     frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), stage, ...feel,
