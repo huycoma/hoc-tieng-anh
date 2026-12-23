@@ -38,7 +38,7 @@ const WEAR = {
   bell: () => `<path d="M44 158 Q100 180 156 158" fill="none" stroke="#e53935" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="176" r="10" fill="#ffd54f" stroke="#e0a800" stroke-width="2.5"/><path d="M94 178 H106" stroke="#a87800" stroke-width="2.5" stroke-linecap="round"/>`,
   scarf: () => `<path d="M40 156 Q100 184 160 156" fill="none" stroke="#ef5350" stroke-width="17" stroke-linecap="round"/><path d="M40 156 Q100 184 160 156" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round"/><path d="M128 172 L142 196 L120 194 Z" fill="#ef5350" stroke="#c62828" stroke-width="2" stroke-linejoin="round"/>`,
   glasses: () => `<g stroke="#1b1b1b" stroke-width="4"><rect x="44" y="102" width="46" height="34" rx="14" fill="#222" fill-opacity=".88"/><rect x="110" y="102" width="46" height="34" rx="14" fill="#222" fill-opacity=".88"/><path d="M90 114 H110" fill="none"/></g><path d="M52 110 L66 108 M118 110 L132 108" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>`,
-  cap: () => `<path d="M48 62 Q52 14 100 14 Q148 14 152 62 Z" fill="#4dabf7" stroke="#1971c2" stroke-width="3.5" stroke-linejoin="round"/><path d="M130 58 Q176 58 184 74 Q150 76 120 68 Z" fill="#339af0" stroke="#1971c2" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="14" r="5" fill="#1971c2"/>`,
+  cap: () => `<path d="M48 62 Q52 14 100 14 Q148 14 152 62 Z" fill="#ff8fc3" stroke="#d6336c" stroke-width="3.5" stroke-linejoin="round"/><path d="M130 58 Q176 58 184 74 Q150 76 120 68 Z" fill="#ff6fa8" stroke="#d6336c" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="14" r="5" fill="#d6336c"/>`,
   hat: () => `<ellipse cx="100" cy="46" rx="62" ry="11" fill="#3a2a5a" stroke="#241838" stroke-width="3"/><path d="M68 46 L100 -18 L132 46 Z" fill="#5b3fa8" stroke="#241838" stroke-width="3" stroke-linejoin="round"/><path d="M72 38 Q100 48 128 38" fill="none" stroke="#ffd54f" stroke-width="6"/><path d="${starPath(100, 14, 8)}" fill="#ffd54f"/>`,
   phones: () => `<path d="M24 112 Q100 -26 176 112" fill="none" stroke="#3b3b4f" stroke-width="9" stroke-linecap="round"/><rect x="8" y="94" width="26" height="46" rx="12" fill="#ff6fa8" stroke="#c2185b" stroke-width="3"/><rect x="166" y="94" width="26" height="46" rx="12" fill="#ff6fa8" stroke="#c2185b" stroke-width="3"/>`,
   wings: () => `<g transform="translate(142 44) rotate(14)"><ellipse cx="-12" cy="-6" rx="14" ry="10" fill="#ffa94d" stroke="#e8590c" stroke-width="2" transform="rotate(-25 -12 -6)"/><ellipse cx="12" cy="-6" rx="14" ry="10" fill="#b197fc" stroke="#7048e8" stroke-width="2" transform="rotate(25 12 -6)"/><ellipse cx="-8" cy="8" rx="9" ry="7" fill="#ffd8a8" stroke="#e8590c" stroke-width="2"/><ellipse cx="8" cy="8" rx="9" ry="7" fill="#d0bfff" stroke="#7048e8" stroke-width="2"/><path d="M0 -12 V14" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/></g>`,
@@ -47,11 +47,35 @@ const WEAR = {
   unicorn: () => `<path d="M88 44 L100 -18 L112 44 Z" fill="#fff3bf" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><path d="M91 30 L109 26 M94 14 L106 11" stroke="#ff8fc3" stroke-width="3.5"/>${petal(70, 46, 6, '#ff8fc3')}${petal(130, 46, 6, '#b197fc')}`,
 };
 
-/** tone: happy | ok | hungry. wear: danh sách mã đồ đang đeo. Trả về chuỗi SVG. */
-export function catSvg(tone = 'ok', wear = []) {
+/** Hình nhỏ của món đồ trong cửa hàng và tủ đồ: mũ lưỡi trai tự vẽ màu hồng (emoji 🧢 có màu xanh). */
+export const itemIconHtml = (item) => (item.id === 'cap'
+  ? `<svg class="ico-cap" viewBox="42 4 148 80" aria-hidden="true">${WEAR.cap()}</svg>`
+  : item.icon);
+
+// Cảm xúc khi đi diễn. 'happy' giữ mắt cười như bé vẽ.
+const tear = (x) => `<path d="M${x} 134 q9 13 0 19 q-9 -6 0 -19z" fill="#74c0fc" stroke="#339af0" stroke-width="1.5"/>`;
+const oneEye = (cx) => `<ellipse cx="${cx}" cy="118" rx="12.5" ry="14.5" fill="${INK}"/><circle cx="${cx + 5}" cy="112" r="5.2" fill="#fff"/><circle cx="${cx - 5}" cy="124" r="2.6" fill="#fff"/>`;
+const MOODS = {
+  laugh: [EYES.happy, () => `<path d="M84 133 Q100 170 116 133 Z" fill="#ff7f9f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`],
+  sad: [() => `${EYES.ok()}<path d="M56 102 L86 96 M144 102 L114 96" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round"/>`, MOUTH.hungry],
+  cry: [() => `${EYES.hungry()}${tear(60)}${tear(140)}`, MOUTH.hungry],
+  surprised: [EYES.ok, () => `<ellipse cx="100" cy="143" rx="8" ry="10" fill="#c2425f" stroke="${INK}" stroke-width="3"/>`],
+  wink: [() => `${oneEye(72)}<path d="M112 120 Q129 98 144 122" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>`, MOUTH.happy],
+};
+const PLAIN_LIPS = '#e0567a';
+
+/**
+ * tone: happy | ok | hungry. wear: danh sách mã đồ đang đeo. Trả về chuỗi SVG.
+ * look (khi đi diễn): cảm xúc, son môi, má hồng, phấn mắt, hình dán.
+ */
+export function catSvg(tone = 'ok', wear = [], look = null) {
   const n = ++uid;
-  const eyes = EYES[tone] || EYES.ok;
-  const mouth = MOUTH[tone] || MOUTH.ok;
+  const [eyes, mouth] = (look && MOODS[look.mood]) || [EYES[tone] || EYES.ok, MOUTH[tone] || MOUTH.ok];
+  const lips = look && look.lips !== PLAIN_LIPS ? look.lips : '';
+  const lipArt = lips ? `<path d="M84 138 Q92 129 100 135 Q108 129 116 138 Q100 162 84 138Z" fill="${lips}" opacity=".85"/>` : '';
+  const shadow = look?.shadow ? [72, 128].map((x) => `<ellipse cx="${x}" cy="106" rx="19" ry="11" fill="${look.shadow}" opacity="${look.shadowOn}"/>`).join('') : '';
+  const blush = look?.blush ? [42, 158].map((x) => `<ellipse cx="${x}" cy="138" rx="21" ry="16" fill="${look.blush}" opacity="${look.blushOn}"/>`).join('') : '';
+  const stickers = (look?.stickers || []).map((s) => `<text x="${s.x}" y="${s.y}" font-size="24" text-anchor="middle" dominant-baseline="central">${s.icon}</text>`).join('');
   return `<svg viewBox="-10 -24 220 220" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
   <defs>
     <radialGradient id="b${n}" cx="34%" cy="26%" r="90%"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#fbf3e6"/><stop offset="1" stop-color="#dcc7a8"/></radialGradient>
@@ -92,9 +116,12 @@ export function catSvg(tone = 'ok', wear = []) {
   <g stroke="#c2417f" stroke-width="2" stroke-linecap="round" opacity=".55"><path d="M33 140 L48 136 M34 146 L49 142"/><path d="M151 136 L166 140 M150 142 L165 146"/></g>
   <!-- râu -->
   <g stroke="#9c7f69" stroke-width="2" stroke-linecap="round" opacity=".85"><path d="M24 128 L4 122 M24 136 L2 138 M25 144 L6 154"/><path d="M176 128 L196 122 M176 136 L198 138 M175 144 L194 154"/></g>
+  ${blush}${shadow}
   ${eyes()}
   <ellipse cx="100" cy="127" rx="4" ry="3" fill="#ff7f9f" stroke="${INK}" stroke-width="2"/>
+  ${lipArt}
   ${mouth()}
+  ${stickers}
   ${wear.map((id) => (WEAR[id] ? `<g class="wear-${id}">${WEAR[id]()}</g>` : '')).join('')}
   ${tone === 'hungry' ? '<path d="M178 82 Q186 96 178 104 Q170 96 178 82 Z" fill="#74c0fc" stroke="#339af0" stroke-width="1.5"/>' : ''}
   ${tone === 'happy' ? '<g fill="#ffd43b" stroke="#f59f00" stroke-width="1"><path d="M10 50 l3.5 8 8 3.5 -8 3.5 -3.5 8 -3.5 -8 -8 -3.5 8 -3.5z"/><path d="M188 36 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>' : ''}

@@ -3,7 +3,7 @@ import { h, speak, sfx, confetti, toast } from './dom.js';
 import * as P from '../core/pet.js';
 import * as S from '../core/state.js';
 import { shuffle } from '../core/util.js';
-import { catSvg } from './catart.js';
+import { catSvg, itemIconHtml } from './catart.js';
 import { roomSvg } from './rooms.js';
 import { friendHtml } from './pals.js';
 import { kitchenView } from './kitchen.js';
@@ -362,6 +362,7 @@ export function petView(ctx) {
         } }, thumb(r.id), h('b', {}, r.name),
         h('small', {}, pet.room === r.id ? '✔ Đang ở đây' : owned ? 'Bấm để chuyển vào' : `${r.cost} 🐟`));
       });
+      const icon = (item) => { const el = h('span', { class: 'prize-icon', 'aria-hidden': 'true' }); el.innerHTML = itemIconHtml(item); return el; };
       const items = P.ITEMS.map((item) => {
         const owned = pet.owned.includes(item.id);
         const wearing = pet.wear[item.slot] === item.id;
@@ -375,7 +376,7 @@ export function petView(ctx) {
           next.flash = true;
           redraw();
         } },
-        h('span', { class: 'prize-icon', 'aria-hidden': 'true' }, item.icon),
+        icon(item),
         h('b', {}, item.name),
         h('small', {}, owned ? (wearing ? '✔ Đang mặc, bấm để cởi' : 'Bấm để mặc') : `${item.cost} 🐟`));
       });

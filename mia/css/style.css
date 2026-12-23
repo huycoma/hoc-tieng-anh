@@ -742,6 +742,7 @@ button.friend-cell:disabled { cursor: default; opacity: 1; }
 .magazine.small { width: auto; margin: 0; padding: 3px; border-width: 3px; }
 .magazine.small b { font-size: .7rem; letter-spacing: 1px; }
 .magazine.small small { font-size: .5rem; padding: 1px 3px; }
+.magazine.small .mag-pal { font-size: .9rem; }
 .magazine.small .mag-girl, .magazine.small .mag-cat { width: 80%; margin: 0; }
 .unlock { font-weight: 800; color: #7a4a00; background: #fff1c2; border-radius: 12px; padding: 8px; }
 /* Đang trang điểm, đi diễn, nấu ăn: ẩn menu dưới để không che nút */
@@ -770,3 +771,23 @@ body.gaming nav, body.gaming .pet-fab { display: none !important; }
 .fashion .moods .pill { padding: 6px 9px; }
 .fashion .show ~ .moods { flex-wrap: wrap; }
 .fashion .runway.show ~ p.muted { display: none; }
+
+/* Ngăn tủ có chữ, bạn đi cùng */
+.closet-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 6px 0; }
+.closet-tabs .pill { display: grid; justify-items: center; align-content: start; gap: 1px; border-radius: 14px; padding: 6px 2px; font-size: .72rem; line-height: 1.15; }
+.closet-tabs .pill span { font-size: 1.5rem; }
+.pal-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 8px; }
+.pal-row .tile { flex: 0 0 82px; align-content: start; }
+.pal-pic { display: grid; place-items: center; width: 50px; height: 50px; font-size: 2.2rem; }
+.pal-pic svg, .cat-pal .pal-art svg, .mag-pal svg { display: block; width: 100%; height: auto; }
+.ico-cap { width: 1.5em; height: auto; vertical-align: middle; }
+.cat-walk { display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 2; animation: cat-stroll 8.4s ease-in-out infinite; }
+.cat-walk .model-cat { width: 195px; }
+.cat-pal { position: relative; display: grid; justify-items: center; width: 84px; margin: 0 0 16px 4px; animation: pal-bob 1.8s ease-in-out infinite; }
+.cat-pal .leash { position: absolute; width: 60px; left: -20px; bottom: 26px; z-index: -1; }
+.cat-pal .pal-art { width: 76px; font-size: 3.6rem; text-align: center; }
+.mag-cat { position: relative; }
+.mag-pal { position: absolute; right: -6%; bottom: -8%; width: 36%; font-size: 2.4rem; }
+@keyframes cat-stroll { 0%, 100% { transform: translateX(-18px); } 50% { transform: translateX(18px); } }
+@keyframes pal-bob { 50% { transform: translateY(-10px); } }
+.face-zoom.cat-face { aspect-ratio: auto; }

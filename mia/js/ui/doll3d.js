@@ -453,8 +453,11 @@ function poses(t, walk, still) {
   };
 }
 
-/** names = tên từng món đang mặc. Trả về { parts, yaw }: mỗi phần cử động theo tư thế riêng. */
-export function buildDoll(look, names) {
+/**
+ * names = tên từng món đang mặc. pal = hình điểm ảnh của bạn được dắt (không có thì là Tiên Hoa 3D).
+ * Trả về { parts, yaw }: mỗi phần cử động theo tư thế riêng.
+ */
+export function buildDoll(look, names, pal = null) {
   const color = HAIR[look.color] || HAIR[0];
   const mood = look.mood || 'happy';
   const walk = Boolean(look.pet);
@@ -466,10 +469,13 @@ export function buildDoll(look, names) {
     piece('body', (b) => { torso(b, look, names); if (names.extra === 'backpack') extra(b, names.extra); }),
     piece('armL', (b) => arm(b, -1)),
     piece('armR', (b) => { arm(b, 1); if (held) extra(b, names.extra); }),
-    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); }),
+    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); extra(b, names.phones); }),
     ...[true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t, still) => (blinking(t, 1.2) === open ? null : poses(t, walk, still).head) })),
   ];
-  if (walk) parts.push(...buildFairy(/gown/.test(names.dress) ? -83 : -73)); // váy dài thì bay xa hơn để không bị che
+  if (walk) { // váy dài thì bay xa hơn để không bị che
+    const x = /gown/.test(names.dress) ? -83 : -73;
+    parts.push(...(pal ? buildPal(x, pal) : buildFairy(x)));
+  }
   // Đi qua lại thì người hơi quay về phía đang đi.
   return { parts, yaw: (t, still) => (walk && !still ? Math.cos(t * 0.75) * 0.28 : 0) };
 }
@@ -518,15 +524,7 @@ function buildFairy(x) {
     dot(b, [x - 19, y - 9, 12], [4, 3.6, 3], '#ffd9e6', 0.2, 10);
   });
   // Dây dắt: nối bàn tay đang đung đưa của bé với nơ của Tiên Hoa.
-  const leash = (t) => part((b) => {
-    const hand = moved(HAND, poses(t, true, false).armL);
-    const bow = float(t);
-    const end = [x + 14 + bow[0], y - 16 + bow[1], 15];
-    const sag = [(hand[0] + end[0]) / 2 + 4, Math.min(hand[1], end[1]) - 20, 18];
-    const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * end[i]);
-    for (let i = 0; i < 16; i++) b.tube(at(i / 16), at((i + 1) / 16), 1.2, 1.2, '#ff4f93', { seg: 8, caps: false });
-    b.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
-  });
+  const leash = leashTo([x + 14, y - 16, 15], float);
   const follow = (t) => ({ move: float(t) });
   const flap = (s) => (t) => ({ move: float(t), pivot: [x + s * 14, y, -8], scale: [0.72 + 0.28 * Math.cos(t * 11), 1, 1] });
   return [
@@ -537,6 +535,41 @@ function buildFairy(x) {
     { data: wing(1), at: flap(1) },
     { data: wand, at: (t) => ({ move: [float(t)[0], float(t)[1] + Math.sin(t * 5) * 2.5, 0] }) },
     { data: leash, live: true, at: () => ({}) },
+  ];
+}
+
+function leashTo(anchor, float) {
+  return (t) => part((b) => {
+    const hand = moved(HAND, poses(t, true, false).armL);
+    const off = float(t);
+    const end = anchor.map((v, i) => v + off[i]);
+    const sag = [(hand[0] + end[0]) / 2 + 4, Math.min(hand[1], end[1]) - 20, 18];
+    const at = (s) => [0, 1, 2].map((i) => (1 - s) ** 2 * hand[i] + 2 * s * (1 - s) * sag[i] + s * s * end[i]);
+    for (let i = 0; i < 16; i++) b.tube(at(i / 16), at((i + 1) / 16), 1.2, 1.2, '#ff4f93', { seg: 8, caps: false });
+    b.ball(hand, [4, 2.5, 4], '#ff4f93', { seg: 10 });
+  });
+}
+
+/** Bạn trong sổ sưu tập đi cạnh bé: mỗi điểm ảnh của hình vẽ thành một ô vuông nhỏ, giữ đúng màu. */
+function buildPal(x, { size, data }) {
+  const y = -54;
+  const width = 62;
+  const cell = width / size;
+  const out = [];
+  for (let j = 0; j < size; j++) {
+    for (let i = 0; i < size; i++) {
+      const k = (j * size + i) * 4;
+      if (data[k + 3] < 110) continue;
+      const c = [data[k] / 255, data[k + 1] / 255, data[k + 2] / 255];
+      const x0 = x - width / 2 + i * cell;
+      const y0 = y + width / 2 - j * cell;
+      for (const [px, py] of [[x0, y0], [x0, y0 - cell], [x0 + cell, y0], [x0 + cell, y0], [x0, y0 - cell], [x0 + cell, y0 - cell]]) out.push(px, py, 4, 0, 0, 1, ...c, 0);
+    }
+  }
+  const float = (t) => [poses(t, true, false).stroll[0] + Math.sin(t * 1.7) * 3, Math.sin(t * 3.4) * 4, 0];
+  return [
+    { data: new Float32Array(out), at: (t) => ({ move: float(t) }) },
+    { data: leashTo([x + 14, y - 8, 6], float), live: true, at: () => ({}) },
   ];
 }
 
