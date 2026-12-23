@@ -698,3 +698,49 @@ button.friend-cell:disabled { cursor: default; opacity: 1; }
 .pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
 .pill { border: 0; border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .9rem; font-weight: 700; background: #f2edf8; color: #4a2d6b; cursor: pointer; }
 .pill.on { background: #ff6fa8; color: #fff; }
+/* ---- Thời trang: bản mới ---- */
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.who button { border: 0; font: inherit; cursor: pointer; display: grid; justify-items: center; gap: 6px; }
+.who-art { display: block; width: 110px; }
+.who-art svg, .tile-art svg, .face-zoom svg, .mag-girl svg, .mag-cat svg, .judge span svg { display: block; width: 100%; height: auto; }
+.face-zoom { width: 260px; margin: 6px auto; touch-action: none; cursor: pointer; user-select: none; -webkit-user-select: none; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.tile { border: 3px solid transparent; border-radius: 16px; background: #f2edf8; padding: 6px 2px; cursor: pointer; font: inherit; display: grid; justify-items: center; gap: 3px; color: #4a2d6b; }
+.tile.on { border-color: #ff4f93; background: #ffe3ef; }
+.tile.locked { opacity: .6; }
+.tile small { font-size: .72rem; font-weight: 700; }
+.tile-art { display: grid; place-items: center; width: 64px; height: 64px; font-size: 1.8rem; }
+.tile-art svg { height: 64px; }
+.tile-color { width: 52px; height: 52px; border-radius: 50%; border: 3px solid #fff; }
+.tile-emo { font-size: 2.2rem; }
+.order { font-weight: 900; font-size: 1.4rem; color: #a3286a; }
+.poses { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.poses button { border: 0; border-radius: 16px; background: #fff1c2; padding: 8px 2px; font: inherit; font-weight: 800; cursor: pointer; display: grid; justify-items: center; touch-action: manipulation; }
+.poses span { font-size: 1.8rem; }
+.fan { position: absolute; bottom: -40px; z-index: 4; border: 0; background: none; padding: 8px; font-size: 2rem; cursor: pointer; animation: fan-up 2.6s linear forwards; touch-action: manipulation; }
+@keyframes fan-up { to { transform: translateY(-340px); opacity: .3; } }
+.model.spin { animation: pose-spin .9s; }
+.model.jump { animation: pose-jump .8s; }
+.model.wave { animation: pose-wave .9s; }
+.model.kiss { animation: pose-kiss .8s; }
+@keyframes pose-spin { 50% { transform: scaleX(-1) scale(1.08); } }
+@keyframes pose-jump { 40% { transform: translateY(-60px); } 70% { transform: translateY(0) scale(1.08, .9); } }
+@keyframes pose-wave { 25% { transform: rotate(-14deg); } 75% { transform: rotate(14deg); } }
+@keyframes pose-kiss { 50% { transform: scale(1.25); } }
+.judges { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.judge { display: grid; justify-items: center; gap: 2px; }
+.judge span { width: 76px; }
+.judge small { font-size: .7rem; font-weight: 700; }
+.score-card { display: grid; place-items: center; width: 58px; height: 46px; border-radius: 12px; background: #fff; box-shadow: 0 3px 8px #0003; font-size: 1.6rem; color: #d6336c; }
+.score-card.open { animation: egg-pop .4s; background: #fff1c2; }
+.magazine { width: 220px; margin: 12px auto; padding: 8px; border: 6px solid #fff; border-radius: 14px; box-shadow: 0 8px 20px #0004; display: grid; justify-items: center; }
+.magazine b { font-size: 1.7rem; letter-spacing: 3px; color: #fff; text-shadow: 0 3px 0 #0006; }
+.magazine small { background: #ffffffd9; border-radius: 999px; padding: 3px 10px; font-weight: 800; color: #4a2d6b; }
+.mag-girl { width: 130px; }
+.mag-cat { width: 180px; margin: 16px 0; }
+.covers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.magazine.small { width: auto; margin: 0; padding: 3px; border-width: 3px; }
+.magazine.small b { font-size: .7rem; letter-spacing: 1px; }
+.magazine.small small { font-size: .5rem; padding: 1px 3px; }
+.magazine.small .mag-girl, .magazine.small .mag-cat { width: 80%; margin: 0; }
+.unlock { font-weight: 800; color: #7a4a00; background: #fff1c2; border-radius: 12px; padding: 8px; }

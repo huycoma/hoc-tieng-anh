@@ -36,6 +36,16 @@ test('nấu ăn thì mèo no thêm, 3 món đầu mỗi ngày được cá', () 
   assert.equal(s.pet.fish, 6);
 });
 
+test('giám khảo chấm sao theo đồ, tạo dáng, cổ vũ; sao được cộng và giữ 6 bìa', () => {
+  const { judge } = P;
+  assert.deepEqual(judge({ match: 0, poses: 0, hearts: 0 }), { scores: [7, 7, 7], stars: 2 });
+  assert.deepEqual(judge({ match: 7, poses: 5, hearts: 30 }), { scores: [10, 10, 10], stars: 5 });
+  const s = defaultState();
+  for (let i = 0; i < 8; i++) P.recordShow(s, { stars: 4 });
+  assert.equal(s.pet.styleStars, 32);
+  assert.equal(s.pet.covers.length, P.COVERS_MAX);
+});
+
 test('thời trang thưởng 2 cá, 3 lần mỗi ngày', () => {
   const s = defaultState();
   assert.deepEqual([1, 2, 3, 4].map(() => P.finishStyle(s, T)), [2, 2, 2, 0]);

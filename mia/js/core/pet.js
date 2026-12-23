@@ -82,6 +82,21 @@ export function finishCook(state, stars, now = Date.now()) {
   return fish;
 }
 
+/** Điểm 7-10 của từng giám khảo, và số sao 2-5. */
+export function judge({ match, poses, hearts }) {
+  const scores = [7 + Math.min(3, match), 7 + Math.min(3, poses), 7 + Math.min(3, Math.floor(hearts / 4))];
+  return { scores, stars: Math.max(2, Math.min(5, Math.round(scores.reduce((a, b) => a + b, 0) / 3) - 5)) };
+}
+
+export const COVERS_MAX = 6;
+
+/** Ghi lại một buổi diễn: cộng sao (để mở đồ mới) và giữ 6 bìa tạp chí gần nhất. */
+export function recordShow(state, cover) {
+  const pet = ensurePet(state);
+  pet.styleStars = (pet.styleStars || 0) + cover.stars;
+  pet.covers = [cover, ...(pet.covers || [])].slice(0, COVERS_MAX);
+}
+
 /** Trình diễn thời trang xong: mỗi ngày 3 lần đầu được thưởng 2 cá. */
 export function finishStyle(state, now = Date.now()) {
   const pet = ensurePet(state, now);
