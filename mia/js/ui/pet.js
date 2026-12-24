@@ -3,7 +3,7 @@ import { h, speak, sfx, confetti, toast } from './dom.js';
 import * as P from '../core/pet.js';
 import * as S from '../core/state.js';
 import { shuffle } from '../core/util.js';
-import { catSvg, itemIconHtml } from './catart.js';
+import { catSvg, itemIconHtml, setCatForm } from './catart.js';
 import { roomSvg } from './rooms.js';
 import { friendHtml } from './pals.js';
 import { kitchenView } from './kitchen.js';
@@ -25,6 +25,7 @@ let tab = 'care';
 export function catFigure(state, extra = '') {
   const pet = P.ensurePet(state);
   const mood = P.mood(state);
+  setCatForm(P.catForm(state).form);
   const size = Math.min(1.1, 0.9 + (P.level(state) - 1) * 0.04);
   const worn = Object.values(pet.wear).map((id) => P.ITEMS.find((x) => x.id === id)).filter(Boolean);
   const body = h('span', { class: 'cat-body', 'aria-hidden': 'true' });
@@ -61,7 +62,7 @@ export function petView(ctx) {
   const crew = P.shownFriends(state).map((id, k) => {
     const f = P.FRIENDS.find((x) => x.id === id);
     if (!f) return null;
-    const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${[3, 18, 64, 77, 33][k]}%;bottom:${[10, 52, 50, 10, 4][k]}px;animation-delay:${-k * 1.3}s` });
+    const el = h('button', { class: 'friend', type: 'button', 'aria-label': f.name, style: `left:${[2, 18, 65, 78, 34, 3, 77, 50][k]}%;bottom:${[8, 56, 54, 8, 3, 60, 62, 3][k]}px;animation-delay:${-k * 1.3}s` });
     el.innerHTML = friendHtml(f);
     el.addEventListener('click', () => {
       el.classList.remove('hop');
@@ -214,10 +215,33 @@ export function petView(ctx) {
         if (result === 'full') return toast(`${pet.name} no rồi, lát nữa cho ăn nhé!`);
         if (result === 'none') return toast('Hết cá rồi. Làm nhiệm vụ hoặc học để kiếm cá nhé!');
         sfx('good');
-        confetti(24);
-        speak(pick(YUM));
+        const grown = P.FORMS.find((f) => f.lv > 1 && f.lv === P.level(state) && pet.fed % P.FED_PER_LEVEL === 0);
+        if (grown) {
+          sfx('win');
+          confetti(150);
+          toast(`🎉 ${pet.name} lớn lên thành ${grown.name}!`);
+          speak(`Wow! ${pet.name} is growing up!`);
+          next.flash = true;
+        } else {
+          confetti(24);
+          speak(pick(YUM));
+        }
         redraw();
       } }, h('span', { class: 'prize-icon', 'aria-hidden': 'true' }, food.icon), h('b', {}, food.name), h('small', {}, `${food.cost} 🐟`));
+      // Hành trình lớn lên: xem các hình đã mở và còn bao nhiêu bữa nữa; chạm để đổi qua lại.
+      const now = P.catForm(state).form;
+      const forms = P.FORMS.map((f) => {
+        const open = lv >= f.lv;
+        const art = h('span', { class: 'form-art', 'aria-hidden': 'true' });
+        art.innerHTML = catSvg('happy', [], null, f.form);
+        const need = (f.lv - 1) * P.FED_PER_LEVEL - pet.fed;
+        return h('button', { class: `form-cell ${open ? '' : 'locked'} ${now === f.form ? 'on' : ''}`, type: 'button', 'aria-pressed': String(now === f.form), onclick: () => {
+          if (!open) return toast(`Cho ăn thêm ${need} bữa nữa để thành ${f.name}!`);
+          change((s) => P.chooseForm(s, f.form));
+          next.flash = true;
+          redraw();
+        } }, art, h('b', {}, open ? f.name : '???'), h('small', {}, open ? `Cấp ${f.lv}` : `🔒 Cấp ${f.lv} · còn ${need} bữa`));
+      });
       return [
         h('section', { class: 'card' },
           h('label', { class: 'row' }, 'Tên mèo: ', nameBox),
@@ -227,6 +251,10 @@ export function petView(ctx) {
           h('p', { class: 'muted' }, `Lớn thêm: ${pet.fed % P.FED_PER_LEVEL}/${P.FED_PER_LEVEL} bữa ăn nữa là ${pet.name} lớn lên. Bấm vào ${pet.name} để vuốt ve (10 cái được 1 🐟, tối đa ${P.PAT_FISH_PER_DAY} 🐟 mỗi ngày).`)),
         h('h2', {}, '🍽️ Cho ăn'),
         h('div', { class: 'foods' }, P.FOODS.map(feedBtn)),
+        h('h2', {}, `🌱 ${pet.name} và bé lớn lên`),
+        h('p', { class: 'muted' }, 'Chọn hình nào thì ở Ngôi sao thời trang, bé cũng có tóc, váy và trang sức cùng kiểu.'),
+        h('div', { class: 'form-row' }, forms),
+        h('button', { class: 'btn soft wide', type: 'button', onclick: () => { tab = 'pals'; redraw(); } }, `🐾 Chọn bạn thú vào nhà (${P.shownFriends(state).length}/${P.SHOW_MAX})`),
         h('button', { class: 'btn primary wide bath', type: 'button', onclick: () => bathNow() }, '🛁 Tắm cho mèo: xoa bằng ngón tay'),
       ];
     },

@@ -10,7 +10,7 @@ const DAY = 86400000;
 const INTERVALS = [0, 1, 2, 4, 8, 16, 32];
 
 export const defaultState = () => ({
-  v: 1, base: BASE_LEVELS, worldsV: 2, updatedAt: 0, xp: 0,
+  v: 1, base: BASE_LEVELS, worldsV: 2, cloudV: 2, updatedAt: 0, xp: 0,
   levels: {}, words: {}, cambridge: {}, custom: [], gifts: [], hiddenGifts: [], requests: [], pin: '', bonusStars: 0, winCount: 0, fastStars: 0, games: {}, last: 1,
 });
 
@@ -57,6 +57,11 @@ export function normalize(raw, newBase = BASE_LEVELS) {
   for (const k of ['custom', 'gifts', 'hiddenGifts', 'requests']) if (!Array.isArray(s[k])) s[k] = [];
   // Bản mới của 10 thế giới: làm lại từ đầu một lần (sao đã kiếm vẫn giữ).
   if (isObj(raw) && raw.worldsV !== 2) { s.worlds = {}; s.worldWins = 0; s.worldsV = 2; }
+  // Mở lại Vương Quốc Mây một lần cho bé chơi lại (đếm lại số vòng thắng, sao đã có vẫn giữ).
+  if (isObj(raw) && raw.cloudV !== 2) {
+    if (s.worlds?.world8) s.worlds = { ...s.worlds, world8: { ...s.worlds.world8, wins: 0 } };
+    s.cloudV = 2;
+  }
   return migrateBase(s, newBase);
 }
 

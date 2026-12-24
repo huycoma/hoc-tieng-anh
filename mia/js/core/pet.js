@@ -41,7 +41,7 @@ export const FRIENDS = [
   { id: 'koala-flower', icon: '🐨', name: 'Koala Cài Hoa', en: 'koala', tier: 1 }, { id: 'moon-bunny', icon: '🌙', name: 'Thỏ Mặt Trăng', en: 'moon bunny', tier: 2 },
   { id: 'candy-princess', icon: '🍭', name: 'Công Chúa Kẹo', en: 'candy princess', tier: 2 }, { id: 'rainbow-cloud', icon: '🌈', name: 'Mây Cầu Vồng', en: 'rainbow', tier: 2 },
 ];
-export const SHOW_MAX = 5;
+export const SHOW_MAX = 8; // số bạn thú được ở trong nhà cùng mèo
 export const COOK_PER_DAY = 3; // số món được thưởng cá mỗi ngày, nấu thì không giới hạn
 export const STYLE_PER_DAY = 3;
 
@@ -129,7 +129,6 @@ export const ITEMS = [
   { id: 'bow', icon: '🎀', name: 'Nơ hồng', slot: 'head', cost: 8 },
   { id: 'bell', icon: '🔔', name: 'Chuông nhỏ', slot: 'neck', cost: 8 },
   { id: 'scarf', icon: '🧣', name: 'Khăn len', slot: 'neck', cost: 10 },
-  { id: 'glasses', icon: '🕶️', name: 'Kính râm', slot: 'face', cost: 12 },
   { id: 'cap', icon: '🧢', name: 'Mũ lưỡi trai', slot: 'head', cost: 14 },
   { id: 'hat', icon: '🎩', name: 'Mũ phù thủy nhỏ', slot: 'head', cost: 16 },
   { id: 'phones', icon: '🎧', name: 'Tai nghe', slot: 'neck', cost: 16 },
@@ -163,6 +162,9 @@ export function ensurePet(state, now = Date.now()) {
   fill('food', 55); fill('foodAt', now); fill('clean', 70); fill('cleanAt', now); fill('love', 30); fill('loveAt', now);
   fill('owned', []); fill('wear', {}); fill('rooms', ['home']); fill('room', 'home');
   fill('friends', []); fill('fishLv', 1); fill('streak', 0); fill('best', 0); fill('lastDay', '');
+  // Bé không thích kính nên bỏ hẳn: tháo ra, ai đã mua thì trả lại 12 cá.
+  if (p.owned.includes('glasses')) { p.owned = p.owned.filter((id) => id !== 'glasses'); p.fish += 12; }
+  if (p.wear.face === 'glasses') delete p.wear.face;
   // Trả Ngôi sao thời trang về ban đầu một lần (mẹ đã chơi thử).
   if (p.sv !== 2) { p.sv = 2; p.styleStars = 0; p.covers = []; if (state.daily) state.daily.styled = 0; }
   return p;
@@ -265,6 +267,30 @@ export const mood = (state, now = Date.now()) => {
 export const level = (state) => Math.floor((state.pet?.fed || 0) / FED_PER_LEVEL) + 1;
 export const levelTitle = (n) => (n >= 8 ? 'Mèo hoàng gia' : n >= 4 ? 'Mèo lớn' : n >= 2 ? 'Mèo nhí' : 'Mèo con');
 
+/** Hình dạng của mèo: từ cấp 5 đến cấp 10, mỗi cấp đổi sang một hình mới. form = 0 là mèo con ban đầu. */
+export const FORMS = [
+  { form: 0, lv: 1, name: 'Mèo con' },
+  { form: 5, lv: 5, name: 'Mèo Hồng Đào' },
+  { form: 6, lv: 6, name: 'Mèo Tiên Bướm' },
+  { form: 7, lv: 7, name: 'Mèo Công Chúa' },
+  { form: 8, lv: 8, name: 'Mèo Tiên Cá' },
+  { form: 9, lv: 9, name: 'Mèo Ngân Hà' },
+  { form: 10, lv: 10, name: 'Mèo Phượng Hoàng' },
+];
+
+/** Hình đang dùng: bé đã chọn thì theo bé, chưa thì hình mới nhất đã mở. */
+export function catForm(state) {
+  const open = FORMS.filter((f) => level(state) >= f.lv);
+  return open.find((f) => f.form === state.pet?.form) || open[open.length - 1];
+}
+
+export function chooseForm(state, form) {
+  const found = FORMS.find((f) => f.form === form);
+  if (!found || level(state) < found.lv) return false;
+  ensurePet(state).form = form;
+  return true;
+}
+
 function addLove(state, amount, now) {
   const pet = ensurePet(state, now);
   pet.love = Math.min(100, love(state, now) + amount);
@@ -282,6 +308,8 @@ export function feed(state, foodId = 'fish', now = Date.now()) {
   pet.food = Math.min(100, fullness(state, now) + food.fill);
   pet.foodAt = now;
   pet.fed += 1;
+  // Vừa mở hình mới thì mặc định hiện hình mới.
+  if (FORMS.some((f) => f.lv > 1 && pet.fed === (f.lv - 1) * FED_PER_LEVEL)) delete pet.form;
   if (food.love) addLove(state, food.love, now);
   const daily = ensureDaily(state, now);
   daily.feeds += 1;

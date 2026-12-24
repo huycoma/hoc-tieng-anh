@@ -252,7 +252,13 @@ function hair(b, style, color) {
     const streak = 1 + 0.05 * Math.sin(p[0] * 1.25 + Math.sin(p[1] * 0.12) * 2);
     return mix(c.map((v) => Math.min(1, v * streak)), [1, 0.93, 0.85], 0.26 * (1 - Math.abs(p[1] - (cy + 29 - p[0] * p[0] * 0.007)) / 7));
   };
-  const open = (p) => !(p[2] > -2 && p[1] - cy < 22 - (p[0] / 33) ** 4 * 14 && Math.abs(p[0]) < 33);
+  // Đường chân mái theo kiểu: mái chéo vuốt sang một bên, mái rẽ ngôi để lộ giữa trán.
+  const wavy = style.startsWith('wavy');
+  const wispy = style === 'ponytail' || style === 'wavy air bangs';
+  const sweep = style === 'side bangs' || style === 'wavy side bangs' ? (x) => 29 - 24 * Math.min(1, Math.max(0, (x + 32) / 64)) ** 1.7
+    : style === 'braids' || style === 'wavy hair' ? (x) => 33 - 29 * Math.min(1, Math.abs(x) / 32) ** 1.35 : null;
+  const edge = sweep || ((x) => 22 - (x / 33) ** 4 * 14);
+  const open = (p) => !(p[2] > -2 && p[1] - cy < edge(p[0]) && Math.abs(p[0]) < 33);
   const low = style === 'short hair' ? -20 : -8;
   b.ball([0, cy + 2, -2], [39, 42, 36], color, { seg: 144, gloss, shade: shine, keep: (p) => p[1] - cy > (p[2] > 4 ? low - 6 : p[2] > -12 ? low - 14 : -32) && open(p) });
   // Mái mềm: một mảng ôm trán, mép dưới lượn thành từng lọn tròn đầu.
@@ -261,9 +267,11 @@ function hair(b, style, color) {
     const shell = 36 * Math.sqrt(Math.max(0, 1 - (x / 39) ** 2 - ((dy - 2) / 42) ** 2)) - 2;
     return [x, cy + dy, Math.max(shell, onFace(x, cy + dy).p[2] + 1.6) + lift];
   };
-  b.grid(96, 24, (u, v) => {
+  if (!wispy) b.grid(96, 24, (u, v) => {
     const x = -32 + u * 64;
-    const bottom = 14 + Math.abs(Math.sin(u * Math.PI * 5)) ** 0.6 * -3 + 3 - (x / 32) ** 4 * 12;
+    const bottom = sweep ? sweep(x) - Math.abs(Math.sin(u * Math.PI * 7)) ** 0.6 * 1.6
+      : style === 'wavy straight bangs' ? 12.5 - (x / 32) ** 8 * 11 // mái ngang cắt bằng
+      : 14 + Math.abs(Math.sin(u * Math.PI * 5)) ** 0.6 * -3 + 3 - (x / 32) ** 4 * 12;
     const dy = 40 + (bottom - 40) * v;
     const lift = 0.7 + Math.sin(v * Math.PI) * 1.8;
     const p = surface(x * (0.55 + 0.45 * Math.min(1, v * 1.6)), dy, lift);
@@ -291,7 +299,35 @@ function hair(b, style, color) {
   };
   // Hai lọn mảnh ôm má.
   for (const s of [-1, 1]) lock([s * 31, cy + 18, 16], [s * 38, cy - 2, 18], [s * 30, cy - 20, 20], (k) => 3.6 - 2.4 * k * k);
-  if (style === 'long hair') {
+  const tie = (p, s) => { for (const d of [-1, 1]) b.ball([p[0] + d * 5.5, p[1], p[2]], [6, 4.2, 3], '#ff5fa2', { gloss: 0.6, seg: 12, roll: d * 0.4 * s }); b.ball([p[0], p[1], p[2] + 2], [2.8, 2.8, 2.4], '#ffd54f', { gloss: 0.9, seg: 10 }); };
+  // Mái thưa: từng lọn mảnh, thấy trán giữa các lọn.
+  if (wispy) for (let i = -4; i <= 4; i++) lock(surface(i * 5.4, 34, 0.5), surface(i * 7, 24, 2.4), surface(i * 7.4 + 1.5, 11 + Math.abs(i) * 0.3, 2), (k) => 2.5 - 1.9 * k);
+  if (style === 'ponytail') { // đuôi ngựa buộc cao một bên
+    lock([22, cy + 34, -8], [72, cy + 44, -12], [50, cy - 34, -4], (k) => 6 + 9 * Math.sin(Math.min(1, k * 1.1) * Math.PI * 0.85) - 4 * k ** 3);
+    lock([26, cy + 32, -4], [58, cy + 22, 0], [58, cy - 18, 0], (k) => 6 - 4 * k);
+    tie([31, cy + 37, 4], 1);
+  } else if (style === 'side bangs') {
+    b.lathe([[72, 38, color], [40, 37, color], [6, 41, color], [-14, 36, color]], { depth: 0.75, from: Math.PI * 0.55, to: Math.PI * 1.45, gloss, wave: 0.04, z: -6 });
+    lock(surface(-22, 36, 1), surface(8, 30, 4), [34, cy - 4, 17], (k) => 5 + 3 * Math.sin(k * Math.PI) - 4 * k);
+    lock([-34, cy + 14, 8], [-46, cy - 18, 12], [-30, cy - 46, 14], (k) => 7 - 4 * k);
+    lock([35, cy + 4, 8], [30, cy - 30, 14], [44, cy - 48, 10], (k) => 7 - 4 * k);
+    for (const [r, c, z] of [[5, '#ffffff', 26], [2.4, '#ff5fa2', 29]]) for (let i = 0; i < (r > 3 ? 5 : 1); i++) b.ball([-27 + (r > 3 ? Math.cos(i * 1.2566) * 5 : 0), cy + 22 + (r > 3 ? Math.sin(i * 1.2566) * 5 : 0), z], [r, r, 2], r > 3 ? '#ffd1e6' : c, { gloss: 0.6, seg: 10 });
+  } else if (style === 'braids') {
+    // Hai bím tết: các đốt tóc so le trái phải, buộc nơ ở ngọn.
+    for (const s of [-1, 1]) {
+      lock([s * 33, cy + 20, 2], [s * 42, cy, 6], [s * 37, cy - 14, 8], () => 8);
+      for (let i = 0; i < 6; i++) for (const d of [-1, 1]) b.ball([s * (37 + i * 0.8) + d * 3, cy - 16 - i * 8 - (d > 0 ? 3.5 : 0), 9], [6.6 - i * 0.4, 5.2, 6 - i * 0.3], color, { gloss, roll: d * 0.75, seg: 12 });
+      tie([s * 42, cy - 64, 12], s);
+      lock([s * 42, cy - 66, 9], [s * 44, cy - 74, 10], [s * 40, cy - 80, 11], (k) => 4.6 - 2 * k);
+    }
+  } else if (wavy) {
+    b.lathe([[72, 38, color], [46, 39, color], [22, 37, color], [0, 44, color], [-20, 36, color]], { depth: 0.7, from: Math.PI * 0.55, to: Math.PI * 1.45, gloss, wave: 0.07, z: -7 });
+    for (const s of [-1, 1]) {
+      lock([s * 30, cy + 26, 8], [s * 48, cy + 4, 8], [s * 37, cy - 16, 8], () => 8);
+      lock([s * 37, cy - 16, 8], [s * 27, cy - 36, 8], [s * 43, cy - 50, 8], () => 8);
+      lock([s * 43, cy - 50, 8], [s * 55, cy - 62, 8], [s * 39, cy - 72, 8], (k) => 8 - 4.5 * k);
+    }
+  } else if (style === 'long hair') {
     b.lathe([[72, 38, color], [40, 37, color], [6, 40, color], [-8, 34, color]], { depth: 0.75, from: Math.PI * 0.55, to: Math.PI * 1.45, gloss, wave: 0.03, z: -6 });
     for (const s of [-1, 1]) b.tube([s * 34, 70, 4], [s * 35, 22, 8], 7, 4, color, { gloss });
   } else if (style === 'two buns') {
@@ -334,6 +370,35 @@ function dress(b, name) {
   if (name === 'star dress') { top('#4a3490'); skirt('#4a3490', -60, 45); belt('#ffd54f'); onDress(b, SPRINKLES, '#ffe27a', 3.4); }
   if (name === 'princess gown') { top('#b79cff'); skirt('#b79cff', -104, 58, { wave: 0.07 }); b.lathe([[0, 19, '#e3d6ff'], [-32, 37, '#e3d6ff']], { wave: 0.12 }); belt('#ffd54f'); onDress(b, SPRINKLES.map(([a, y]) => [a, y * 1.7]), '#ffffff', 2.6, (y) => 25 - y * 0.34); }
   if (name === 'ballet dress') { top('#ffb0d4'); for (const [y, r] of [[2, 46], [-6, 40], [-12, 34]]) b.lathe([[y + 3, 16, '#ffd9ec'], [y - 6, r, '#ffc1e0']], { wave: 0.1, depth: 0.85 }); belt('#ff6fa8'); }
+  if (name === 'ao dai') { // tà trước, tà sau; quần trắng vẽ theo chân
+    top('#e8384f');
+    for (const mid of [0, Math.PI]) b.lathe([[0, 17.6, '#e8384f'], [-45, 23, '#e8384f'], [-94, 27, '#e8384f']], { from: mid - 1.05, to: mid + 1.05, depth: 0.8 });
+    b.lathe([[27, 8.6, '#ffd54f'], [20, 9.4, '#ffd54f']], { gloss: 0.8 });
+    onDress(b, [[0.2, -30], [-0.3, -42], [0.05, -56], [-0.15, -70], [0.4, -66]], '#ffd54f', 3.6, (y) => 17 - y * 0.12);
+  }
+  if (name === 'strawberry dress') {
+    top('#ffffff'); skirt('#ff4d6d', -62, 45, { wave: 0.08 }); belt('#2f9e44');
+    onDress(b, SPRINKLES, '#fff3bf', 2.2, (y) => 18 - y * 0.43);
+    for (const s of [-1, 1]) b.tube([s * 9, 22, 11], [s * 6, 2, 15], 2.2, 2.2, '#ff4d6d');
+    b.ball([0, 11, 17], [4.6, 5.4, 3], '#ff4d6d', { gloss: 0.7, seg: 12 }); b.ball([0, 16.5, 18], [3.6, 1.6, 2], '#2f9e44', { seg: 10 });
+  }
+  if (name === 'denim overalls') {
+    top('#ffe066');
+    b.lathe([[4, 18.4, '#4a78d6'], [-18, 20.5, '#4a78d6'], [-24, 17, '#4a78d6']]);
+    for (const s of [-1, 1]) { b.tube([s * 9, -20, 0], [s * 10, -46, 0], 9.6, 8.4, '#4a78d6'); b.tube([s * 9, 22, 11], [s * 8, 2, 17], 2.4, 2.4, '#3b62b8'); b.ball([s * 8, 2, 18], [2.6, 2.6, 2], '#ffd54f', { gloss: 0.9, seg: 10 }); }
+    b.ball([0, -4, 14.5], [10, 9, 3], '#3b62b8'); b.ball([0, -4, 17.5], [3.4, 3, 1.6], '#ff6fa8', { seg: 10 });
+  }
+  if (name === 'snow dress') {
+    top('#a5d8ff'); skirt('#d0ebff', -100, 52, { wave: 0.08 }); belt('#ffffff');
+    b.lathe([[20, 18, '#e7f5ff'], [-102, 60, '#74c0fc']], { from: Math.PI * 0.62, to: Math.PI * 1.38, depth: 0.7, z: -7 });
+    onDress(b, SPRINKLES.map(([a, y]) => [a, y * 1.6]), '#ffffff', 3, (y) => 24 - y * 0.28);
+  }
+  if (name === 'unicorn dress') {
+    top('#eebefa');
+    [['#ffc9de', 2, -22, 30], ['#d0bfff', -18, -44, 40], ['#a5d8ff', -40, -68, 49]].forEach(([c, y0, y1, r]) => b.lathe([[y0, r - 12, c], [y1, r, c]], { wave: 0.1 }));
+    belt('#ffd54f'); for (const s of [-1, 1]) b.ball([s * 17, 17, 4], [8, 6, 7], '#ffc9de', { gloss: 0.4 });
+    b.tube([0, 8, 16], [0, 18, 19], 3, 0.5, '#ffd54f', { gloss: 1, seg: 8 });
+  }
   if (name === 'rainbow gown') {
     top('#ff6b6b');
     ['#ff6b6b', '#ffb84d', '#ffe66d', '#6bd47c', '#5ec8ff', '#b388ff'].forEach((c, k) => b.lathe([[2 - k * 16, 17 + k * 6, c], [-18 - k * 16, 27 + k * 6, c]], { wave: 0.05 }));
@@ -343,6 +408,7 @@ function dress(b, name) {
 function leg(b, s, names) {
   const x = s * 10;
   b.tube([s * 9, -18, 0], [x, -112, 0], 7, 4.6, SKIN);
+  if (names.dress === 'ao dai') b.tube([s * 9, -18, 0], [x, -108, 0], 8.6, 8, '#fdfdff', { gloss: 0.3 });
   const shoe = (color, ry = 5.5) => b.ball([x + s, -114, 4], [8.5, ry, 12], color, { gloss: 0.6 });
   if (names.shoes === 'pink shoes') { shoe('#ff4f93'); b.ball([x + s, -109, 13], [3, 2, 2], '#ffffff', { seg: 8 }); }
   if (names.shoes === 'gold shoes') shoe('#ffcc33');
@@ -360,28 +426,22 @@ function arm(b, s) {
 function torso(b, look, names) {
   const gold = '#ffcc33';
   b.tube([0, 36, 0], [0, 18, 0], 8, 8.5, '#f6c8aa');
-  dress(b, names.dress);
+  if (GROWTH[look.form] && look.gown) growthGown(b, GROWTH[look.form]);
+  else dress(b, names.dress);
   const beads = (color, r, drop) => { for (let i = 0; i <= 10; i++) { const a = -1.5 + i * 0.3; b.ball([Math.sin(a) * 15, 20 - Math.cos(a) * drop, Math.cos(a) * 13 + 2], [r, r, r], color, { gloss: 0.8, seg: 10 }); } };
   if (names.neck === 'pearls') beads('#f4f4ff', 2.4, 9);
   if (names.neck === 'flower lei') { beads('#ff6fa8', 4, 13); beads('#ffd54f', 1.6, 17); }
   if (names.neck === 'red bow tie') for (const s of [-1, 1]) { b.ball([s * 5, 15, 16], [5.5, 3.6, 2.5], '#e23b4e', { roll: s * 0.25 }); b.ball([0, 15, 18], [2.2, 2.2, 2.2], '#ff7a89', { seg: 8 }); }
   if (names.neck === 'diamond') { beads(gold, 1.3, 10); b.ball([0, 7, 17], [5, 6, 3], '#8fe3ff', { gloss: 1, seg: 6 }); }
-  if (names.wings !== 'no wings') {
-    const parts = names.wings === 'fairy wings' ? [[30, 30, 24, 15, 0.6, '#bff0ff'], [26, -4, 18, 11, -0.6, '#d6c8ff']]
-      : names.wings === 'angel wings' ? [[34, 36, 28, 12, 0.75, '#ffffff'], [35, 22, 26, 9, 0.35, '#f4f4ff'], [30, 9, 21, 7, -0.05, '#ebebff']]
-        : [[36, 34, 27, 23, 0.5, '#ff8ec6'], [29, -8, 20, 17, -0.5, '#ffb347']];
-    for (const s of [-1, 1]) for (const [x, y, rx, ry, roll, c] of parts) {
-      b.ball([s * x, y, -22], [rx, ry, 3], c, { roll: s * roll, gloss: 0.7 });
-      if (names.wings === 'butterfly wings') b.ball([s * (x + 4), y, -22], [rx * 0.4, ry * 0.4, 4], '#fff3a8', { roll: s * roll });
-    }
+  if (names.wings === 'fairy wings') for (const s of [-1, 1]) {
+    membrane(b, s, [[8, 12], [24, 40], [48, 58], [60, 48], [46, 26], [24, 12]], '#ffffff', '#99e9f2', '#3bc9db');
+    membrane(b, s, [[8, 6], [30, 4], [48, -14], [40, -28], [24, -18]], '#ffffff', '#d0bfff', '#9775fa', -21);
   }
+  if (names.wings === 'angel wings') featherWing(b, [[8, 66, 7, '#ffffff', '#d0ebff'], [7, 48, 7, '#ffffff', '#edf2ff'], [6, 30, 6.5, '#ffffff', '#ffffff']]);
+  if (names.wings === 'butterfly wings') butterflyWing(b, '#ffe3ec', '#f76bab', '#fff3bf', '#c2255c', '#ffffff');
 }
 
 function extra(b, name) {
-  if (name === 'sunglasses') {
-    for (const s of [-1, 1]) { const f = onFace(s * 14.5, 66, 8); b.ball(f.p, [11, 10, 2], '#2b2230', { yaw: f.yaw, gloss: 0.9 }); b.tube(onFace(s * 24, 68, 7).p, [s * 36, 68, 4], 1.2, 1.2, '#ff5fa2'); }
-    b.tube(onFace(-4, 68, 9).p, onFace(4, 68, 9).p, 1.4, 1.4, '#ff5fa2');
-  }
   if (name === 'pink headphones' || name === 'cat headphones') {
     const cat = name === 'cat headphones';
     const main = cat ? '#b98cff' : '#ff5fa2';
@@ -404,6 +464,113 @@ function extra(b, name) {
   if (name === 'backpack') { b.ball([0, -2, -24], [20, 24, 13], '#ff8a3d', { gloss: 0.3 }); b.ball([0, -10, -35], [11, 9, 5], '#ffd0a8'); for (const s of [-1, 1]) b.tube([s * 11, 17, 13], [s * 14, -6, 14], 1.8, 1.8, '#d9661f'); }
   if (name === 'balloon') { b.tube([45, -30, 3], [52, 62, 0], 0.6, 0.6, '#8a8a99'); b.ball([54, 84, 0], [19, 23, 19], '#ff5a70', { gloss: 0.9, seg: 32 }); }
   if (name === 'magic wand') { b.tube([45, -30, 6], [58, 24, 8], 1.8, 1.8, '#c98a5b'); b.ball([59, 29, 8], [6, 6, 3], '#ffd54f', { gloss: 1 }); for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.tube([59, 29, 8], [59 + Math.sin(a) * 13, 29 + Math.cos(a) * 13, 8], 3.6, 0.5, '#ffd54f', { gloss: 1, seg: 8 }); } }
+}
+
+// ---- Bé lớn lên cùng mèo: cấp 5 đến 10, mỗi cấp một màu tóc, một bộ váy và trang sức riêng. ----
+const GROWTH = {
+  5: { hair: '#ff86bb', top: '#ff9cc7', skirt: '#ffc2dc', belt: '#e8519a', hem: -66, wide: 47 },
+  6: { hair: '#9b72f5', top: '#a98bff', skirt: '#d3c4ff', belt: '#ffd43b', hem: -70, wide: 48 },
+  7: { hair: '#f7b733', top: '#ffffff', skirt: '#fff3d0', belt: '#ffd43b', hem: -100, wide: 56, rainbow: true },
+  8: { hair: '#22b8a6', top: '#38d9c4', skirt: '#96f2d7', belt: '#ffc2d9', hem: -106, wide: 30 },
+  9: { hair: '#3b2a8c', top: '#33277a', skirt: '#4c3bb0', belt: '#ffd43b', hem: -102, wide: 57 },
+  10: { hair: '#f76707', top: '#e03131', skirt: '#ff6b35', belt: '#ffd43b', hem: -106, wide: 62 },
+};
+
+function growthGown(b, g) {
+  b.lathe([[22, 8, g.top], [18, 19, g.top], [-2, 17, g.top]]);
+  b.lathe([[2, 17.5, g.skirt], [(2 + g.hem) / 2, (17 + g.wide) / 2 + 1, g.skirt], [g.hem, g.wide, g.skirt]], { wave: 0.07 });
+  b.lathe([[4, 18.2, g.belt], [-1, 18.6, g.belt]], { gloss: 0.8 });
+  if (g.rainbow) ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc'].forEach((c, k) => { const y = -40 - k * 10; const r = 17 + ((2 - y) / (2 - g.hem)) * (g.wide - 17) + 1.5; b.lathe([[y, r, c], [y - 7, r + 4, c]], { wave: 0.07 }); });
+  else onDress(b, SPRINKLES.map(([a, y]) => [a, y * (-g.hem / 72)]), g.belt, 2.8, (y) => 24 - y * ((g.wide - 24) / -g.hem));
+}
+
+// ---- Cánh: màng cánh bo cong và lông vũ từng chiếc, đổi màu dần từ gốc ra ngọn. ----
+/** Màng cánh: đường viền mượt đi qua các điểm (bên phải), s = -1 thì lật sang trái. */
+function membrane(b, s, points, inner, outer, rim, z = -22) {
+  const n = points.length;
+  const edge = (u) => {
+    const i = Math.floor(u * n) % n;
+    const t = u * n - Math.floor(u * n);
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((k) => points[(i + k + n) % n]);
+    return [0, 1].map((d) => 0.5 * (2 * p1[d] + (p2[d] - p0[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t * t + (3 * p1[d] - p0[d] - 3 * p2[d] + p3[d]) * t * t * t));
+  };
+  const mid = [0, 1].map((d) => points.reduce((sum, p) => sum + p[d], 0) / n);
+  const layer = (from, to, a, c, lift) => b.grid(72, 6, (u, v) => {
+    const e = edge(u);
+    const r = from + (to - from) * v;
+    const [x, y] = [0, 1].map((d) => mid[d] + (e[d] - mid[d]) * r);
+    return { p: [s * x, y, z + lift + r * r * 4], n: [-s * (x - mid[0]) / 90, -(y - mid[1]) / 90, 1], c: mix(rgb(a), rgb(c), v) };
+  }, 0.55);
+  layer(0, 0.9, inner, outer, 0);
+  layer(0.9, 1, rim, rim, 0.2);
+}
+
+/** Một chiếc lông: từ gốc vươn theo góc, giữa phình, ngọn nhọn. */
+function feather(b, s, [x, y], angle, len, width, inner, tip, z) {
+  const [dx, dy] = [Math.cos(angle), Math.sin(angle)];
+  b.grid(14, 4, (u, v) => {
+    const half = width * Math.sin(Math.PI * Math.min(1, u * 0.82 + 0.12)) ** 0.6 * (1 - u ** 5);
+    const side = (v * 2 - 1) * half;
+    const bend = u * u * len * 0.14; // ngọn lông cong nhẹ xuống
+    const ridge = 1 - (v * 2 - 1) ** 2;
+    return { p: [s * (x + dx * len * u - dy * side), y + dy * len * u + dx * side - bend, z + ridge * 2.2], n: [s * dy * (v * 2 - 1) * 0.6, -dx * (v * 2 - 1) * 0.6, 1], c: mix(rgb(inner), rgb(tip), u) };
+  }, 0.5);
+}
+
+/** Cánh lông vũ ba lớp: lông dài phía sau, lông ngắn dần phủ lên gốc. */
+function featherWing(b, layers) {
+  for (const s of [-1, 1]) layers.forEach(([count, len, width, inner, tip], k) => {
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      feather(b, s, [10, 10], 1.12 - t * 1.5, len * (1 - Math.abs(t - 0.2) * 0.45), width, inner, tip, -26 + k * 2.6 + i * 0.12);
+    }
+  });
+}
+
+function butterflyWing(b, inner, outer, low, rim, dot) {
+  for (const s of [-1, 1]) {
+    membrane(b, s, [[8, 14], [20, 44], [42, 64], [64, 60], [66, 40], [50, 20], [28, 10]], inner, outer, rim);
+    membrane(b, s, [[8, 8], [30, 8], [52, -6], [50, -30], [34, -40], [24, -28], [14, -10]], low, inner, rim, -21);
+    for (const [x, y, r] of [[55, 52, 4.4], [57, 38, 2.6], [46, 56, 2.2], [42, -24, 3.6], [44, -10, 2]]) b.ball([s * x, y, -15], [r, r, 1.6], dot, { gloss: 0.7, seg: 12 });
+    for (const [x, y] of [[44, 48], [46, 26], [38, -20]]) b.tube([s * 10, 10, -20], [s * x, y, -17], 1, 0.4, rim, { seg: 6 });
+  }
+}
+
+const ANGEL = [[7, 68, 9.5, '#fff9db', '#ffe066'], [6, 50, 9.5, '#ffffff', '#fff3bf'], [5, 32, 9, '#ffffff', '#ffffff']];
+const PHOENIX = [[8, 76, 7.5, '#f76707', '#c92a2a'], [7, 55, 7, '#ffa94d', '#f76707'], [6, 34, 6.5, '#ffe066', '#ffa94d']];
+
+function finWing(b) {
+  for (const s of [-1, 1]) {
+    membrane(b, s, [[8, 12], [24, 42], [50, 56], [50, 38], [68, 32], [52, 18], [66, 2], [44, 0], [50, -20], [28, -12], [10, -2]], '#c3fae8', '#38d9c4', '#0ca678');
+    for (const [x, y] of [[47, 52], [63, 31], [61, 3], [47, -17]]) b.tube([s * 9, 6, -19], [s * x, y, -17], 1.5, 0.5, '#e6fcf5', { seg: 6 });
+  }
+}
+
+/** Cánh, áo choàng phía sau lưng. */
+function growthBack(b, form) {
+  if (form === 6) butterflyWing(b, '#e5dbff', '#845ef7', '#ffdeeb', '#5f3dc4', '#ffffff');
+  if (form === 7) featherWing(b, ANGEL);
+  if (form === 8) finWing(b);
+  if (form === 9) b.lathe([[20, 17, '#241a66'], [-95, 55, '#5c4bd6']], { from: Math.PI * 0.6, to: Math.PI * 1.4, depth: 0.6, z: -8 });
+  if (form === 10) featherWing(b, PHOENIX);
+}
+
+/** Trang sức trên đầu và trước ngực. crowned: đang đội vương miện thì bỏ phần trên đỉnh đầu. */
+function growthJewels(b, form, crowned) {
+  const gem = (p, r, c) => b.ball(p, r, c, { gloss: 1, seg: 12 });
+  const star = (p, size, c) => { for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; b.tube(p, [p[0] + Math.sin(a) * size, p[1] + Math.cos(a) * size, p[2]], size * 0.3, 0.4, c, { gloss: 1, seg: 8 }); } };
+  if (form === 5) for (const s of [-1, 1]) {
+    for (const t of [-1, 1]) b.ball([s * 24 + t * 6, 101, 22], [7, 5, 3], '#ff4f93', { roll: t * 0.45, gloss: 0.7, seg: 12 });
+    gem([s * 24, 101, 25], [3, 3, 3], '#ffffff');
+  }
+  if (form === 6) for (const s of [-1, 1]) { b.tube([s * 9, 104, 16], [s * 22, 128, 16], 1, 1, '#5f3dc4'); gem([s * 23, 130, 16], [4.5, 4.5, 4.5], '#ffd43b'); }
+  if (form === 7 && !crowned) for (let i = 0; i < 24; i++) { const at = (k) => { const a = (k / 24) * Math.PI * 2; return [Math.cos(a) * 24, 124, Math.sin(a) * 15]; }; b.tube(at(i), at(i + 1), 2.4, 2.4, '#ffd43b', { gloss: 1, seg: 8 }); }
+  if (form === 8 && !crowned) { for (let i = -2; i <= 2; i++) b.tube([0, 102, 24], [i * 8, 120 - Math.abs(i) * 3, 22], 4, 1.6, '#ffc2d9', { gloss: 0.8 }); gem([0, 103, 27], [4, 4, 3], '#ffffff'); for (const [x, y, r] of [[-48, 96, 5], [-55, 76, 3], [50, 108, 4]]) gem([x, y, 4], [r, r, r], '#c5f6fa'); }
+  if (form === 9) { if (!crowned) for (let i = 0; i < 12; i++) { const at = (k) => { const a = 0.9 + (k / 12) * 4.5; return [Math.cos(a) * 11, 122 + Math.sin(a) * 11, 18]; }; const r = (k) => 0.8 + Math.sin((k / 12) * Math.PI) * 3.6; b.tube(at(i), at(i + 1), r(i), r(i + 1), '#ffe066', { gloss: 1, seg: 8 }); } star([-44, 104, 6], 8, '#ffe066'); star([46, 88, 6], 6, '#b197fc'); }
+  if (form === 10 && !crowned) { for (let i = -2; i <= 2; i++) b.tube([i * 8, 103, 24 - Math.abs(i) * 2], [i * 11, 132 - Math.abs(i) * 7, 20], 4.2, 0.6, i % 2 ? '#ff6b35' : '#ffd43b', { gloss: 1, seg: 8 }); gem([0, 105, 28], [4.5, 5.5, 3], '#e03131'); }
+  // Ghim cài trước ngực.
+  const chest = { 5: '#ff2e7e', 6: '#ffd43b', 7: '#4dabf7', 8: '#ff8fb8', 9: '#74c0fc', 10: '#ffd43b' }[form];
+  gem([0, 10, 17.5], [4.5, 5, 3], chest);
 }
 
 export const NECK = 28; // trên cổ thì phóng to, dưới cổ thì thu ngắn
@@ -458,7 +625,8 @@ function poses(t, walk, still) {
  * Trả về { parts, yaw }: mỗi phần cử động theo tư thế riêng.
  */
 export function buildDoll(look, names, pal = null) {
-  const color = HAIR[look.color] || HAIR[0];
+  const grow = GROWTH[look.form];
+  const color = (grow && look.tint && grow.hair) || HAIR[look.color] || HAIR[0];
   const mood = look.mood || 'happy';
   const walk = Boolean(look.pet);
   const held = names.extra === 'balloon' || names.extra === 'magic wand';
@@ -466,10 +634,10 @@ export function buildDoll(look, names, pal = null) {
   const parts = [
     piece('legL', (b) => leg(b, -1, names)),
     piece('legR', (b) => leg(b, 1, names)),
-    piece('body', (b) => { torso(b, look, names); if (names.extra === 'backpack') extra(b, names.extra); }),
+    piece('body', (b) => { torso(b, look, names); if (grow && names.wings === 'no wings') growthBack(b, look.form); if (names.extra === 'backpack') extra(b, names.extra); }),
     piece('armL', (b) => arm(b, -1)),
     piece('armR', (b) => { arm(b, 1); if (held) extra(b, names.extra); }),
-    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); extra(b, names.phones); }),
+    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); extra(b, names.phones); if (grow) growthJewels(b, look.form, names.extra === 'crown'); }),
     ...[true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t, still) => (blinking(t, 1.2) === open ? null : poses(t, walk, still).head) })),
   ];
   if (walk) { // váy dài thì bay xa hơn để không bị che

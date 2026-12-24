@@ -24,6 +24,9 @@ const wing = (c, d) => `<path d="${d}" fill="${c}" opacity=".9"/><g transform="t
 const headphones = (c, ears = '') => `<path d="M30 66 Q28 12 70 12 Q112 12 110 66" stroke="${c}" stroke-width="7" fill="none"/>${ears}<rect x="22" y="52" width="18" height="32" rx="9" fill="${c}"/><rect x="100" y="52" width="18" height="32" rx="9" fill="${c}"/>`;
 
 // Mỗi món: [tên tiếng Anh, chủ đề hợp, hình SVG, số sao cần để mở (không ghi là có sẵn)].
+// Phần tóc gợn sóng hai bên, dùng chung cho các kiểu mái.
+const waves = (c) => `<path d="M32 50 Q10 74 28 94 Q8 112 30 138 M108 50 Q130 74 112 94 Q132 112 110 138" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round"/>`;
+
 export const WARDROBE = {
   dress: { label: '👗', name: 'Váy', view: '10 100 120 115', items: [
     ['pink dress', ['party', 'princess'], () => gown('#ff7fb5', '<path d="M42 160 H98" stroke="#fff" stroke-width="4"/>')],
@@ -34,6 +37,12 @@ export const WARDROBE = {
     ['princess gown', ['princess'], () => gown('#b79cff', `${star(58, 160, '#fff')}${star(86, 178, '#fff')}${star(70, 142, '#ffe27a')}`, 116), 20],
     ['ballet dress', ['party', 'princess'], () => '<path d="M48 112 H92 L90 150 H50Z" fill="#ffc1dc"/><path d="M50 148 L20 172 Q70 190 120 172 L90 148Z" fill="#ffd9ec" stroke="#ff9ec9" stroke-width="2"/>', 35],
     ['rainbow gown', ['party', 'princess', 'beach'], () => `${['#ff6b6b', '#ffb84d', '#ffe66d', '#6bd47c', '#5ec8ff', '#b388ff'].map((c, k) => `<path d="M${46 - k * 5} ${112 + k * 14} H${94 + k * 5} L${99 + k * 5} ${126 + k * 14} H${41 - k * 5}Z" fill="${c}"/>`).join('')}`, 60],
+    // Bộ mới để ở cuối để số thứ tự váy đã lưu không lệch.
+    ['ao dai', ['party', 'school', 'princess'], () => `<path d="M52 150 V208 M88 150 V208" stroke="#fdfdff" stroke-width="14"/><path d="M50 112 H90 L100 200 H74 L70 152 L66 200 H40Z" fill="#e8384f"/>${dots([[56, 170], [52, 186], [84, 176]], '#ffd54f', 5)}<path d="M60 112 H80" stroke="#ffd54f" stroke-width="5"/>`],
+    ['strawberry dress', ['party', 'school'], () => gown('#ff4d6d', `${dots([[56, 146], [84, 158], [62, 176], [90, 180], [46, 180]], '#fff3bf', 3)}<path d="M62 124 Q70 116 78 124 Q76 138 70 142 Q64 138 62 124Z" fill="#ff8fa3"/>`)],
+    ['denim overalls', ['school', 'beach'], () => '<path d="M48 112 H92 L94 150 H46Z" fill="#ffe066"/><path d="M52 132 H88 L94 150 L98 180 H74 L70 164 L66 180 H42 L46 150Z" fill="#4a78d6"/><path d="M56 132 L54 112 M84 132 L86 112" stroke="#3b62b8" stroke-width="5"/><circle cx="56" cy="134" r="3" fill="#ffd54f"/><circle cx="84" cy="134" r="3" fill="#ffd54f"/>'],
+    ['snow dress', ['princess', 'party'], () => gown('#d0ebff', `${star(56, 160, '#fff')}${star(86, 180, '#fff')}${star(70, 142, '#74c0fc')}`, 116)],
+    ['unicorn dress', ['princess', 'party', 'beach'], () => '<path d="M50 112 H90 L96 146 H44Z" fill="#eebefa"/><path d="M46 138 H94 L104 162 H36Z" fill="#ffc9de"/><path d="M38 160 H102 L112 184 H28Z" fill="#d0bfff"/><path d="M30 182 H110 L118 202 H22Z" fill="#a5d8ff"/>'],
   ] },
   hair: { label: '💇', name: 'Kiểu tóc', view: '6 0 128 140', items: [
     ['long hair', [], (c) => `<path d="M30 70 Q24 10 70 10 Q116 10 110 70 L116 134 Q100 140 98 100 L42 100 Q40 140 24 134Z" fill="${c}"/>`],
@@ -41,6 +50,14 @@ export const WARDROBE = {
     ['short hair', ['school', 'beach'], (c) => `<path d="M28 94 Q18 12 70 12 Q122 12 112 94 Q100 98 98 70 L42 70 Q40 98 28 94Z" fill="${c}"/>`],
     ['pigtails', ['school', 'beach'], (c) => `<ellipse cx="22" cy="92" rx="14" ry="30" fill="${c}"/><ellipse cx="118" cy="92" rx="14" ry="30" fill="${c}"/><path d="M32 72 Q28 14 70 14 Q112 14 108 72Z" fill="${c}"/>`],
     ['curly hair', ['party', 'princess'], (c) => [[34, 36], [52, 20], [76, 18], [98, 30], [110, 54], [112, 80], [104, 104], [30, 58], [28, 84], [38, 106]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="18" fill="${c}"/>`).join(''), 15],
+    // Kiểu mới để ở cuối để số thứ tự tóc đã lưu không lệch.
+    ['side bangs', ['party', 'princess'], (c) => `<path d="M28 74 Q18 10 72 10 Q118 14 112 78 L118 130 Q104 136 100 110 L96 62 Q80 34 54 46 Q42 52 32 76 L38 112 Q24 122 24 112Z" fill="${c}"/><circle cx="40" cy="40" r="7" fill="#ffd1e6"/><circle cx="40" cy="40" r="3" fill="#ff5fa2"/>`],
+    ['ponytail', ['school', 'beach'], (c) => `<path d="M30 74 Q24 12 70 12 Q114 12 108 70 L100 40 L94 56 L86 38 L78 54 L70 37 L62 54 L54 38 L46 56 L40 42Z" fill="${c}"/><path d="M96 24 Q140 16 132 74 Q130 104 112 118 Q124 80 108 58 Q100 40 96 24Z" fill="${c}"/><circle cx="100" cy="26" r="8" fill="#ff5fa2"/>`],
+    ['braids', ['school', 'party'], (c) => `<path d="M30 74 Q24 12 70 12 Q116 12 110 74 Q96 56 72 28 Q50 56 30 74Z" fill="${c}"/>${[0, 1, 2, 3, 4].map((i) => `<ellipse cx="28" cy="${76 + i * 13}" rx="11" ry="9" fill="${c}"/><ellipse cx="112" cy="${76 + i * 13}" rx="11" ry="9" fill="${c}"/>`).join('')}<circle cx="28" cy="138" r="5" fill="#ff5fa2"/><circle cx="112" cy="138" r="5" fill="#ff5fa2"/>`],
+    ['wavy hair', ['party', 'princess', 'beach'], (c) => `<path d="M30 76 Q22 10 70 10 Q118 10 110 76 Q96 56 72 28 Q50 56 30 76Z" fill="${c}"/><path d="M32 50 Q10 74 28 94 Q8 112 30 138 M108 50 Q130 74 112 94 Q132 112 110 138" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round"/>`],
+    ['wavy straight bangs', ['school', 'princess'], (c) => `${waves(c)}<path d="M30 60 Q28 10 70 10 Q112 10 110 60 Q90 52 70 53 Q50 52 30 60Z" fill="${c}"/>`],
+    ['wavy air bangs', ['party', 'school'], (c) => `${waves(c)}<path d="M30 62 Q24 10 70 10 Q116 10 110 62 L102 40 L96 58 L88 38 L80 57 L72 38 L64 57 L56 38 L48 58 L40 40Z" fill="${c}"/>`],
+    ['wavy side bangs', ['party', 'princess', 'beach'], (c) => `${waves(c)}<path d="M30 80 Q18 10 72 10 Q114 14 110 62 Q84 30 56 46 Q42 54 30 80Z" fill="${c}"/>`],
   ] },
   color: { label: '🎨', name: 'Màu tóc', items: [
     ['brown', [], '#6b3d22'], ['black', ['school'], '#2b2230'], ['yellow', ['beach'], '#f2c14e'], ['pink', ['party'], '#ff7fb5'], ['purple', ['princess', 'party'], '#9b6bd6'], ['blue', ['beach', 'party'], '#4fa8e8'],
@@ -51,7 +68,7 @@ export const WARDROBE = {
   ] },
   extra: { label: '👑', name: 'Phụ kiện', view: '24 -8 116 180', items: [
     ['nothing', [], () => ''],
-    ['sunglasses', ['beach'], () => '<circle cx="56" cy="64" r="11" fill="#2b2230" opacity=".9"/><circle cx="84" cy="64" r="11" fill="#2b2230" opacity=".9"/><path d="M66 62 H74" stroke="#2b2230" stroke-width="3"/>'],
+    ['gone', [], () => ''], // chỗ của kính cũ (bé không thích): giữ để số thứ tự các món đã lưu không lệch
     ['backpack', ['school'], () => '<rect x="96" y="114" width="26" height="42" rx="10" fill="#ff8a3d"/><rect x="100" y="134" width="18" height="14" rx="4" fill="#ffd0a8"/>'],
     ['balloon', ['party'], () => '<path d="M112 148 Q128 100 118 62" stroke="#888" fill="none"/><ellipse cx="118" cy="44" rx="18" ry="22" fill="#ff5a70"/>'],
     ['crown', ['princess'], () => '<path d="M50 24 L52 2 L62 14 L70 -2 L78 14 L88 2 L90 24Z" fill="#ffd54f" stroke="#e0a800"/>', 12],
@@ -173,7 +190,9 @@ export function fashionView(ctx, back) {
   const pet = () => P.ensurePet(ctx.store.state);
   const total = () => pet().styleStars || 0;
   // Bé và mèo mỗi người một bộ trang điểm riêng.
-  let looks = { girl: newLook(), cat: newLook() };
+  // Bé lớn lên cùng hình mèo đang chọn: tóc, váy và trang sức theo cấp.
+  const form = P.catForm(ctx.store.state).form;
+  let looks = { girl: { ...newLook(), ...(form ? { form, gown: true, tint: true } : {}) }, cat: newLook() };
   let look = looks.girl;
   // Mèo chỉ mặc được đồ đã mua ở cửa hàng, vào sàn diễn với đúng bộ đang mặc ở nhà.
   const ownedItems = () => P.ITEMS.filter((x) => pet().owned.includes(x.id));
@@ -332,7 +351,7 @@ export function fashionView(ctx, back) {
 
   // ---- Bước 2: chọn đồ (bấm vào hình) ----
   let group = 'dress';
-  const CAT_GROUPS = [['head', '🎀', 'Đội đầu'], ['face', '🕶️', 'Kính'], ['neck', '🧣', 'Cổ, tai nghe'], ['side', '🌸', 'Cài thêm']];
+  const CAT_GROUPS = [['head', '🎀', 'Đội đầu'], ['neck', '🧣', 'Cổ, tai nghe'], ['side', '🌸', 'Cài thêm']];
   const moodRow = (pick) => h('div', { class: 'pills moods' }, MOODS.map((m) => h('button', { type: 'button', class: `pill ${look.mood === m[0] ? 'on' : ''}`, 'aria-label': m[2], onclick: () => pick(m) }, m[1])));
   // Dắt bạn đi cùng: bật lên rồi chọn trong những bạn đã có ở sổ sưu tập.
   function companion() {
@@ -360,16 +379,24 @@ export function fashionView(ctx, back) {
     } else {
       const g = WARDROBE[group];
       tiles = g.items.map(([name, , draw, need = 0], i) => {
+        if (name === 'gone') return null;
         const locked = need > total();
         const art = group === 'color'
           ? h('span', { class: 'tile-color', style: `background:${draw}` })
           : html('span', 'tile-art', locked ? '' : `<svg viewBox="${g.view}">${draw(WARDROBE.color.items[look.color][2])}</svg>`);
         if (locked) art.textContent = '🔒';
-        return h('button', { type: 'button', class: `tile ${look[group] === i ? 'on' : ''} ${locked ? 'locked' : ''}`, onclick: () => {
+        const byForm = (group === 'dress' && look.gown) || (group === 'color' && look.tint);
+        return h('button', { type: 'button', class: `tile ${look[group] === i && !byForm ? 'on' : ''} ${locked ? 'locked' : ''}`, onclick: () => {
           if (locked) return toast(`Cần ${need} ⭐ mới mở được. Đi diễn thêm để gom sao nhé!`);
-          look[group] = i; speak(name); sfx('tap'); dressing();
+          look[group] = i; speak(name); sfx('tap');
+          if (group === 'dress') look.gown = false;
+          if (group === 'color') look.tint = false;
+          dressing();
         } }, art, h('small', {}, locked ? `${need} ⭐` : name));
-      });
+      }).filter(Boolean);
+      // Ô đầu tiên: quay lại váy hoặc màu tóc của hình đã lớn.
+      const own = group === 'dress' ? 'gown' : group === 'color' ? 'tint' : '';
+      if (look.form && own) tiles.unshift(h('button', { type: 'button', class: `tile ${look[own] ? 'on' : ''}`, onclick: () => { look[own] = true; sfx('tap'); dressing(); } }, html('span', 'tile-emo', '✨'), h('small', {}, `Cấp ${look.form}`)));
     }
     const y = window.scrollY;
     frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), stage,
