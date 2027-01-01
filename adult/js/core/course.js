@@ -48,6 +48,22 @@ export function lessonSession(lesson, dueIds = [], rand = Math.random) {
   ];
 }
 
+// Học nhanh khoảng 3 phút: vài câu hay sai, một hai câu mới và một lượt hội thoại. Mỗi lần trộn khác nhau.
+export function quickSession({ due = [], weak = [], done = {} }, rand = Math.random) {
+  const ids = [...new Set([...shuffle(due, rand), ...shuffle(weak.slice(0, 10), rand)])].filter(id => byId.has(id)).slice(0, 3);
+  const types = shuffle(['meaning', 'english', 'listen', 'build'], rand);
+  const review = ids.map((id, i) => ({ type: types[i], phrase: byId.get(id), review: true }));
+  const fresh = LESSONS.flatMap(l => l.phrases).filter(p => !done[p.id]).slice(0, ids.length ? 2 : 3);
+  const lesson = LESSONS.find(l => fresh.some(p => l.phrases.includes(p))) || LESSONS[Math.floor(rand() * LESSONS.length)];
+  const steps = [
+    ...review,
+    ...fresh.map(phrase => ({ type: 'learn', phrase })),
+    ...shuffle(fresh, rand).map(phrase => ({ type: 'meaning', phrase })),
+    talkStep(lesson.talk[Math.floor(rand() * lesson.talk.length)]),
+  ];
+  return { steps, fresh };
+}
+
 // Ôn tập: chỉ lấy những câu đã học.
 export function reviewSession(ids, size, rand = Math.random) {
   const picked = ids.slice(0, size).map(id => byId.get(id));

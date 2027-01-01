@@ -1,4 +1,7 @@
-import { LESSONS, lessonSession, reviewSession } from './core/course.js';
+import { LESSONS, lessonSession, reviewSession, quickSession } from './core/course.js';
+import { MISSIONS } from './data/missions.js';
+import { finishMission } from './core/mission.js';
+import { startMission } from './ui/mission.js';
 import { TOPICS } from './data/lessons.js';
 import { TRIP_TOPICS } from './data/trips.js';
 import * as P from './core/progress.js';
@@ -184,13 +187,30 @@ const actions = {
     play(lessonSession(lesson, P.dueIds(state, P.dayNumber())), lesson);
   },
   review: () => startReview(10),
-  lazy: () => {
-    if (Object.keys(state.cards).length) return startReview(5);
-    const first = LESSONS[0].phrases.slice(0, 3);
-    play([
-      ...first.map(phrase => ({ type: 'learn', phrase })),
-      ...first.map(phrase => ({ type: 'meaning', phrase })),
-    ], null, first);
+  quick: () => {
+    const { steps, fresh } = quickSession({ due: P.dueIds(state, P.dayNumber()), weak: P.weakestIds(state), done: state.cards });
+    play(steps, null, fresh);
+  },
+  mission: el => {
+    nav.hidden = true;
+    startMission(root, {
+      mission: MISSIONS.find(m => m.id === el.dataset.id),
+      state,
+      onFinish: result => {
+        const today = P.dayNumber();
+        const xp = finishMission(state, el.dataset.id, result, today);
+        P.finishSession(state, today, xp);
+        P.save(state);
+        return xp;
+      },
+      onQuit: () => draw('today'),
+    });
+  },
+  miaday: () => {
+    const today = P.dayNumber();
+    (state.miaDays ||= {})[today] = !state.miaDays[today];
+    P.save(state);
+    draw('today');
   },
   goread: () => draw('read'),
   readtopic: el => openReader(el.dataset.id),
@@ -257,6 +277,7 @@ nav.onclick = e => {
 
 root.addEventListener('input', e => {
   if (e.target.id === 'name') { state.name = e.target.value.trim(); P.save(state); }
+  if (e.target.id === 'reward') { state.reward = e.target.value; P.save(state); }
 });
 
 root.addEventListener('change', e => {

@@ -4,6 +4,8 @@ import { LESSONS, PHRASES } from '../core/course.js';
 import { allItems } from '../core/library.js';
 import { liveStreak, dueIds, readSummary, starsLeft } from '../core/progress.js';
 import { voiceList, voiceName } from './speech.js';
+import { MISSIONS } from '../data/missions.js';
+import { miaDaysHere, weekScore, weekStart } from '../core/race.js';
 
 export const esc = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
@@ -25,6 +27,31 @@ function weekStrip(s, today) {
 
 // Khối lập phương 3D xoay chậm, mỗi mặt là biểu tượng của chủ đề.
 const cube = icon => `<div class="scene" aria-hidden="true"><div class="cube">${`<i>${icon}</i>`.repeat(6)}</div></div>`;
+
+function raceCard(s, day) {
+  const here = miaDaysHere();
+  const { me, mia } = weekScore(s, day, here);
+  const last = weekScore(s, weekStart(day) - 1, here);
+  const reward = s.reward || 'Đi ăn kem';
+  const auto = here.includes(day);
+  const marked = auto || Boolean(s.miaDays?.[day]);
+  const lead = me === mia ? 'Đang hòa nhau.' : me > mia ? 'Bạn đang dẫn trước!' : 'Mia đang dẫn trước!';
+  const before = last.me || last.mia
+    ? `Tuần trước ${last.me}–${last.mia}: ${last.me === last.mia ? 'hòa, cả hai cùng được thưởng' : `${last.me > last.mia ? 'bạn' : 'Mia'} được chọn thưởng`}.` : '';
+  return `<section class="card race">
+    <h3>🏁 Thi với Mia tuần này</h3>
+    <div class="score"><div><b>${me}</b><span>Bạn</span></div><i>ngày học</i><div><b>${mia}</b><span>Mia</span></div></div>
+    <p class="muted">${lead} ${before}</p>
+    <label>🎁 Thưởng: <input id="reward" value="${esc(reward)}" maxlength="60"></label>
+    <button class="btn ghost" data-act="miaday" ${auto ? 'disabled' : ''}>${marked ? '✓ Hôm nay Mia đã học' : 'Đánh dấu Mia đã học hôm nay'}</button>
+  </section>`;
+}
+
+const missionCard = s => `<section class="card">
+    <h3>🎬 Tình huống thật · 3 mạng</h3>
+    <div class="duo">${MISSIONS.map(m => `<button class="tile mini trip" data-act="mission" data-id="${m.id}">
+      <span>${m.icon}</span><b>${m.vi}</b><small>${s.missions?.[m.id]?.wins ? `Đã qua ${s.missions[m.id].wins} lần` : 'Chưa chơi qua'}</small></button>`).join('')}</div>
+  </section>`;
 
 export function today(s, day) {
   const lesson = nextLesson(s);
@@ -58,8 +85,8 @@ export function today(s, day) {
         <p class="muted">${got}/${GOAL} điểm ${got >= GOAL ? '· Đạt rồi 🎉' : ''}</p>
         <ul class="week">${weekStrip(s, day)}</ul>
       </section>
-      <button class="tile lazy" data-act="lazy">
-        <span>🛋️</span><b>Hôm nay lười quá</b><small>${studied ? '5 câu, 2 phút, vẫn giữ chuỗi ngày' : '3 câu đầu tiên, 2 phút'}</small>
+      <button class="tile lazy" data-act="quick">
+        <span>⚡</span><b>Học nhanh 3 phút</b><small>Vài câu hay sai, thêm câu mới. Vẫn giữ chuỗi ngày</small>
       </button>
       <button class="tile review" data-act="review" ${studied ? '' : 'disabled'}>
         <span>🔁</span><b>Ôn câu sắp quên</b><small>${studied ? (due ? `${due} câu đang chờ bạn` : 'Chưa đến hạn, ôn thêm vẫn được') : 'Mở sau bài đầu tiên'}</small>
@@ -68,6 +95,8 @@ export function today(s, day) {
         <button class="tile mini read" data-act="goread"><span>🎤</span><b>Luyện đọc</b><small>Chấm điểm giọng</small></button>
         <button class="tile mini trip" data-act="trip"><span>✈️</span><b>Đi nước ngoài</b><small>Du lịch, công tác</small></button>
       </div>
+      ${missionCard(s)}
+      ${raceCard(s, day)}
     </div>
   </div>`;
 }

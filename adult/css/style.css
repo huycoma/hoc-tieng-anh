@@ -114,6 +114,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .tile:active:not(:disabled) { transform: translateY(4px); }
 .tile:disabled { opacity: .6; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.race .score { display: flex; justify-content: space-around; align-items: center; text-align: center; }
+.race .score b { display: block; font-size: 2.6rem; line-height: 1.1; }
+.race .score i { font-style: normal; opacity: .6; }
+.race label { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-weight: 700; }
+.race input { flex: 1; min-width: 0; font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid #0003; }
 .tile.mini { display: block; text-align: center; padding: 12px 8px; }
 .tile.mini span { display: block; font-size: 2rem; }
 .tile.mini b, .tile.mini small { display: block; }
