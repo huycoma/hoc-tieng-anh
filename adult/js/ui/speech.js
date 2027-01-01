@@ -178,68 +178,98 @@ export function stopSpeaking() {
 
 export const canListen = Boolean(Recognition);
 
-let active = null;
+// Nghe đúng là dừng ngay; máy im hoặc treo (iPhone hay bị) thì tự kết thúc, không để người học phải chờ.
+const NO_SPEECH_MS = 5000; // micro mở rồi mà không nghe gì
+const QUIET_MS = 1200; // ngừng nói
+const MAX_MS = 10000;
+const START_MS = 10000; // chờ máy mở micro (lần đầu còn phải bấm cho phép)
+const END_MS = 700; // đã bảo dừng mà máy không trả lời
+
+let active = null; // lượt đang nghe: hàm kết thúc ngay
+let attempt = 0;
 export function stopListening() {
   attempt++;
-  active?.abort();
+  active?.();
   active = null;
 }
+/** Người học bấm "đọc xong": chấm luôn phần đã nghe được. */
+export const finishListening = () => active?.();
 
-// Trả về [{ transcript, confidence }]; rỗng nếu không nghe thấy gì.
-let attempt = 0;
-export async function listen(onListening) {
+// Trả về [{ transcript, confidence }]; rỗng nếu không nghe thấy gì. enough(heard) đúng thì chấm luôn.
+export async function listen(onListening, enough) {
   const mine = ++attempt;
   try {
-    return await listenOnce(onListening);
+    return await listenOnce(onListening, enough);
   } catch (err) {
     // Micro đôi khi chưa kịp sẵn sàng ngay sau khi phát tiếng: chờ một nhịp rồi thử lại 1 lần.
     if (mine !== attempt || /not-allowed|service-not-allowed/.test(err?.message || '')) throw err;
-    await new Promise(r => setTimeout(r, 600));
+    await new Promise(r => setTimeout(r, 300));
     if (mine !== attempt) return [];
-    return listenOnce(onListening);
+    return listenOnce(onListening, enough);
   }
 }
 
-function listenOnce(onListening) {
+function listenOnce(onListening, enough) {
   return new Promise((resolve, reject) => {
-    active?.abort();
+    active?.();
     stopSpeaking();
     keeper?.pause(); // nhường micro; lần đọc kế tiếp sẽ tự bật lại
     // Chế độ 'playback' của iPhone khóa micro, nên chuyển sang vừa phát vừa thu trước khi nghe.
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch { /* bỏ qua */ }
     let rec;
     try { rec = new Recognition(); } catch (err) { reject(err); return; }
-    active = rec;
     rec.lang = 'en-US';
     rec.maxAlternatives = 4;
     // Lấy cả kết quả tạm: Safari hay dừng trước khi kịp trả kết quả cuối.
     rec.interimResults = true;
     let heard = [];
+    let over = false;
+    let limit = 0;
     let quiet = 0;
-    const stop = () => { try { rec.stop(); } catch { /* đã dừng */ } };
-    const timer2 = setTimeout(stop, 10000);
-    const clear = () => { clearTimeout(timer2); clearTimeout(quiet); };
-    rec.onstart = () => onListening?.();
+    let force = 0;
+    let most = 0;
+    const done = error => {
+      if (over) return;
+      over = true;
+      [limit, quiet, force, most].forEach(clearTimeout);
+      try { rec.abort(); } catch { /* đã dừng */ }
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* bỏ qua */ }
+      if (error && !heard.length) reject(new Error(error));
+      else resolve(heard);
+    };
+    const end = () => done();
+    const stop = () => {
+      try { rec.stop(); } catch { /* đã dừng */ }
+      clearTimeout(force);
+      force = setTimeout(end, END_MS);
+    };
+    active = end;
+    rec.onstart = () => {
+      if (over) return;
+      clearTimeout(limit);
+      limit = setTimeout(stop, NO_SPEECH_MS);
+      most = setTimeout(stop, MAX_MS);
+      onListening?.();
+    };
     rec.onresult = e => {
+      if (over) return;
       const results = [...e.results];
       const count = Math.max(...results.map(r => r.length));
       heard = Array.from({ length: count }, (_, k) => ({
         transcript: results.map(r => (r[k] || r[0]).transcript).join(' ').trim(),
         confidence: results[0][k]?.confidence || 0,
       })).filter(h => h.transcript);
+      if (heard.length && enough?.(heard)) return done();
+      clearTimeout(limit);
       clearTimeout(quiet);
-      quiet = setTimeout(stop, 1800);
+      quiet = setTimeout(stop, QUIET_MS);
     };
-    rec.onerror = e => {
-      clear();
-      if (heard.length || e.error === 'no-speech' || e.error === 'aborted') resolve(heard);
-      else reject(new Error(e.error));
-    };
-    rec.onend = () => { clear(); resolve(heard); };
-    try { rec.start(); } catch (err) { clear(); reject(err); }
+    rec.onerror = e => done(e.error === 'no-speech' || e.error === 'aborted' ? undefined : e.error);
+    rec.onend = end;
+    limit = setTimeout(stop, START_MS);
+    try { rec.start(); } catch (err) { done(err.message || 'start'); }
   });
 }
-
 const standalone = () => window.navigator.standalone === true
   || window.matchMedia?.('(display-mode: standalone)').matches;
 

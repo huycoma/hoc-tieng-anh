@@ -1,7 +1,7 @@
 // Phòng luyện đọc: nghe mẫu, đọc thử, nhận điểm từng từ. Làm đi làm lại đến khi chuẩn.
 import { itemsOf } from '../core/library.js';
 import { scoreReading } from '../core/reading.js';
-import { say, listen, stopListening, canListen, micMessage } from './speech.js';
+import { say, listen, stopListening, finishListening, canListen, micMessage } from './speech.js';
 import { esc } from './screens.js';
 import { ringHtml, tokensHtml } from './scorecard.js';
 
@@ -80,16 +80,20 @@ export function startReader(root, { state, topic, onScore, onExit }) {
     const item = items()[at];
     const button = $('[data-mic]');
     const out = $('#out');
+    // Đang nghe mà bấm lần nữa: chấm luôn.
+    if (button.dataset.busy) return finishListening();
     const mine = ++token;
-    button.disabled = true;
+    button.dataset.busy = '1';
     button.textContent = '⏳ Chuẩn bị...';
     try {
       const heard = await listen(() => {
         if (mine !== token) return;
-        button.textContent = '👂 Đang nghe, hãy đọc';
+        button.textContent = '👂 Đang nghe (bấm khi đọc xong)';
         button.classList.add('live');
-      });
+      }, list => scoreReading(item.en, list).score >= 90);
       if (mine !== token) return;
+      if (!heard.length) out.textContent = 'Máy chưa nghe thấy. Đưa máy gần hơn rồi đọc lại nhé.';
+      else {
       const result = scoreReading(item.en, heard);
       const bonus = onScore(item.id, result.score);
       $('#line').innerHTML = tokensHtml(result.tokens);
@@ -97,11 +101,12 @@ export function startReader(root, { state, topic, onScore, onExit }) {
       const chip = $('.playbar .sc');
       chip.className = `sc ${tone(state.reads[item.id].best)}`;
       chip.textContent = state.reads[item.id].best;
+      }
     } catch (err) {
       if (mine !== token) return;
       out.textContent = micMessage(err);
     }
-    button.disabled = false;
+    delete button.dataset.busy;
     button.classList.remove('live');
     button.textContent = '🎤 Đọc lại';
   }

@@ -1,7 +1,7 @@
 // Màn chơi: chạy lần lượt từng bước của một buổi học.
 import { options, shuffle } from '../core/course.js';
 import { scoreReading } from '../core/reading.js';
-import { say, beep, listen, stopListening, canListen, micMessage } from './speech.js';
+import { say, beep, listen, stopListening, finishListening, canListen, micMessage } from './speech.js';
 import { esc } from './screens.js';
 import { ringHtml, tokensHtml } from './scorecard.js';
 
@@ -164,21 +164,28 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
   async function record() {
     const button = $('[data-mic]');
     const note = $('#heard');
+    // Đang nghe mà bấm lần nữa: chấm luôn.
+    if (button.dataset.busy) return finishListening();
     const mine = token;
-    button.disabled = true;
+    button.dataset.busy = '1';
     button.textContent = '⏳ Chuẩn bị...';
     try {
       const heard = await listen(() => {
         if (mine !== token) return;
-        button.textContent = '👂 Đang nghe, hãy đọc';
+        button.textContent = '👂 Đang nghe (bấm khi đọc xong)';
         button.classList.add('live');
-      });
+      }, list => scoreReading(step.phrase.en, list).score >= 90);
       if (mine !== token) return;
       const result = scoreReading(step.phrase.en, heard);
-      if (step.type === 'learn') {
+      if (!heard.length) {
+        note.textContent = 'Máy chưa nghe thấy. Đọc lại, hoặc bấm đi tiếp nhé.';
+      } else if (step.type === 'learn') {
         // Học câu mới: chỉ luyện đọc thử, có điểm nhưng không tính đúng/sai.
         note.innerHTML = `${ringHtml(result)}<div class="tokens">${tokensHtml(result.tokens)}</div>`;
       } else if (result.score >= PASS) {
+        button.disabled = true;
+        button.classList.remove('live');
+        button.textContent = '✓ Đã đọc';
         return judge(true, null, `<div class="onlight">${ringHtml(result)}<div class="tokens">${tokensHtml(result.tokens)}</div></div>`);
       } else {
         $('#line').innerHTML = tokensHtml(result.tokens);
@@ -188,7 +195,7 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
       if (mine !== token) return;
       note.textContent = micMessage(err);
     }
-    button.disabled = false;
+    delete button.dataset.busy;
     button.classList.remove('live');
     button.textContent = '🎤 Đọc lại';
   }
@@ -204,7 +211,7 @@ export function startPlay(root, { steps, state, onAnswer, onFinish, onQuit }) {
       return speakIt(data.say);
     }
     if ('flip' in data) return el.classList.toggle('turned');
-    if ('next' in data || 'skip' in data) { at++; return show(); }
+    if ('next' in data || 'skip' in data) { stopListening(); at++; return show(); }
     if ('mic' in data) return record();
     if ('self' in data) return judge(true, step.phrase.vi);
     if ('check' in data) {
