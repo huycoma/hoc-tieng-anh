@@ -403,18 +403,37 @@ function dress(b, name) {
     top('#ff6b6b');
     ['#ff6b6b', '#ffb84d', '#ffe66d', '#6bd47c', '#5ec8ff', '#b388ff'].forEach((c, k) => b.lathe([[2 - k * 16, 17 + k * 6, c], [-18 - k * 16, 27 + k * 6, c]], { wave: 0.05 }));
   }
+  if (name === 'sunflower dress') { top('#69c36b'); skirt('#69c36b', -60, 45); belt('#8d5524'); onDress(b, SPRINKLES, '#ffd43b', 5.5); }
+  if (name === 'mermaid dress') {
+    top('#f783ac');
+    b.lathe([[2, 17.5, '#20c9b0'], [-40, 22, '#20c9b0'], [-80, 14, '#12b886'], [-108, 40, '#63e6be']], { wave: 0.08 });
+    belt('#ffd54f'); onDress(b, SPRINKLES, '#96f2d7', 3, (y) => 19 - y * 0.06);
+  }
+  if (name === 'pajamas') { top('#a5d8ff'); b.lathe([[0, 18, '#a5d8ff'], [-20, 20, '#a5d8ff']]); belt('#ffffff'); onDress(b, SPRINKLES.filter(([, y]) => y > -22), '#ffffff', 2.6); }
+  if (name === 'chef apron') { top('#ffffff'); skirt('#ff922b', -48, 34); belt('#d9480f'); b.ball([0, -12, 20], [13, 24, 3], '#ffffff'); for (const y of [16, 9]) b.ball([0, y, 15], [2, 2, 1.5], '#d9480f', { seg: 8 }); }
+  if (name === 'doctor coat') { top('#ffffff'); skirt('#ffffff', -62, 32); belt('#dee2e6'); b.tube([0, 16, 16], [0, 4, 17], 2, 2, '#e23b4e'); b.tube([-6, 10, 16], [6, 10, 16], 2, 2, '#e23b4e'); }
+  if (name === 'police uniform') { top('#4c6ef5'); b.lathe([[0, 18, '#1f2a5c'], [-20, 20, '#1f2a5c']]); belt('#111a40'); b.ball([-7, 10, 15], [4, 4.5, 2], '#ffd43b', { gloss: 1, seg: 8 }); }
+  if (name === 'galaxy dress') { top('#1c1650'); skirt('#1c1650', -102, 56, { wave: 0.07 }); belt('#b197fc'); const far = SPRINKLES.map(([a, y]) => [a, y * 1.7]); onDress(b, far, '#74c0fc', 3, (y) => 24 - y * 0.32); onDress(b, far.map(([a, y]) => [a + 1.6, y * 0.6]), '#ffe27a', 2.2, (y) => 24 - y * 0.32); }
+  if (name === 'wedding dress') { top('#ffffff'); skirt('#ffffff', -108, 64, { wave: 0.1 }); b.lathe([[0, 19, '#fff0f6'], [-45, 42, '#fff0f6']], { wave: 0.14 }); belt('#ffc9de'); onDress(b, SPRINKLES.map(([a, y]) => [a, y * 1.7]), '#ffd6e7', 3, (y) => 25 - y * 0.38); }
 }
 
 function leg(b, s, names) {
   const x = s * 10;
   b.tube([s * 9, -18, 0], [x, -112, 0], 7, 4.6, SKIN);
   if (names.dress === 'ao dai') b.tube([s * 9, -18, 0], [x, -108, 0], 8.6, 8, '#fdfdff', { gloss: 0.3 });
+  const pants = { pajamas: '#a5d8ff', 'police uniform': '#1f2a5c' }[names.dress];
+  if (pants) b.tube([s * 9, -18, 0], [x, -106, 0], 8.8, 7.6, pants);
   const shoe = (color, ry = 5.5) => b.ball([x + s, -114, 4], [8.5, ry, 12], color, { gloss: 0.6 });
   if (names.shoes === 'pink shoes') { shoe('#ff4f93'); b.ball([x + s, -109, 13], [3, 2, 2], '#ffffff', { seg: 8 }); }
   if (names.shoes === 'gold shoes') shoe('#ffcc33');
   if (names.shoes === 'sandals') { shoe('#c98a5b', 3); b.tube([x - 6, -110, 7], [x + 6, -110, 7], 1.8, 1.8, '#a86b3c'); }
   if (names.shoes === 'sneakers') { shoe('#4a78d6', 7); b.ball([x + s, -118, 4], [9.5, 2.5, 13], '#ffffff'); }
   if (names.shoes === 'purple boots') { b.tube([x, -88, 0], [x, -111, 1], 7, 7.5, '#8d5bd0', { gloss: 0.5 }); shoe('#8d5bd0', 6.5); }
+  if (names.shoes === 'red shoes') shoe('#e23b4e');
+  if (names.shoes === 'ballet shoes') { shoe('#ffb0d4', 4.5); b.tube([x - 4, -100, 5], [x + 4, -108, 6], 1, 1, '#ff86bd'); b.tube([x + 4, -100, 5], [x - 4, -108, 6], 1, 1, '#ff86bd'); }
+  if (names.shoes === 'rain boots') { b.tube([x, -86, 0], [x, -111, 1], 7.5, 8, '#ffd43b', { gloss: 0.9 }); shoe('#ffd43b', 7); }
+  if (names.shoes === 'snow boots') { b.tube([x, -90, 0], [x, -111, 1], 7.5, 8, '#c9855b'); b.ball([x, -89, 0], [10, 5, 10], '#ffffff'); shoe('#c9855b', 7); }
+  if (names.shoes === 'roller skates') { b.tube([x, -96, 0], [x, -111, 1], 7, 7.5, '#ff6fa8'); shoe('#ff6fa8', 6); for (const z of [-3, 12]) b.ball([x + s, -121, z], [4.5, 4.5, 4.5], '#5ec8ff', { gloss: 0.9, seg: 10 }); }
 }
 
 function arm(b, s) {
@@ -433,6 +452,9 @@ function torso(b, look, names) {
   if (names.neck === 'flower lei') { beads('#ff6fa8', 4, 13); beads('#ffd54f', 1.6, 17); }
   if (names.neck === 'red bow tie') for (const s of [-1, 1]) { b.ball([s * 5, 15, 16], [5.5, 3.6, 2.5], '#e23b4e', { roll: s * 0.25 }); b.ball([0, 15, 18], [2.2, 2.2, 2.2], '#ff7a89', { seg: 8 }); }
   if (names.neck === 'diamond') { beads(gold, 1.3, 10); b.ball([0, 7, 17], [5, 6, 3], '#8fe3ff', { gloss: 1, seg: 6 }); }
+  if (names.neck === 'scarf') { for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b.ball([Math.sin(a) * 11, 22, Math.cos(a) * 11], [4.6, 4.6, 4.6], '#ff922b', { seg: 10 }); } b.tube([7, 20, 12], [10, -2, 18], 4.6, 4, '#ff922b'); }
+  if (names.neck === 'heart necklace') { beads(gold, 1.3, 10); for (const s of [-1, 1]) b.ball([s * 2.6, 8, 17], [3.8, 3.8, 2.6], '#ff4f93', { gloss: 1, seg: 12 }); b.tube([0, 7, 17], [0, 1, 17], 4.6, 0.6, '#ff4f93', { gloss: 1 }); }
+  if (names.neck === 'medal') { for (const s of [-1, 1]) b.tube([s * 9, 22, 11], [0, 6, 16], 1.8, 1.8, '#4c6ef5'); b.ball([0, 3, 17], [6, 6, 2.5], '#ffd43b', { gloss: 1 }); }
   if (names.wings === 'fairy wings') for (const s of [-1, 1]) {
     membrane(b, s, [[8, 12], [24, 40], [48, 58], [60, 48], [46, 26], [24, 12]], '#ffffff', '#99e9f2', '#3bc9db');
     membrane(b, s, [[8, 6], [30, 4], [48, -14], [40, -28], [24, -18]], '#ffffff', '#d0bfff', '#9775fa', -21);
@@ -441,7 +463,33 @@ function torso(b, look, names) {
   if (names.wings === 'butterfly wings') butterflyWing(b, '#ffe3ec', '#f76bab', '#fff3bf', '#c2255c', '#ffffff');
 }
 
+/** Mũ nón đội trên đầu. */
+function hat(b, name) {
+  const dome = (color, y = 100, r = [35, 24, 33], cut = y + 2) => b.ball([0, y, -2], r, color, { gloss: 0.25, seg: 40, keep: (p) => p[1] > cut });
+  const ring = (y0, r0, y1, r1, color) => b.lathe([[y0, r0, color], [y1, r1, color]], { depth: 0.92, z: -2 });
+  const dot = (p, r, color) => b.ball(p, [r, r, r], color, { gloss: 0.7, seg: 12 });
+  const around = (n, y, rx, rz, make) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; make([Math.sin(a) * rx, y, Math.cos(a) * rz - 2], i); } };
+  if (name === 'sun hat') { ring(106, 31, 99, 58, '#f5cd6b'); dome('#f5cd6b', 103); ring(112, 33.5, 105, 35.5, '#ff6fa8'); }
+  if (name === 'pink cap') { dome('#ff5fa2', 99, [37, 27, 35]); b.ball([0, 102, 34], [22, 2.6, 17], '#e64980', { gloss: 0.4 }); dot([0, 126, -2], 4, '#ffffff'); }
+  if (name === 'party hat') { b.tube([0, 106, 0], [0, 142, 0], 20, 0.8, '#5ec8ff', { gloss: 0.5, seg: 28 }); dot([0, 143, 0], 6, '#ff5fa2'); around(5, 115, 15, 15, (p, i) => dot([p[0], p[1] + (i % 2) * 7, p[2] + 2], 2.8, '#ffd43b')); }
+  if (name === 'beanie') { dome('#7950f2', 98, [38, 29, 36]); ring(104, 38, 97, 39, '#b197fc'); dot([0, 129, -2], 9, '#ffffff'); }
+  if (name === 'bunny ears') for (const s of [-1, 1]) { b.ball([s * 17, 128, 0], [8.5, 23, 5], '#ffffff', { roll: -s * 0.22 }); b.ball([s * 17, 128, 4.5], [4, 17, 2], '#ffb0d4', { roll: -s * 0.22 }); }
+  if (name === 'flower crown') around(14, 101, 33, 31, (p, i) => { const c = ['#ff6fa8', '#ffd43b', '#b197fc'][i % 3]; for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; dot([p[0] + Math.cos(a) * 3.4, p[1] + Math.sin(a) * 3.4, p[2]], 3.2, c); } dot([p[0] * 1.06, p[1], p[2] * 1.06 + 1], 2.4, '#ffffff'); });
+  if (name === 'big bow') { for (const s of [-1, 1]) b.ball([s * 15, 112, 16], [15, 11, 7], '#e23b4e', { roll: s * 0.35, gloss: 0.6 }); dot([0, 111, 20], 7, '#ff7a89'); }
+  if (name === 'chef hat') { ring(122, 24, 103, 26, '#ffffff'); for (const [x, y, z, r] of [[0, 130, -2, 20], [-18, 124, -2, 15], [18, 124, -2, 15], [0, 124, 12, 14], [0, 124, -16, 14]]) b.ball([x, y, z], [r, r * 0.8, r], '#ffffff', { gloss: 0.15 }); }
+  if (name === 'police cap') { b.ball([0, 118, -2], [37, 10, 34], '#1f2a5c'); ring(117, 32, 102, 31, '#1f2a5c'); ring(108, 32.5, 102, 32.5, '#111a40'); b.ball([0, 103, 30], [22, 2.4, 13], '#111a40', { gloss: 0.6 }); b.ball([0, 113, 30], [6, 7, 3], '#ffd43b', { gloss: 1, seg: 8 }); }
+  if (name === 'witch hat') { ring(107, 27, 100, 56, '#3b2a6b'); b.tube([0, 103, -2], [10, 145, -8], 26, 0.8, '#3b2a6b', { seg: 28 }); ring(111, 27, 105, 29, '#ff922b'); }
+  if (name === 'unicorn horn') { b.tube([0, 106, 14], [0, 144, 22], 7, 0.5, '#ffd54f', { gloss: 1 }); for (const s of [-1, 1]) { b.tube([s * 22, 100, 8], [s * 30, 122, 8], 8, 0.8, '#ffffff'); dot([s * 12, 105, 22], 6, s < 0 ? '#eebefa' : '#a5d8ff'); } }
+  if (name === 'tiara') { for (let i = -4; i <= 4; i++) { const p = [i * 6.4, 103 - i * i * 0.5, 27 - i * i * 0.75]; dot(p, 2.6, '#ffd54f'); if (i % 2 === 0) { const tall = 16 - Math.abs(i) * 2; b.tube(p, [p[0], p[1] + tall, p[2] - 1], 2.4, 0.6, '#ffd54f', { gloss: 1, seg: 8 }); dot([p[0], p[1] + tall, p[2]], 2.8, i ? '#ff8fc3' : '#8fe3ff'); } } }
+}
+
 function extra(b, name) {
+  // Đồ cầm ở tay phải.
+  if (name === 'teddy bear') { const fur = '#c98a5b'; b.ball([52, -34, 10], [10, 12, 8], fur); b.ball([52, -17, 11], [10, 9, 8], fur); for (const s of [-1, 1]) { b.ball([52 + s * 7, -9, 11], [4.5, 4.5, 3], fur, { seg: 10 }); b.ball([52 + s * 3.5, -15, 19], [1.4, 1.4, 1], '#3b2030', { seg: 8 }); b.ball([52 + s * 6, -45, 12], [4.5, 5, 4], fur, { seg: 10 }); } b.ball([52, -20, 18.5], [4.5, 3.4, 2], '#ffe3cb', { seg: 10 }); }
+  if (name === 'ice cream') { b.tube([47, -36, 6], [50, -12, 8], 1, 7, '#e0a458'); b.ball([50, -7, 8], [9, 8, 8], '#ff8fc3', { gloss: 0.5 }); b.ball([50, 3, 8], [7, 7, 7], '#fff3bf', { gloss: 0.5 }); b.ball([50, 11, 8], [2.6, 2.6, 2.6], '#e23b4e', { seg: 8 }); }
+  if (name === 'umbrella') { b.tube([45, -34, 5], [52, 60, 0], 1.4, 1.4, '#8a8a99'); b.ball([50, 56, 0], [30, 22, 26], '#5ec8ff', { gloss: 0.5, seg: 40, keep: (p) => p[1] > 56 }); b.ball([52, 82, 0], [2.6, 4, 2.6], '#ff5fa2', { seg: 8 }); }
+  if (name === 'flowers') { for (const [x, y, c] of [[42, -4, '#ff6fa8'], [56, -6, '#ffd43b'], [49, 6, '#b197fc']]) { b.tube([45, -34, 5], [x, y, 8], 1.4, 1.4, '#2f9e44'); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; b.ball([x + Math.cos(a) * 4, y + Math.sin(a) * 4, 8], [3.8, 3.8, 2.5], c, { seg: 10 }); } b.ball([x, y, 10], [2.6, 2.6, 2], '#ffffff', { seg: 8 }); } }
+  if (name === 'handbag') { for (const s of [-1, 1]) b.tube([45, -32, 5], [45 + s * 9, -46, 6], 1.2, 1.2, '#a61e4d'); b.ball([45, -55, 6], [13, 11, 7], '#e64980', { gloss: 0.6 }); b.ball([45, -51, 13], [2.8, 2.8, 2], '#ffd43b', { gloss: 1, seg: 8 }); }
   if (name === 'pink headphones' || name === 'cat headphones') {
     const cat = name === 'cat headphones';
     const main = cat ? '#b98cff' : '#ff5fa2';
@@ -629,7 +677,7 @@ export function buildDoll(look, names, pal = null) {
   const color = (grow && look.tint && grow.hair) || HAIR[look.color] || HAIR[0];
   const mood = look.mood || 'happy';
   const walk = Boolean(look.pet);
-  const held = names.extra === 'balloon' || names.extra === 'magic wand';
+  const held = ['balloon', 'magic wand', 'teddy bear', 'ice cream', 'umbrella', 'flowers', 'handbag'].includes(names.extra);
   const piece = (key, make) => ({ data: childShape(part(make)), at: (t, still) => poses(t, walk, still)[key] });
   const parts = [
     piece('legL', (b) => leg(b, -1, names)),
@@ -637,7 +685,7 @@ export function buildDoll(look, names, pal = null) {
     piece('body', (b) => { torso(b, look, names); if (grow && names.wings === 'no wings') growthBack(b, look.form); if (names.extra === 'backpack') extra(b, names.extra); }),
     piece('armL', (b) => arm(b, -1)),
     piece('armR', (b) => { arm(b, 1); if (held) extra(b, names.extra); }),
-    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); extra(b, names.phones); if (grow) growthJewels(b, look.form, names.extra === 'crown'); }),
+    piece('head', (b) => { face(b, look); hair(b, names.hair, color); if (!held && names.extra !== 'backpack') extra(b, names.extra); extra(b, names.phones); hat(b, names.hat); if (grow) growthJewels(b, look.form, names.extra === 'crown' || (names.hat && names.hat !== 'no hat')); }),
     ...[true, false].map((open) => ({ data: childShape(part((b) => eyes(b, mood, open))), at: (t, still) => (blinking(t, 1.2) === open ? null : poses(t, walk, still).head) })),
   ];
   if (walk) { // váy dài thì bay xa hơn để không bị che

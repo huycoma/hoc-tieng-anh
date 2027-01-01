@@ -3,8 +3,7 @@
 import { h, speak, sfx, confetti, toast } from './dom.js';
 import * as P from '../core/pet.js';
 import { makeWishes, wishMet } from '../core/wish.js';
-import { matchCommand } from '../core/reading.js';
-import { listen, recognitionApi } from './listen.js';
+import { classroom } from './classroom.js';
 import { catSvg, itemIconHtml } from './catart.js';
 import { friendHtml, hasPalArt, palArt } from './pals.js';
 import { buildDoll, getView, VIEWS, NECK, HEAD_SCALE } from './doll3d.js';
@@ -26,6 +25,8 @@ const wing = (c, d) => `<path d="${d}" fill="${c}" opacity=".9"/><g transform="t
 
 const headphones = (c, ears = '') => `<path d="M30 66 Q28 12 70 12 Q112 12 110 66" stroke="${c}" stroke-width="7" fill="none"/>${ears}<rect x="22" y="52" width="18" height="32" rx="9" fill="${c}"/><rect x="100" y="52" width="18" height="32" rx="9" fill="${c}"/>`;
 
+const cap = (c) => `<path d="M36 30 Q34 -2 70 -2 Q106 -2 104 30Z" fill="${c}"/>`;
+
 // Mỗi món: [tên tiếng Anh, chủ đề hợp, hình SVG, số sao cần để mở (không ghi là có sẵn)].
 // Phần tóc gợn sóng hai bên, dùng chung cho các kiểu mái.
 const waves = (c) => `<path d="M32 50 Q10 74 28 94 Q8 112 30 138 M108 50 Q130 74 112 94 Q132 112 110 138" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round"/>`;
@@ -45,7 +46,15 @@ export const WARDROBE = {
     ['strawberry dress', ['party', 'school'], () => gown('#ff4d6d', `${dots([[56, 146], [84, 158], [62, 176], [90, 180], [46, 180]], '#fff3bf', 3)}<path d="M62 124 Q70 116 78 124 Q76 138 70 142 Q64 138 62 124Z" fill="#ff8fa3"/>`)],
     ['denim overalls', ['school', 'beach'], () => '<path d="M48 112 H92 L94 150 H46Z" fill="#ffe066"/><path d="M52 132 H88 L94 150 L98 180 H74 L70 164 L66 180 H42 L46 150Z" fill="#4a78d6"/><path d="M56 132 L54 112 M84 132 L86 112" stroke="#3b62b8" stroke-width="5"/><circle cx="56" cy="134" r="3" fill="#ffd54f"/><circle cx="84" cy="134" r="3" fill="#ffd54f"/>'],
     ['snow dress', ['princess', 'party'], () => gown('#d0ebff', `${star(56, 160, '#fff')}${star(86, 180, '#fff')}${star(70, 142, '#74c0fc')}`, 116)],
-    ['unicorn dress', ['princess', 'party', 'beach'], () => '<path d="M50 112 H90 L96 146 H44Z" fill="#eebefa"/><path d="M46 138 H94 L104 162 H36Z" fill="#ffc9de"/><path d="M38 160 H102 L112 184 H28Z" fill="#d0bfff"/><path d="M30 182 H110 L118 202 H22Z" fill="#a5d8ff"/>'],
+    ['unicorn dress', ['princess', 'party', 'beach'],() => '<path d="M50 112 H90 L96 146 H44Z" fill="#eebefa"/><path d="M46 138 H94 L104 162 H36Z" fill="#ffc9de"/><path d="M38 160 H102 L112 184 H28Z" fill="#d0bfff"/><path d="M30 182 H110 L118 202 H22Z" fill="#a5d8ff"/>'],
+    ['sunflower dress', ['beach', 'school'], () => gown('#69c36b', dots([[70, 150], [52, 176], [90, 174]], '#ffd43b', 10))],
+    ['mermaid dress', ['beach', 'party'], () => '<path d="M50 112 H90 L84 170 Q96 190 110 196 L70 186 L30 196 Q44 190 56 170Z" fill="#20c9b0"/>'],
+    ['pajamas', ['school'], () => `<path d="M46 112 H94 L96 196 H74 L70 160 L66 196 H44Z" fill="#a5d8ff"/>${dots([[56, 134], [82, 150], [58, 176]], '#ffffff', 4)}`],
+    ['chef apron', ['school'], () => '<path d="M48 112 H92 L96 184 H44Z" fill="#ff922b"/><path d="M54 130 H86 L90 180 H50Z" fill="#fff"/>'],
+    ['doctor coat', ['school'], () => '<path d="M46 112 H94 L100 190 H40Z" fill="#fff" stroke="#c5cbe0"/><path d="M70 132 V156 M58 144 H82" stroke="#e23b4e" stroke-width="7"/>'],
+    ['police uniform', ['school'], () => '<path d="M46 112 H94 L96 150 H44Z" fill="#4c6ef5"/><path d="M44 150 H96 L100 188 H74 L70 166 L66 188 H40Z" fill="#1f2a5c"/><circle cx="56" cy="130" r="6" fill="#ffd43b"/>'],
+    ['galaxy dress', ['party', 'princess'], () => gown('#1c1650', `${star(54, 154, '#74c0fc')}${star(88, 172, '#f783ac')}${star(68, 186, '#ffe27a')}${star(70, 132, '#fff', 5)}`, 116), 100],
+    ['wedding dress', ['princess'], () => gown('#ffffff', dots([[54, 162], [86, 170], [70, 188]], '#ffd6e7', 6), 124), 130],
   ] },
   hair: { label: '💇', name: 'Kiểu tóc', view: '6 0 128 140', items: [
     ['long hair', [], (c) => `<path d="M30 70 Q24 10 70 10 Q116 10 110 70 L116 134 Q100 140 98 100 L42 100 Q40 140 24 134Z" fill="${c}"/>`],
@@ -68,6 +77,9 @@ export const WARDROBE = {
   shoes: { label: '👠', name: 'Giày', view: '30 205 80 58', items: [
     ['pink shoes', ['party', 'princess'], () => shoes('#ff4f93')], ['sandals', ['beach'], () => shoes('#c98a5b', 5)], ['sneakers', ['school'], () => shoes('#4a78d6', 11)],
     ['gold shoes', ['princess', 'party'], () => shoes('#e8b21f'), 8], ['purple boots', ['party'], () => boots('#8d5bd0'), 25],
+    ['red shoes', ['party', 'school'], () => shoes('#e23b4e')], ['ballet shoes', ['princess', 'party'], () => shoes('#ffb0d4', 6)],
+    ['rain boots', ['school', 'beach'], () => boots('#ffd43b')], ['snow boots', ['princess', 'school'], () => boots('#c9855b')],
+    ['roller skates', ['party', 'beach'], () => `${boots('#ff6fa8')}${dots([[52, 256], [66, 256], [78, 256], [92, 256]], '#3b2030', 5)}`, 90],
   ] },
   extra: { label: '👑', name: 'Phụ kiện', view: '24 -8 116 180', items: [
     ['nothing', [], () => ''],
@@ -76,6 +88,26 @@ export const WARDROBE = {
     ['balloon', ['party'], () => '<path d="M112 148 Q128 100 118 62" stroke="#888" fill="none"/><ellipse cx="118" cy="44" rx="18" ry="22" fill="#ff5a70"/>'],
     ['crown', ['princess'], () => '<path d="M50 24 L52 2 L62 14 L70 -2 L78 14 L88 2 L90 24Z" fill="#ffd54f" stroke="#e0a800"/>', 12],
     ['magic wand', ['princess', 'party'], () => `<path d="M114 148 L128 100" stroke="#c98a5b" stroke-width="4" stroke-linecap="round"/>${star(129, 94, '#ffd54f', 11)}`, 30],
+    ['teddy bear', ['school', 'party'], () => '<circle cx="104" cy="130" r="9" fill="#c98a5b"/><circle cx="128" cy="130" r="9" fill="#c98a5b"/><circle cx="116" cy="142" r="15" fill="#c98a5b"/><ellipse cx="116" cy="168" rx="14" ry="16" fill="#c98a5b"/><circle cx="111" cy="140" r="2" fill="#3b2030"/><circle cx="121" cy="140" r="2" fill="#3b2030"/><ellipse cx="116" cy="148" rx="6" ry="4" fill="#ffe3cb"/>'],
+    ['ice cream', ['beach', 'party'], () => '<path d="M108 140 L124 140 L116 170Z" fill="#e0a458"/><circle cx="116" cy="132" r="11" fill="#ff8fc3"/><circle cx="116" cy="118" r="9" fill="#fff3bf"/>'],
+    ['umbrella', ['school', 'beach'], () => '<path d="M116 150 V60" stroke="#8a8a99" stroke-width="3"/><path d="M84 66 Q116 22 138 66Z" fill="#5ec8ff"/>'],
+    ['flowers', ['princess', 'party'], () => `<path d="M112 150 L118 112" stroke="#2f9e44" stroke-width="5"/>${dots([[106, 112], [122, 108], [114, 98]], '#ff6fa8', 9)}`],
+    ['handbag', ['party', 'princess', 'school'], () => '<path d="M106 146 Q116 122 126 146" stroke="#a61e4d" stroke-width="3" fill="none"/><rect x="101" y="144" width="30" height="24" rx="7" fill="#e64980"/><circle cx="116" cy="154" r="4" fill="#ffd43b"/>'],
+  ] },
+  hat: { label: '🎩', name: 'Mũ nón', view: '14 -24 112 90', items: [
+    ['no hat', [], () => ''],
+    ['sun hat', ['beach'], () => `<ellipse cx="70" cy="28" rx="56" ry="10" fill="#f5cd6b"/>${cap('#f5cd6b')}<path d="M40 24 Q70 32 100 24" stroke="#ff6fa8" stroke-width="7" fill="none"/>`],
+    ['pink cap', ['school', 'beach'], () => `${cap('#ff5fa2')}<ellipse cx="96" cy="30" rx="26" ry="6" fill="#e64980"/><circle cx="70" cy="2" r="5" fill="#fff"/>`],
+    ['party hat', ['party'], () => '<path d="M52 22 L70 -20 L88 22Z" fill="#5ec8ff"/><circle cx="70" cy="-18" r="6" fill="#ff5fa2"/><circle cx="66" cy="6" r="4" fill="#ffd43b"/><circle cx="76" cy="14" r="4" fill="#fff"/>'],
+    ['beanie', ['school'], () => `${cap('#7950f2')}<rect x="36" y="22" width="68" height="12" rx="6" fill="#b197fc"/><circle cx="70" cy="-2" r="9" fill="#fff"/>`],
+    ['bunny ears', ['party', 'school'], () => '<ellipse cx="50" cy="0" rx="10" ry="24" fill="#fff" stroke="#e8c4d4"/><ellipse cx="90" cy="0" rx="10" ry="24" fill="#fff" stroke="#e8c4d4"/><ellipse cx="50" cy="0" rx="4" ry="17" fill="#ffb0d4"/><ellipse cx="90" cy="0" rx="4" ry="17" fill="#ffb0d4"/>'],
+    ['flower crown', ['princess', 'beach'], () => dots([[34, 34], [46, 22], [58, 17], [70, 15], [82, 17], [94, 22], [106, 34]], '#ff6fa8', 7)],
+    ['big bow', ['party', 'princess', 'school'], () => '<path d="M70 18 L40 2 V34Z M70 18 L100 2 V34Z" fill="#e23b4e"/><circle cx="70" cy="18" r="7" fill="#ff7a89"/>'],
+    ['chef hat', ['school'], () => '<rect x="48" y="4" width="44" height="22" fill="#fff" stroke="#c5cbe0"/><circle cx="52" cy="2" r="13" fill="#fff" stroke="#c5cbe0"/><circle cx="88" cy="2" r="13" fill="#fff" stroke="#c5cbe0"/><circle cx="70" cy="-6" r="16" fill="#fff" stroke="#c5cbe0"/>'],
+    ['police cap', ['school'], () => '<path d="M38 24 Q36 -4 70 -4 Q104 -4 102 24Z" fill="#1f2a5c"/><ellipse cx="70" cy="26" rx="34" ry="6" fill="#111a40"/><circle cx="70" cy="12" r="7" fill="#ffd43b"/>'],
+    ['witch hat', ['party'], () => '<ellipse cx="70" cy="26" rx="52" ry="9" fill="#3b2a6b"/><path d="M46 26 L78 -22 L94 26Z" fill="#3b2a6b"/><path d="M50 20 H92" stroke="#ff922b" stroke-width="6"/>', 70],
+    ['unicorn horn', ['princess', 'party'], () => '<path d="M62 18 L70 -22 L78 18Z" fill="#ffd54f" stroke="#e0a800"/><circle cx="52" cy="22" r="7" fill="#eebefa"/><circle cx="88" cy="22" r="7" fill="#a5d8ff"/>', 110],
+    ['tiara', ['princess'], () => `<path d="M44 26 Q70 8 96 26" stroke="#e8b21f" stroke-width="4" fill="none"/>${star(70, 10, '#8fe3ff', 9)}${star(54, 17, '#ff8fc3', 5)}${star(86, 17, '#ff8fc3', 5)}`, 150],
   ] },
   phones: { label: '🎧', name: 'Tai nghe', view: '6 -8 128 140', items: [
     ['no headphones', [], () => ''],
@@ -88,6 +120,9 @@ export const WARDROBE = {
     ['flower lei', ['beach'], () => dots([[52, 112], [60, 121], [70, 124], [80, 121], [88, 112]], '#ff6fa8', 6)],
     ['red bow tie', ['school'], () => '<path d="M70 116 L56 108 V124Z M70 116 L84 108 V124Z" fill="#e23b4e"/><circle cx="70" cy="116" r="4" fill="#ff7a89"/>'],
     ['diamond', ['princess'], () => '<path d="M54 108 Q70 126 86 108" stroke="#e8b21f" stroke-width="2" fill="none"/><path d="M70 116 L78 124 L70 135 L62 124Z" fill="#8fe3ff" stroke="#3bb6e0"/>', 18],
+    ['scarf', ['school'], () => '<rect x="52" y="106" width="36" height="12" rx="6" fill="#ff922b"/><rect x="74" y="112" width="11" height="26" rx="4" fill="#ff922b"/>'],
+    ['heart necklace', ['party', 'princess'], () => '<path d="M54 108 Q70 126 86 108" stroke="#e8b21f" stroke-width="2" fill="none"/><path d="M70 134 C58 126 60 116 70 122 C80 116 82 126 70 134Z" fill="#ff4f93"/>'],
+    ['medal', ['school', 'party'], () => '<path d="M56 108 L70 126 L84 108" stroke="#4c6ef5" stroke-width="5" fill="none"/><circle cx="70" cy="128" r="9" fill="#ffd43b" stroke="#e0a800"/>'],
   ] },
   wings: { label: '🦋', name: 'Cánh', view: '-12 70 164 120', items: [
     ['no wings', [], () => ''],
@@ -105,7 +140,7 @@ const POSES = [['spin', '🌀', 'Spin!'], ['jump', '🦘', 'Jump!'], ['wave', '�
 // Cảm xúc của bé: [mã, hình, từ tiếng Anh].
 const MOODS = [['happy', '😊', 'happy'], ['laugh', '😆', 'funny'], ['sad', '😢', 'sad'], ['cry', '😭', 'crying'], ['surprised', '😮', 'surprised'], ['wink', '😉', 'wink']];
 
-export const newLook = () => ({ dress: 0, hair: 3, color: 0, shoes: 0, extra: 0, phones: 0, neck: 0, wings: 0, lips: '#e0567a', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [], mood: 'happy', pet: false, pal: 'fairy' });
+export const newLook = () => ({ dress: 0, hair: 3, color: 0, shoes: 0, extra: 0, hat: 0, phones: 0, neck: 0, wings: 0, lips: '#e0567a', blush: '', blushOn: 0, shadow: '', shadowOn: 0, stickers: [], mood: 'happy', pet: false, pal: 'fairy' });
 
 // Bạn được dắt đi cùng: Tiên Hoa có sẵn, các bạn khác phải mở trứng được mới chọn được.
 const FAIRY = P.FRIENDS.find((f) => f.id === 'fairy');
@@ -179,10 +214,10 @@ export function doll(look, view = '-12 -8 164 264') {
     <path d="M64 83 Q70 90 76 83" stroke="${lips}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     ${solid(`<path d="M32 62 Q28 16 70 15 Q112 16 108 62 Q102 42 90 33 Q82 50 56 52 Q42 53 32 62Z" fill="${color}"/>`)}
     <path d="M46 34 Q62 20 88 24 M50 42 Q66 34 80 30" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".32"/>
-    ${stickers}${solid(item('dress')())}${item('neck')()}${solid(item('shoes')())}${item('extra')()}${item('phones')()}
+    ${stickers}${solid(item('dress')())}${item('neck')()}${solid(item('shoes')())}${item('extra')()}${item('phones')()}${item('hat')()}
   </svg>`;
 }
-export const themeMatch = (look, theme) => ['dress', 'hair', 'color', 'shoes', 'extra', 'phones', 'neck', 'wings']
+export const themeMatch = (look, theme) => ['dress', 'hair', 'color', 'shoes', 'extra', 'hat', 'phones', 'neck', 'wings']
   .filter((g) => WARDROBE[g].items[look[g] || 0][1].includes(theme)).length;
 
 export function fashionView(ctx, back) {
@@ -270,7 +305,7 @@ export function fashionView(ctx, back) {
       h('div', { class: 'who' },
         h('button', { type: 'button', class: 'card', onclick: () => { setWho('girl'); const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art who-girl', snapshot({ ...looks.girl, mood: 'happy', pet: false }, 330, 360, 0, [0, 70, 156])), h('b', {}, '👧 Bé')),
         h('button', { type: 'button', class: 'card', onclick: () => { setWho('cat'); makeup(); } }, html('span', 'who-art', catSvg('happy', Object.values(homeWear()))), h('b', {}, `🐱 ${pet().name}`))),
-      h('button', { type: 'button', class: 'btn soft wide', onclick: () => teacher('doll') }, '🎤 Mia làm cô giáo'),
+      h('button', { type: 'button', class: 'btn soft wide', onclick: () => classroom(ctx, () => { alive += 1; home(); }) }, '🏫 Mia làm cô giáo: Lớp siêu quậy'),
       h('p', { class: 'muted' }, locked.length ? `🔒 Còn ${locked.length} món bí mật. Thêm ${locked[0][3] - total()} ⭐ nữa là mở món mới!` : '🏆 Bé đã mở hết tủ đồ!'),
       covers.length ? h('h3', {}, '📚 Tạp chí của bé') : '',
       shelf);
@@ -405,7 +440,7 @@ export function fashionView(ctx, back) {
   function dressing() {
     const groups = who === 'girl' ? Object.entries(WARDROBE).map(([id, g]) => [id, g.label, g.name]) : CAT_GROUPS;
     if (!groups.some(([id]) => id === group)) group = groups[0][0];
-    const stage = h('div', { class: 'runway', style: `background:${theme.bg}` }, onStage().nodes, who === 'girl' ? h('small', { class: 'turn-hint' }, '👆 Kéo ngang để xoay') : '');
+    const stage = h('div', { class: 'runway closet', style: `background:${theme.bg}` }, onStage().nodes,who === 'girl' ? h('small', { class: 'turn-hint' }, '👆 Kéo ngang để xoay') : '');
     let tiles;
     if (who === 'cat') {
       tiles = ownedItems().filter((x) => x.slot === group).map((x) => h('button', { type: 'button', class: `tile ${catWear[group] === x.id ? 'on' : ''}`, onclick: () => {
@@ -422,9 +457,12 @@ export function fashionView(ctx, back) {
           : html('span', 'tile-art', locked ? '' : `<svg viewBox="${g.view}">${draw(WARDROBE.color.items[look.color][2])}</svg>`);
         if (locked) art.textContent = '🔒';
         const byForm = (group === 'dress' && look.gown) || (group === 'color' && look.tint);
-        return h('button', { type: 'button', class: `tile ${look[group] === i && !byForm ? 'on' : ''} ${locked ? 'locked' : ''}`, onclick: () => {
+        return h('button', { type: 'button', class: `tile ${(look[group] || 0) === i && !byForm ? 'on' : ''} ${locked ? 'locked' : ''}`, onclick: () => {
           if (locked) return toast(`Cần ${need} ⭐ mới mở được. Đi diễn thêm để gom sao nhé!`);
           look[group] = i; speak(name); sfx('tap');
+          // Mũ và vương miện không đội chồng lên nhau.
+          if (group === 'hat' && i && WARDROBE.extra.items[look.extra][0] === 'crown') look.extra = 0;
+          if (group === 'extra' && name === 'crown') look.hat = 0;
           if (group === 'dress') look.gown = false;
           if (group === 'color') look.tint = false;
           dressing();
@@ -562,66 +600,31 @@ export function fashionView(ctx, back) {
     };
     const scoreRow = h('div', { class: 'pills' }, [5, 6, 7, 8, 9, 10].map((n) => h('button', { type: 'button', class: 'pill', onclick: () => { score = n; sfx('good'); speak(String(n)); update(); } }, String(n))));
     const wordRow = h('div', { class: 'pills' }, PRAISES.map(([en, vi]) => h('button', { type: 'button', class: 'pill', onclick: () => { words = en; speak(en); update(); } }, `${en} · ${vi}`)));
-    if (mom) next.append(h('p', {}, 'Mia trả lời: "Thank you, Mum!"'), main('🔄 Đổi vai: Mẹ diễn, Mia chấm', () => teacher('mom')));
+    if (mom) next.append(h('p', {}, 'Mia trả lời: "Thank you, Mum!"'), main('🔄 Đổi vai: Mẹ diễn, Mia chấm', momPerforms));
     else next.append(h('p', {}, 'Mẹ trả lời: "Thank you, Mia!"'), main('✔ Xong, chơi tiếp', home));
     frame(mom ? '👩 Mẹ là giám khảo' : '👧 Mia là giám khảo',
       h('p', { class: 'muted' }, mom ? 'Mẹ chọn điểm và một lời khen, đọc to cho Mia nghe.' : 'Mia chọn điểm, rồi đọc to lời nhận xét cho mẹ nghe.'),
       board, said, scoreRow, wordRow, next);
   }
 
-  // ---- Mia làm cô giáo: đọc to lệnh vào micro, người diễn làm theo ----
-  // actor: 'doll' là nhân vật trong game; 'mom' là mẹ đứng lên diễn thật.
-  const COMMANDS = [...POSES.map(([id, icon, word]) => ({ id, icon, en: word, key: id })),
-    { id: 'happy', icon: '😊', en: 'Be happy!', key: 'happy' }, { id: 'sad', icon: '😢', en: 'Be sad!', key: 'sad' }];
-  function teacher(actor) {
-    const mom = actor === 'mom';
-    if (!mom) { setWho('girl'); look.mood = 'happy'; }
-    const star3 = mom ? null : girl3d('model model-girl', VIEWS.full, false);
-    const stage = mom ? h('p', { class: 'mom-stage' }, '💃 Mẹ đứng lên, nghe Mia ra lệnh rồi làm theo!')
-      : h('div', { class: 'runway', style: `background:${theme.bg}` }, star3);
+  // ---- Đổi vai: Mia đọc lệnh, mẹ đứng lên diễn thật ----
+  const COMMANDS = [...POSES.map(([id, icon, word]) => ({ id, icon, en: word })),
+    { id: 'happy', icon: '😊', en: 'Be happy!' }, { id: 'sad', icon: '😢', en: 'Be sad!' }];
+  function momPerforms() {
     const done = new Set();
     const order = h('div', { class: 'order' }, 'Your turn, teacher!');
-    const finish = h('div', { hidden: true });
-    let canHear = Boolean(recognitionApi());
-    let hearing = null;
-    const mine = alive + 1;
-    const obey = (c) => {
-      done.add(c.id);
-      cards.get(c.id).classList.add('on');
+    const finish = h('div', { hidden: true }, main('🏅 Mia chấm điểm cho mẹ', () => praise('mia')));
+    const cards = COMMANDS.map((c) => h('button', { type: 'button', class: 'tile', onclick: (e) => {
+      speak(c.en); sfx('good');
+      done.add(c.id); e.currentTarget.classList.add('on');
       order.textContent = `👏 ${c.en}`;
-      sfx('good'); confetti(20);
       document.dispatchEvent(new Event('mia-read'));
-      if (star3) {
-        star3.classList.remove('spin', 'jump', 'wave', 'kiss');
-        void star3.offsetWidth;
-        if (c.id === 'spin' && getView()) getView().spin();
-        else if (c.id === 'happy' || c.id === 'sad') { look.mood = c.id; redress(); }
-        else star3.classList.add(c.id);
-      }
       if (done.size >= 3) finish.hidden = false;
-    };
-    const mic = h('button', { type: 'button', class: 'btn primary wide', onclick: async () => {
-      if (hearing) return;
-      mic.textContent = '👂 Đang nghe… đọc to lên Mia!';
-      let heard = [];
-      try { hearing = listen(); heard = await hearing.promise; } catch { canHear = false; }
-      hearing = null;
-      if (mine !== alive) return;
-      mic.textContent = '🎤 Bấm rồi đọc to';
-      if (!canHear) { mic.hidden = true; order.textContent = 'Chưa dùng được micro: đọc to rồi bấm vào lệnh nhé'; return; }
-      const found = matchCommand(heard, COMMANDS);
-      if (found) obey(found);
-      else order.textContent = '🙉 Chưa nghe rõ, đọc lại nhé!';
-    } }, '🎤 Bấm rồi đọc to');
-    mic.hidden = !canHear;
-    // Bấm thẻ: nghe mẫu. Máy không có micro thì đọc to rồi bấm, nhân vật vẫn làm theo.
-    const cards = new Map(COMMANDS.map((c) => [c.id, h('button', { type: 'button', class: 'tile', onclick: () => { speak(c.en); if (!canHear || mom) obey(c); } },
-      h('span', { class: 'tile-emo' }, c.icon), h('small', {}, c.en))]));
-    finish.append(mom ? main('🏅 Mia chấm điểm cho mẹ', () => { hearing?.abort(); praise('mia'); })
-      : main('✔ Xong, cô giáo giỏi quá!', () => { hearing?.abort(); home(); }));
-    frame(mom ? '🎤 Mia ra lệnh cho mẹ' : '🎤 Mia làm cô giáo', order, stage,
-      h('p', { class: 'muted' }, canHear && !mom ? 'Bấm micro rồi đọc một lệnh. Chưa biết đọc thì bấm vào thẻ để nghe.' : 'Bấm vào thẻ để nghe, rồi đọc to lại. Đủ 3 lệnh là xong.'),
-      mic, h('div', { class: 'tiles' }, [...cards.values()]), finish);
+    } }, h('span', { class: 'tile-emo' }, c.icon), h('small', {}, c.en)));
+    frame('🎤 Mia ra lệnh cho mẹ', order,
+      h('p', { class: 'mom-stage' }, '💃 Mẹ đứng lên, nghe Mia ra lệnh rồi làm theo!'),
+      h('p', { class: 'muted' }, 'Bấm vào thẻ để nghe, rồi đọc to lại. Đủ 3 lệnh là xong.'),
+      h('div', { class: 'tiles' }, cards), finish);
   }
 
   home();

@@ -743,6 +743,42 @@ button.friend-cell:disabled { cursor: default; opacity: 1; }
 .judge-bench { display: flex; justify-content: center; gap: 18px; }
 .judge-face { display: inline-grid; place-items: center; width: 30px; height: 30px; }
 .judge-bench .judge-face { width: 52px; height: 52px; }
+/* Đang chọn đồ thì hình bé đứng yên trên đầu màn hình, cuộn tủ đồ vẫn thấy bé thay đồ. */
+.fashion .runway.closet { position: sticky; top: calc(4px + env(safe-area-inset-top)); z-index: 20; box-shadow: 0 8px 14px #4a2d6b40; }
+.fashion .runway.closet .doll3d.turnable { touch-action: pan-y; }
+/* ---- Lớp học siêu quậy ---- */
+.class-room { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; min-height: 170px; padding: 34px 8px 14px; margin: 8px 0; border-radius: 22px; background: linear-gradient(#cdeeff 0 68%, #d9a066 68%); }
+.pupil { position: relative; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
+.pupil-body { display: block; width: 84px; max-width: 100%; margin: 0 auto; }
+.pupil-body svg { display: block; width: 100%; height: auto; }
+.pupil-body .emo { display: block; font-size: 4rem; }
+.pupil i { position: absolute; top: -30px; left: 0; right: 0; font-style: normal; font-size: .95rem; font-weight: 900; color: #a3286a; }
+.pupil.do-jump .pupil-body { animation: do-jump .6s ease-out infinite; }
+.pupil.do-spin .pupil-body { animation: do-spin .8s linear infinite; }
+.pupil.do-dance .pupil-body { animation: do-dance .7s ease-in-out infinite alternate; }
+.pupil.do-sleep .pupil-body { transform: rotate(80deg) translateX(12px); transition: transform .4s; }
+.pupil.do-sit .pupil-body { transform: translateY(18px) scale(1.2, .6); transition: transform .3s; }
+.pupil.do-shake .pupil-body { animation: do-shake .16s linear infinite; }
+.class-room.four { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.class-room.four .pupil-body { width: 66px; }
+.class-room.big { row-gap: 40px; min-height: 260px; }
+.pupil.do-clap .pupil-body { animation: do-clap .35s ease-in-out infinite alternate; }
+.pupil.do-fly .pupil-body { animation: do-fly 1.1s ease-in-out infinite alternate; }
+.pupil.do-cry .pupil-body { filter: hue-rotate(160deg) saturate(.7); animation: do-shake .5s linear infinite; }
+.pupil.do-laugh .pupil-body { animation: do-laugh .3s ease-in-out infinite alternate; }
+.pupil.do-run .pupil-body { animation: do-run .45s linear infinite alternate; }
+.pupil.do-hide .pupil-body { transform: translateY(30px) scale(.55); opacity: .35; transition: .3s; }
+@keyframes do-clap { from { transform: scale(1, 1); } to { transform: scale(.75, 1.1); } }
+@keyframes do-fly { from { transform: translateY(-14px) rotate(-8deg); } to { transform: translateY(-46px) rotate(8deg); } }
+@keyframes do-laugh { from { transform: rotate(-9deg) scale(1.05); } to { transform: rotate(9deg) scale(1.18); } }
+@keyframes do-run { from { transform: translateX(-18px) skewX(14deg); } to { transform: translateX(18px) skewX(14deg); } }
+@keyframes do-jump { 50% { transform: translateY(-34px); } }
+@keyframes do-spin { to { transform: rotateY(360deg); } }
+@keyframes do-dance { from { transform: translateX(-12px) rotate(-18deg); } to { transform: translateX(12px) rotate(18deg); } }
+@keyframes do-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.class-card { display: grid; justify-items: center; width: 100%; border: 0; border-radius: 22px; padding: 8px; font: inherit; background: #fff1c2; color: #7a4a00; cursor: pointer; }
+.class-card span { font-size: 3rem; line-height: 1.1; }
+.class-card b { font-size: 1.8rem; }
 .judge-face svg { width: 100%; height: 100%; }
 .judge-face .emo { font-size: 1.4rem; }
 .judge-bench .emo { font-size: 2.4rem; }

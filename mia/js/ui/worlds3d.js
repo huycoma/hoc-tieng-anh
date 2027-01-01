@@ -319,7 +319,7 @@ const SCENES = {
     else {
       const mic = h('button', { class: 'btn mic', type: 'button', onclick: () => {
         if (isOver()) return;
-        const session = listenKid();
+        const session = listenKid({ enough: (list) => matchSpeech(word.en, list.map((x) => x.transcript)) });
         setRecognition(session);
         mic.classList.add('listening');
         status.textContent = `👂 ${KID} đọc đi, máy đang nghe…`;

@@ -6,6 +6,7 @@ import { defaultState } from '../js/core/state.js';
 import { hasPalArt } from '../js/ui/pals.js';
 import { makeWishes, wishMet } from '../js/core/wish.js';
 import { matchCommand } from '../js/core/reading.js';
+import { planClass, LEVELS, ACTIONS } from '../js/core/classroom.js';
 
 const T = new Date(2026, 11, 23, 9).getTime();
 
@@ -85,7 +86,7 @@ test('Vương Quốc Mây được mở lại đúng một lần', () => {
 
 test('giám khảo có sở thích: đòi món đã mở, làm đúng thì điểm cao hẳn', () => {
   const item = (name, need) => [name, [], null, need];
-  const wardrobe = Object.fromEntries(['color', 'dress', 'hair', 'shoes', 'neck', 'phones', 'extra']
+  const wardrobe = Object.fromEntries(['color', 'dress', 'hair', 'shoes', 'neck', 'phones', 'extra', 'hat']
     .map((g) => [g, { items: [item('nothing'), item('gone'), item('pearls'), item('sandals'), item('crown', 12)] }]));
   const wishes = makeWishes(wardrobe, 0);
   assert.equal(new Set(wishes.map((w) => w.group)).size, 3);
@@ -104,6 +105,24 @@ test('Mia đọc lệnh: nhận đúng lệnh, nói lung tung thì không', () =
   assert.equal(matchCommand([], commands), null);
 });
 
+test('lớp học: đủ số lệnh, đúng số bạn nghịch, lệnh không lặp liền, càng lên càng khó', () => {
+  assert.equal(LEVELS.length, 10);
+  for (const level of LEVELS) {
+    assert.ok(level.words <= ACTIONS.length && level.bad < level.pupils);
+    for (let n = 0; n < 20; n++) {
+      const plan = planClass(level);
+      assert.equal(plan.length, level.rounds);
+      assert.equal(plan.filter((r) => r.naughty.length).length, Math.round(level.rounds * 0.65));
+      plan.forEach((r, i) => {
+        assert.ok(r.naughty.length <= level.bad);
+        assert.equal(new Set(r.naughty).size, r.naughty.length);
+        assert.ok(r.naughty.every((k) => k < level.pupils));
+        assert.ok(r.wrong.every((a) => a !== r.action));
+        if (i) assert.notEqual(r.action, plan[i - 1].action);
+      });
+    }
+  }
+});
 test('thời trang thưởng 2 cá, 3 lần mỗi ngày', () => {
   const s = defaultState();
   assert.deepEqual([1, 2, 3, 4].map(() => P.finishStyle(s, T)), [2, 2, 2, 0]);

@@ -1,5 +1,5 @@
 // Sở thích của giám khảo: mỗi bạn đòi một màu tóc hay món đồ bằng tiếng Anh, bé nghe hiểu rồi chọn cho đúng.
-const GROUPS = ['color', 'dress', 'hair', 'shoes', 'neck', 'phones', 'extra'];
+const GROUPS = ['color', 'dress', 'hair', 'shoes', 'neck', 'phones', 'extra', 'hat'];
 // Món bé mặc sẵn từ đầu thì không đòi, vì không cần chọn cũng đúng.
 const START = { color: 0, dress: 0, hair: 3, shoes: 0 };
 
@@ -11,9 +11,14 @@ const VI = {
   pearls: 'vòng ngọc trai', 'flower lei': 'vòng hoa', 'red bow tie': 'nơ đỏ', diamond: 'mặt dây kim cương',
   'pink headphones': 'tai nghe hồng', 'cat headphones': 'tai nghe tai mèo',
   backpack: 'ba lô', balloon: 'bóng bay', crown: 'vương miện', 'magic wand': 'đũa phép',
+  'sunflower dress': 'váy hướng dương', 'mermaid dress': 'váy tiên cá', pajamas: 'đồ ngủ', 'chef apron': 'tạp dề đầu bếp', 'doctor coat': 'áo bác sĩ', 'police uniform': 'đồ cảnh sát', 'galaxy dress': 'váy ngân hà', 'wedding dress': 'váy cưới',
+  'red shoes': 'giày đỏ', 'ballet shoes': 'giày múa', 'rain boots': 'ủng đi mưa', 'snow boots': 'ủng đi tuyết', 'roller skates': 'giày trượt',
+  'teddy bear': 'gấu bông', 'ice cream': 'cây kem', umbrella: 'cái ô', flowers: 'bó hoa', handbag: 'túi xách',
+  'sun hat': 'mũ rộng vành', 'pink cap': 'mũ lưỡi trai hồng', 'party hat': 'mũ sinh nhật', beanie: 'mũ len', 'bunny ears': 'tai thỏ', 'flower crown': 'vòng hoa đội đầu', 'big bow': 'nơ to', 'chef hat': 'mũ đầu bếp', 'police cap': 'mũ cảnh sát', 'witch hat': 'mũ phù thủy', 'unicorn horn': 'sừng kỳ lân', tiara: 'vương miện công chúa',
+  scarf: 'khăn quàng', 'heart necklace': 'dây chuyền trái tim', medal: 'huy chương',
 };
 
-const article = (name) => (/(s|hair)$/.test(name) ? '' : /^[aeiou]/.test(name) ? 'an ' : 'a ');
+const article = (name) => (/(s|hair|ice cream|pajamas|flowers)$/.test(name) && !/dress/.test(name) ? '' : /^[aeiou]/.test(name) ? 'an ' : 'a ');
 
 function sentence(group, name) {
   if (group === 'color') return `I like ${name} hair!`;

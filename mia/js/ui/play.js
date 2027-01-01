@@ -30,8 +30,11 @@ export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep
     const actions = h('div');
     const goNext = () => { stopListening(); i++; if (i < words.length) say(); else onDone(); };
     const nextLabel = i + 1 < words.length ? 'Từ tiếp theo →' : 'Sang viết từ ✏️';
-    // Sau 3 lần chưa được thì cho đi tiếp, để bé không bị kẹt.
-    const missed = () => { if (++tries >= 3) actions.replaceChildren(next(nextLabel, goNext)); };
+    // Đọc chưa được 2 lần, hoặc máy không nghe thấy gì, thì cho đi tiếp ngay để bé không bực.
+    const skip = () => actions.replaceChildren(next('✅ Con đọc rồi, đi tiếp', goNext));
+    const missed = () => { if (++tries >= 2) skip(); };
+    const right = (target, heard) => scoreReading(target, heard).score >= 70
+      || (target === w.en && matchSpeech(w.en, heard.map((x) => x.transcript)));
     const manual = (note) => {
       status.textContent = note;
       actions.replaceChildren(next('✅ Con đọc rồi', goNext));
@@ -44,20 +47,22 @@ export function sayAndSpell(root, { words, mode = 'say', start = 0, tabs, onStep
       h('p', { class: 'muted' }, `Máy nghe là: "${result.heard}". Xanh là đúng, vàng là gần đúng, đỏ là cần đọc lại. Chạm vào từ để nghe.`));
     const buttons = [];
     const record = async (target, button, label) => {
+      // Đang nghe mà bấm lần nữa: chấm luôn, không phải chờ.
+      if (button.classList.contains('listening')) { recognition?.finish(); return; }
       stopListening();
-      const session = listen();
+      const session = listen({ enough: (heard) => (target === w.en ? right(target, heard) : scoreReading(target, heard).score >= 90) });
       recognition = session;
-      buttons.forEach((b) => { b.disabled = true; });
+      buttons.forEach((b) => { b.disabled = b !== button; });
       button.classList.add('listening');
-      button.textContent = '👂 Đang nghe…';
+      button.textContent = '👂 Đang nghe… (bấm khi đọc xong)';
       status.textContent = `${KID} đọc đi, máy đang nghe…`;
       board.replaceChildren();
       try {
         const heard = await session.promise;
         if (!button.isConnected || recognition !== session) return;
         if (!heard.length) {
-          status.textContent = 'Máy chưa nghe thấy. Đưa máy gần miệng, chỗ yên tĩnh, rồi bấm đọc lại nhé.';
-          missed();
+          status.textContent = `Máy chưa nghe thấy, không phải tại ${KID} đâu. Bấm đọc lại, hoặc đi tiếp nhé.`;
+          skip();
         } else {
           const result = scoreReading(target, heard);
           const isWord = target === w.en;
