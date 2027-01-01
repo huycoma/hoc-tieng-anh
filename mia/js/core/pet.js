@@ -12,10 +12,10 @@ export const QUIZ_PER_DAY = 5;
 export const PATS_PER_FISH = 10;
 export const PAT_FISH_PER_DAY = 3;
 export const EGG_COST = 6;
-export const FISHING_PER_DAY = 3;
+export const FISHING_PER_DAY = 5;
 export const PARTY_PER_DAY = 3;
 export const HUNT_PER_DAY = 3;
-export const FISH_GOALS = [8, 12, 16, 20]; // điểm cần để mở màn câu cá kế tiếp (màn 1 -> 2, 2 -> 3...)
+export const FISH_GOALS = [8, 12, 16, 20, 22, 25, 28, 32, 36]; // điểm cần để mở màn câu cá kế tiếp (màn 1 -> 2, 2 -> 3...)
 const EGG_REFUND = [2, 4, 8]; // trứng ra bạn đã có thì được hoàn cá
 /** Bạn thú ấp ra từ trứng. tier: 0 thường, 1 hiếm, 2 siêu hiếm. */
 export const FRIENDS = [
@@ -82,10 +82,39 @@ export function finishCook(state, stars, now = Date.now()) {
   return fish;
 }
 
-/** Điểm 7-10 của từng giám khảo, và số sao 2-5. */
-export function judge({ match, poses, hearts }) {
+/**
+ * Điểm của từng giám khảo. Có sở thích (met): 5 điểm, đúng ý +3, diễn tốt +2, được 1-5 sao.
+ * Không có (mèo diễn): 7-10 điểm, 2-5 sao.
+ */
+export function judge({ match, poses, hearts, met }) {
+  if (met) {
+    const bonus = [match, poses, Math.floor(hearts / 3)].map((n) => Math.min(2, Math.floor(n / 2)));
+    const scores = bonus.map((b, k) => 5 + (met[k] ? 3 : 0) + b);
+    return { scores, stars: Math.max(1, Math.min(5, Math.round(scores.reduce((a, b) => a + b, 0) / 3) - 5)) };
+  }
   const scores = [7 + Math.min(3, match), 7 + Math.min(3, poses), 7 + Math.min(3, Math.floor(hearts / 4))];
   return { scores, stars: Math.max(2, Math.min(5, Math.round(scores.reduce((a, b) => a + b, 0) / 3) - 5)) };
+}
+
+/** Ban giám khảo có sẵn; bé đổi được bằng Tiên Hoa hoặc các bạn đã ấp ra. */
+export const JUDGES_DEFAULT = ['panda-bow', 'ballerina', 'frog-prince'];
+
+export const judgePool = (state) => [...new Set([...JUDGES_DEFAULT, 'fairy', ...ensurePet(state).friends])]
+  .filter((id) => FRIENDS.some((f) => f.id === id));
+
+/** Luôn đủ 3 giám khảo khác nhau, thiếu thì lấy bạn có sẵn bù vào. */
+export function judgesOf(state) {
+  const pool = judgePool(state);
+  const picked = (ensurePet(state).judges || []).filter((id) => pool.includes(id));
+  return [...new Set([...picked, ...JUDGES_DEFAULT])].slice(0, 3);
+}
+
+/** Mời thêm một bạn làm giám khảo: bạn được mời lâu nhất nghỉ. */
+export function pickJudge(state, id) {
+  const now = judgesOf(state);
+  if (now.includes(id) || !judgePool(state).includes(id)) return false;
+  ensurePet(state).judges = [...now.slice(1), id];
+  return true;
 }
 
 export const COVERS_MAX = 6;
@@ -190,6 +219,8 @@ function touchDay(state, now) {
   pet.streak = pet.lastDay && daysBetween(pet.lastDay, day) === 1 ? pet.streak + 1 : 1;
   pet.best = Math.max(pet.best || 0, pet.streak);
   pet.lastDay = day;
+  // Giữ các ngày đã học gần đây để phần Người lớn đếm thi đua trong tuần.
+  pet.days = [...(pet.days || []), day].slice(-30);
 }
 
 export function noteAnswer(state, ok, now = Date.now()) {

@@ -646,18 +646,30 @@ function huntGame(ctx, back) {
 }
 // Vật phẩm dưới biển. p = điểm, w = độ hay gặp (chỉ có ở màn từ lv trở lên).
 const SEA = {
-  fish: { e: '🐟', p: 1, w: 5, lv: 1 }, tropical: { e: '🐠', p: 1, w: 4, lv: 1 }, puffer: { e: '🐡', p: 2, w: 2, lv: 2 },
-  star: { e: '🌟', p: 5, w: 1, lv: 1 }, boot: { e: '🥾', p: -1, w: 2, lv: 1 }, shark: { e: '🦈', p: -3, w: 2, lv: 3 },
-  diamond: { e: '💎', p: 10, w: 1, lv: 3, rare: true }, clock: { e: '⏰', p: 0, w: 1, lv: 2, power: 'time' }, net: { e: '🥅', p: 0, w: 1, lv: 4, power: 'net' },
+  fish: { e: '🐟', en: 'fish', p: 1, w: 5, lv: 1 }, tropical: { e: '🐠', en: 'tropical fish', p: 1, w: 4, lv: 1 }, puffer: { e: '🐡', en: 'puffer fish', p: 2, w: 2, lv: 2 },
+  star: { e: '🌟', en: 'star', p: 5, w: 1, lv: 1 }, boot: { e: '🥾', en: 'boot', p: -1, w: 2, lv: 1 }, shark: { e: '🦈', en: 'shark', p: -3, w: 2, lv: 3 },
+  diamond: { e: '💎', en: 'diamond', p: 10, w: 1, lv: 3, rare: true }, clock: { e: '⏰', en: 'clock', p: 0, w: 1, lv: 2, power: 'time' }, net: { e: '🥅', en: 'net', p: 0, w: 1, lv: 4, power: 'net' },
+  crab: { e: '🦀', en: 'crab', p: 3, w: 2, lv: 6 }, octopus: { e: '🐙', en: 'octopus', p: 4, w: 2, lv: 6 },
+  shrimp: { e: '🦐', en: 'shrimp', p: 3, w: 2, lv: 7 }, turtle: { e: '🐢', en: 'turtle', p: -2, w: 1, lv: 7 },
+  whale: { e: '🐳', en: 'whale', p: 8, w: 1, lv: 8, rare: true }, dolphin: { e: '🐬', en: 'dolphin', p: 6, w: 1, lv: 9 },
+  crown: { e: '👑', en: 'crown', p: 15, w: 0.6, lv: 10, rare: true },
 };
+// Từ màn 6: bắt đúng con mèo đòi (bằng tiếng Anh) thì được thêm điểm.
+const HUNT_LEVEL = 6;
+const HUNT_BONUS = 5;
 const FISH_LEVELS = [
   { n: 1, name: 'Bãi cạn', icon: '🏖️', secs: [4.8, 6.4], spawn: 950, time: 30 },
   { n: 2, name: 'Rạn san hô', icon: '🪸', secs: [4.0, 5.4], spawn: 850, time: 30 },
   { n: 3, name: 'Biển sâu', icon: '🌊', secs: [3.4, 4.8], spawn: 780, time: 30 },
   { n: 4, name: 'Kho báu', icon: '🏴‍☠️', secs: [3.0, 4.4], spawn: 700, time: 30 },
   { n: 5, name: 'Vực thẳm', icon: '🌌', secs: [2.5, 3.8], spawn: 620, time: 35 },
+  { n: 6, name: 'Đảo cua', icon: '🦀', secs: [2.8, 4.0], spawn: 640, time: 35 },
+  { n: 7, name: 'Vịnh rùa', icon: '🐢', secs: [2.7, 3.9], spawn: 620, time: 35 },
+  { n: 8, name: 'Biển cá voi', icon: '🐳', secs: [2.5, 3.7], spawn: 600, time: 40 },
+  { n: 9, name: 'Vịnh cá heo', icon: '🐬', secs: [2.4, 3.6], spawn: 580, time: 40 },
+  { n: 10, name: 'Cung điện biển', icon: '👑', secs: [2.3, 3.5], spawn: 560, time: 40 },
 ];
-const SEA_NOTES = ['💎 Hộp kim cương: +10 điểm (từ màn 3)', '🥅 Lưới to: lần thả kế tiếp vớt cả đàn cá (từ màn 4)', '⏰ Đồng hồ: thêm 5 giây (từ màn 2)', '🦈 Cá mập: trừ 3 điểm (từ màn 3)'];
+const SEA_NOTES = ['💎 Hộp kim cương: +10 điểm (từ màn 3)', '🥅 Lưới to: lần thả kế tiếp vớt cả đàn cá (từ màn 4)', '⏰ Đồng hồ: thêm 5 giây (từ màn 2)', '🦈 Cá mập: trừ 3 điểm (từ màn 3)', '🎯 Từ màn 6: mèo đòi con gì bằng tiếng Anh, bắt đúng được thêm 5 điểm', '🐢 Rùa: để bạn ấy bơi đi, bắt bị trừ 2 điểm (từ màn 7)'];
 
 /** Chọn màn câu cá. Đủ điểm mục tiêu ở màn cao nhất thì mở màn kế tiếp. */
 function fishingMenu(ctx, back) {
@@ -705,10 +717,20 @@ function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
   const svgBox = h('div', { class: 'rod-layer', 'aria-hidden': 'true' });
   const hint = h('p', { class: 'rod-hint' }, '👆 Bấm vào chỗ có cá để thả câu!');
   sea.append(h('div', { class: 'pier' }), pierCat, svgBox, hint);
+  const prey = kinds.filter((k) => k.p > 0);
+  let wanted = null;
+  const huntEl = h('button', { type: 'button', class: 'hunt', hidden: level.n < HUNT_LEVEL, onclick: () => wanted && speak(`Catch the ${wanted.en}!`) });
+  const newHunt = () => {
+    if (level.n < HUNT_LEVEL) return;
+    const others = prey.filter((k) => k !== wanted);
+    wanted = others[Math.floor(Math.random() * others.length)];
+    huntEl.textContent = `🎯 🔊 Catch the ${wanted.en}!`;
+    speak(`Catch the ${wanted.en}!`);
+  };
   const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
   ctx.root.replaceChildren(
     h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, `🎣 Màn ${level.n}: ${level.name}`), timeEl),
-    h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, netEl), sea));
+    h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, netEl), huntEl, sea));
 
   let draw = () => {};
   const layout = () => {
@@ -827,8 +849,13 @@ function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
       await tween(rest, 560);
       draw('');
       const texts = hits.map((p) => gain(p.kind));
-      pop(bigNet ? `Lưới to: ${hits.length} con!` : texts[0], tip.x, tip.y + 34);
+      // Đọc tên con vừa câu được để bé nhớ từ; đúng con đang tìm thì thưởng và đổi con khác.
+      const found = wanted && hits.some((p) => p.kind === wanted);
+      if (found) { score += HUNT_BONUS; scoreEl.textContent = `${score} điểm`; confetti(40); }
+      pop(found ? `Yes! +${HUNT_BONUS} 🎯` : bigNet ? `Lưới to: ${hits.length} con!` : texts[0], tip.x, tip.y + 34);
       cheer();
+      if (found) newHunt();
+      else if (!bigNet) speak(hits[0].kind.en);
     } else {
       await tween(rest, 380);
     }
@@ -845,7 +872,9 @@ function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
   const spawn = () => {
     if (stopped || !sea.isConnected) return;
     let roll = Math.random() * total;
-    const kind = kinds.find((k) => (roll -= k.w) < 0) || kinds[0];
+    const rolled = kinds.find((k) => (roll -= k.w) < 0) || kinds[0];
+    // Cho con đang tìm hiện ra thường hơn, để bé không phải chờ mãi.
+    const kind = wanted && Math.random() < 0.2 ? wanted : rolled;
     const dir = Math.random() < 0.5 ? 'l' : 'r';
     const [lo, hi] = level.secs;
     const secs = (kind.rare || kind.p >= 5 ? lo - 0.8 : lo) + Math.random() * (hi - lo);
@@ -859,7 +888,7 @@ function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
     if (left <= 0) finish();
   }, 1000);
   const spawner = setInterval(spawn, level.spawn);
-  requestAnimationFrame(() => { layout(); spawn(); });
+  requestAnimationFrame(() => { layout(); newHunt(); spawn(); });
 }
 /** Tiệc trà cùng Mimi: mèo nói món muốn ăn bằng tiếng Anh, bé nghe và chọn đúng món cho mèo. */
 function partyGame(ctx, back) {

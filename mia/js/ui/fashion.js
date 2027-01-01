@@ -2,6 +2,9 @@
 // ba giám khảo chấm điểm, rồi lên bìa tạp chí. Càng nhiều sao càng mở thêm đồ mới.
 import { h, speak, sfx, confetti, toast } from './dom.js';
 import * as P from '../core/pet.js';
+import { makeWishes, wishMet } from '../core/wish.js';
+import { matchCommand } from '../core/reading.js';
+import { listen, recognitionApi } from './listen.js';
 import { catSvg, itemIconHtml } from './catart.js';
 import { friendHtml, hasPalArt, palArt } from './pals.js';
 import { buildDoll, getView, VIEWS, NECK, HEAD_SCALE } from './doll3d.js';
@@ -267,6 +270,7 @@ export function fashionView(ctx, back) {
       h('div', { class: 'who' },
         h('button', { type: 'button', class: 'card', onclick: () => { setWho('girl'); const v = getView(); if (v) { v.yaw = 0; v.idle = true; } makeup(); } }, html('span', 'who-art who-girl', snapshot({ ...looks.girl, mood: 'happy', pet: false }, 330, 360, 0, [0, 70, 156])), h('b', {}, '👧 Bé')),
         h('button', { type: 'button', class: 'card', onclick: () => { setWho('cat'); makeup(); } }, html('span', 'who-art', catSvg('happy', Object.values(homeWear()))), h('b', {}, `🐱 ${pet().name}`))),
+      h('button', { type: 'button', class: 'btn soft wide', onclick: () => teacher('doll') }, '🎤 Mia làm cô giáo'),
       h('p', { class: 'muted' }, locked.length ? `🔒 Còn ${locked.length} món bí mật. Thêm ${locked[0][3] - total()} ⭐ nữa là mở món mới!` : '🏆 Bé đã mở hết tủ đồ!'),
       covers.length ? h('h3', {}, '📚 Tạp chí của bé') : '',
       shelf);
@@ -366,6 +370,38 @@ export function fashionView(ctx, back) {
       } }, html('span', 'pal-pic', friendHtml(f)), h('small', {}, f.name)))),
       list.length === 1 ? h('p', { class: 'muted' }, '🥚 Ấp trứng ở mục Bạn bè để có thêm bạn đi cùng nhé!') : ''];
   }
+  // Ban giám khảo: bé mời 3 bạn mình thích ngồi chấm.
+  let picking = false;
+  const friendOf = (id) => P.FRIENDS.find((f) => f.id === id);
+  const judgeFace = (id, cls = 'judge-face') => html('span', cls, friendHtml(friendOf(id)));
+  function judgePicker() {
+    const chosen = P.judgesOf(ctx.store.state);
+    const toggle = h('button', { type: 'button', class: `pill judge-toggle ${picking ? 'on' : ''}`, onclick: () => { picking = !picking; sfx('tap'); speak('Judges'); dressing(); } },
+      'Chọn ban giám khảo', chosen.map((id) => judgeFace(id)));
+    if (!picking) return [toggle];
+    return [toggle,
+      h('p', { class: 'muted' }, 'Bấm vào bạn muốn mời. Bạn được mời lâu nhất sẽ nghỉ.'),
+      h('div', { class: 'pal-row' }, P.judgePool(ctx.store.state).map((id) => {
+        const f = friendOf(id);
+        const on = chosen.includes(id);
+        return h('button', { type: 'button', class: `tile ${on ? 'on' : ''}`, 'aria-pressed': String(on), onclick: () => {
+          ctx.store.update((s) => { P.pickJudge(s, id); });
+          sfx('tap'); speak(`Hello, ${f.en}`); dressing();
+        } }, judgeFace(id, 'pal-pic'), h('small', {}, f.name));
+      }))];
+  }
+  // Điều giám khảo thích hôm nay; chỉ bé gái mới có (mèo mặc đồ cửa hàng).
+  let wishes = null;
+  function wishList() {
+    if (who !== 'girl') return '';
+    wishes ||= makeWishes(WARDROBE, total());
+    const chosen = P.judgesOf(ctx.store.state);
+    return h('div', { class: 'wishes' },
+      h('p', { class: 'muted' }, 'Giám khảo thích gì? Bấm để nghe, rồi chọn cho đúng nhé!'),
+      wishes.map((w, k) => h('button', { type: 'button', class: 'wish', onclick: () => { speak(w.en); } },
+        judgeFace(chosen[k]), h('b', {}, `🔊 ${w.en}`))),
+      h('button', { type: 'button', class: 'pill', onclick: () => toast(wishes.map((w) => w.vi).join(' · ')) }, '❓ Gợi ý tiếng Việt'));
+  }
   function dressing() {
     const groups = who === 'girl' ? Object.entries(WARDROBE).map(([id, g]) => [id, g.label, g.name]) : CAT_GROUPS;
     if (!groups.some(([id]) => id === group)) group = groups[0][0];
@@ -399,11 +435,12 @@ export function fashionView(ctx, back) {
       if (look.form && own) tiles.unshift(h('button', { type: 'button', class: `tile ${look[own] ? 'on' : ''}`, onclick: () => { look[own] = true; sfx('tap'); dressing(); } }, html('span', 'tile-emo', '✨'), h('small', {}, `Cấp ${look.form}`)));
     }
     const y = window.scrollY;
-    frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), stage,
+    frame(who === 'girl' ? '👗 Bước 2: Chọn đồ' : `👗 Chọn đồ cho ${pet().name}`, themeButton(), wishList(), stage,
       h('div', { class: 'closet-tabs' }, groups.map(([id, icon, label]) => h('button', { type: 'button', class: `pill ${id === group ? 'on' : ''}`, onclick: () => { group = id; dressing(); } }, h('span', {}, icon), label))),
       tiles.length ? h('div', { class: 'tiles' }, tiles) : h('p', { class: 'muted' }, `🛍️ Chưa có món nào ở ngăn này. Mua ở Cửa hàng thì món đó sẽ hiện ở đây.`),
       moodRow(([id, , word]) => { look.mood = id; sfx('tap'); speak(word); dressing(); }),
       ...companion(),
+      ...judgePicker(),
       main('✨ Lên sàn diễn', runway));
     window.scrollTo(0, y);
   }
@@ -431,7 +468,9 @@ export function fashionView(ctx, back) {
         score.textContent = `💖 ${hearts}`;
       } else { sfx('tap'); speak(word); }
     };
-    frame('✨ Bước 3: Sàn diễn', h('div', { class: 'row' }, order, score), stage,
+    frame('✨ Bước 3: Sàn diễn', h('div', { class: 'row' }, order, score),
+      h('div', { class: 'judge-bench', 'aria-label': 'Ban giám khảo' }, P.judgesOf(ctx.store.state).map((id) => judgeFace(id))),
+      stage,
       h('p', { class: 'muted' }, 'Nghe giám khảo gọi rồi bấm đúng dáng. Chạm vào tim bay lên để được cổ vũ!'),
       h('div', { class: 'poses' }, POSES.map((p) => h('button', { type: 'button', onclick: () => pose(p) }, h('span', {}, p[1]), p[2].replace('!', '')))),
       h('div', { class: 'pills moods' }, MOODS.map((m) => h('button', { type: 'button', class: 'pill', 'aria-label': m[2], onclick: () => emote(m) }, `${m[1]} ${m[2]}`))));
@@ -470,17 +509,20 @@ export function fashionView(ctx, back) {
 
   function results(poses, hearts) {
     const match = who === 'girl' ? themeMatch(look, theme.id) : Object.keys(catWear).length;
-    const { scores, stars } = P.judge({ match, poses, hearts });
+    const met = who === 'girl' && wishes ? wishes.map((w) => wishMet(look, w)) : null;
+    const { scores, stars } = P.judge({ match, poses, hearts, met });
     const data = { who, theme: theme.id, stars, look: structuredClone(look), wear: Object.values(catWear), face: who === 'cat' };
     const before = total();
     let fish = 0;
     ctx.store.update((s) => { fish = P.finishStyle(s); P.recordShow(s, data); });
     const fresh = Object.values(WARDROBE).flatMap((g) => g.items).filter((i) => i[3] > before && i[3] <= total());
-    const judges = [['panda-bow', 'Đẹp hợp chủ đề'], ['ballerina', 'Tạo dáng'], ['frog-prince', 'Khán giả']].map(([id, label], k) => {
+    const chosen = P.judgesOf(ctx.store.state);
+    const judges = ['Đẹp hợp chủ đề', 'Tạo dáng', 'Khán giả'].map((label, k) => {
       const board = h('b', { class: 'score-card' }, '?');
       const mine = alive;
       setTimeout(() => { if (alive !== mine + 1) return; board.textContent = scores[k]; board.classList.add('open'); sfx('good'); speak(String(scores[k])); }, 900 + k * 1100);
-      return h('div', { class: 'judge' }, board, html('span', '', friendHtml({ id })), h('small', {}, label));
+      return h('div', { class: 'judge' }, board, judgeFace(chosen[k], ''), h('small', {}, label),
+        met ? h('small', { class: `wish-result ${met[k] ? 'ok' : ''}` }, `${met[k] ? '✅' : '❌'} ${wishes[k].name}${wishes[k].group === 'color' ? ' hair' : ''}`) : '');
     });
     const reveal = h('div', { hidden: true });
     frame('🏆 Giám khảo chấm điểm', h('div', { class: 'judges' }, judges), reveal);
@@ -492,13 +534,94 @@ export function fashionView(ctx, back) {
       reveal.append(cover(data),
         h('p', { class: 'serve-say' }, `${'⭐'.repeat(stars)} ${words}${fish ? ` +${fish} 🐟` : ''}`),
         fresh.length ? h('p', { class: 'unlock' }, `🎁 Mở món mới: ${fresh.map((i) => i[0]).join(', ')}!`) : '',
+        h('button', { class: 'btn soft wide', type: 'button', onclick: () => praise('mom') }, '👩 Mẹ chấm điểm'),
         main('🔁 Diễn chủ đề mới', () => {
           theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-          looks = { girl: newLook(), cat: newLook() }; look = looks.girl; catWear = homeWear(); group = 'dress';
+          looks = { girl: newLook(), cat: newLook() }; look = looks.girl; catWear = homeWear(); group = 'dress'; wishes = null;
           home();
         }));
       sfx('win'); confetti(stars >= 5 ? 160 : 90); speak(words);
     }, 4400);
+  }
+
+  // ---- Mẹ chơi cùng: mẹ chấm Mia, rồi đổi vai mẹ diễn Mia chấm ----
+  const PRAISES = [['Beautiful!', 'Đẹp quá!'], ['Great job!', 'Giỏi lắm!'], ['I love your dress!', 'Thích cái váy quá!'], ['You are a star!', 'Đúng là ngôi sao!'], ['Try again!', 'Thử lại nhé!']];
+  function praise(judgeIs) {
+    const mom = judgeIs === 'mom';
+    let score = 0;
+    let words = '';
+    const board = h('b', { class: 'score-card big' }, '?');
+    const said = h('p', { class: 'serve-say' }, '');
+    const next = h('div', { hidden: true });
+    const update = () => {
+      board.textContent = score || '?';
+      said.textContent = words;
+      if (!score || !words) return;
+      board.classList.add('open');
+      next.hidden = false;
+    };
+    const scoreRow = h('div', { class: 'pills' }, [5, 6, 7, 8, 9, 10].map((n) => h('button', { type: 'button', class: 'pill', onclick: () => { score = n; sfx('good'); speak(String(n)); update(); } }, String(n))));
+    const wordRow = h('div', { class: 'pills' }, PRAISES.map(([en, vi]) => h('button', { type: 'button', class: 'pill', onclick: () => { words = en; speak(en); update(); } }, `${en} · ${vi}`)));
+    if (mom) next.append(h('p', {}, 'Mia trả lời: "Thank you, Mum!"'), main('🔄 Đổi vai: Mẹ diễn, Mia chấm', () => teacher('mom')));
+    else next.append(h('p', {}, 'Mẹ trả lời: "Thank you, Mia!"'), main('✔ Xong, chơi tiếp', home));
+    frame(mom ? '👩 Mẹ là giám khảo' : '👧 Mia là giám khảo',
+      h('p', { class: 'muted' }, mom ? 'Mẹ chọn điểm và một lời khen, đọc to cho Mia nghe.' : 'Mia chọn điểm, rồi đọc to lời nhận xét cho mẹ nghe.'),
+      board, said, scoreRow, wordRow, next);
+  }
+
+  // ---- Mia làm cô giáo: đọc to lệnh vào micro, người diễn làm theo ----
+  // actor: 'doll' là nhân vật trong game; 'mom' là mẹ đứng lên diễn thật.
+  const COMMANDS = [...POSES.map(([id, icon, word]) => ({ id, icon, en: word, key: id })),
+    { id: 'happy', icon: '😊', en: 'Be happy!', key: 'happy' }, { id: 'sad', icon: '😢', en: 'Be sad!', key: 'sad' }];
+  function teacher(actor) {
+    const mom = actor === 'mom';
+    if (!mom) { setWho('girl'); look.mood = 'happy'; }
+    const star3 = mom ? null : girl3d('model model-girl', VIEWS.full, false);
+    const stage = mom ? h('p', { class: 'mom-stage' }, '💃 Mẹ đứng lên, nghe Mia ra lệnh rồi làm theo!')
+      : h('div', { class: 'runway', style: `background:${theme.bg}` }, star3);
+    const done = new Set();
+    const order = h('div', { class: 'order' }, 'Your turn, teacher!');
+    const finish = h('div', { hidden: true });
+    let canHear = Boolean(recognitionApi());
+    let hearing = null;
+    const mine = alive + 1;
+    const obey = (c) => {
+      done.add(c.id);
+      cards.get(c.id).classList.add('on');
+      order.textContent = `👏 ${c.en}`;
+      sfx('good'); confetti(20);
+      document.dispatchEvent(new Event('mia-read'));
+      if (star3) {
+        star3.classList.remove('spin', 'jump', 'wave', 'kiss');
+        void star3.offsetWidth;
+        if (c.id === 'spin' && getView()) getView().spin();
+        else if (c.id === 'happy' || c.id === 'sad') { look.mood = c.id; redress(); }
+        else star3.classList.add(c.id);
+      }
+      if (done.size >= 3) finish.hidden = false;
+    };
+    const mic = h('button', { type: 'button', class: 'btn primary wide', onclick: async () => {
+      if (hearing) return;
+      mic.textContent = '👂 Đang nghe… đọc to lên Mia!';
+      let heard = [];
+      try { hearing = listen(); heard = await hearing.promise; } catch { canHear = false; }
+      hearing = null;
+      if (mine !== alive) return;
+      mic.textContent = '🎤 Bấm rồi đọc to';
+      if (!canHear) { mic.hidden = true; order.textContent = 'Chưa dùng được micro: đọc to rồi bấm vào lệnh nhé'; return; }
+      const found = matchCommand(heard, COMMANDS);
+      if (found) obey(found);
+      else order.textContent = '🙉 Chưa nghe rõ, đọc lại nhé!';
+    } }, '🎤 Bấm rồi đọc to');
+    mic.hidden = !canHear;
+    // Bấm thẻ: nghe mẫu. Máy không có micro thì đọc to rồi bấm, nhân vật vẫn làm theo.
+    const cards = new Map(COMMANDS.map((c) => [c.id, h('button', { type: 'button', class: 'tile', onclick: () => { speak(c.en); if (!canHear || mom) obey(c); } },
+      h('span', { class: 'tile-emo' }, c.icon), h('small', {}, c.en))]));
+    finish.append(mom ? main('🏅 Mia chấm điểm cho mẹ', () => { hearing?.abort(); praise('mia'); })
+      : main('✔ Xong, cô giáo giỏi quá!', () => { hearing?.abort(); home(); }));
+    frame(mom ? '🎤 Mia ra lệnh cho mẹ' : '🎤 Mia làm cô giáo', order, stage,
+      h('p', { class: 'muted' }, canHear && !mom ? 'Bấm micro rồi đọc một lệnh. Chưa biết đọc thì bấm vào thẻ để nghe.' : 'Bấm vào thẻ để nghe, rồi đọc to lại. Đủ 3 lệnh là xong.'),
+      mic, h('div', { class: 'tiles' }, [...cards.values()]), finish);
   }
 
   home();

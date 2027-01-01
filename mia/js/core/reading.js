@@ -47,6 +47,14 @@ function judge(target, said) {
   return { score, heard: said, tokens: texts.map((text, i) => ({ text, status: status[i] })) };
 }
 
+/** Bé vừa ra lệnh nào? commands: [{ key }], key là một từ. Không giống lệnh nào thì trả về null. */
+export function matchCommand(heard, commands) {
+  const said = heard.flatMap((x) => words(x.transcript));
+  const best = commands.map((c) => ({ c, like: Math.max(0, ...said.map((w) => similar(c.key, w))) }))
+    .sort((a, b) => b.like - a.like)[0];
+  return best && best.like >= 0.6 ? best.c : null;
+}
+
 export function levelOf(score) {
   if (score >= 90) return { text: 'Đọc hay quá!', tone: 'great' };
   if (score >= 70) return { text: 'Tốt lắm!', tone: 'good' };
