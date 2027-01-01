@@ -25,7 +25,7 @@ let tab = 'care';
 export function catFigure(state, extra = '') {
   const pet = P.ensurePet(state);
   const mood = P.mood(state);
-  setCatForm(P.catForm(state).form);
+  setCatForm(P.catForm(state).form, P.catKind(state));
   const size = Math.min(1.1, 0.9 + (P.level(state) - 1) * 0.04);
   const worn = Object.values(pet.wear).map((id) => P.ITEMS.find((x) => x.id === id)).filter(Boolean);
   const body = h('span', { class: 'cat-body', 'aria-hidden': 'true' });
@@ -215,7 +215,7 @@ export function petView(ctx) {
         if (result === 'full') return toast(`${pet.name} no rồi, lát nữa cho ăn nhé!`);
         if (result === 'none') return toast('Hết cá rồi. Làm nhiệm vụ hoặc học để kiếm cá nhé!');
         sfx('good');
-        const grown = P.FORMS.find((f) => f.lv > 1 && f.lv === P.level(state) && pet.fed % P.FED_PER_LEVEL === 0);
+        const grown = P.formsOf(state).find((f) => f.lv > 1 && f.lv === P.level(state) && pet.fed % P.FED_PER_LEVEL === 0);
         if (grown) {
           sfx('win');
           confetti(150);
@@ -230,7 +230,7 @@ export function petView(ctx) {
       } }, h('span', { class: 'prize-icon', 'aria-hidden': 'true' }, food.icon), h('b', {}, food.name), h('small', {}, `${food.cost} 🐟`));
       // Hành trình lớn lên: xem các hình đã mở và còn bao nhiêu bữa nữa; chạm để đổi qua lại.
       const now = P.catForm(state).form;
-      const forms = P.FORMS.map((f) => {
+      const forms = P.formsOf(state).map((f) => {
         const open = lv >= f.lv;
         const art = h('span', { class: 'form-art', 'aria-hidden': 'true' });
         art.innerHTML = catSvg('happy', [], null, f.form);
@@ -242,7 +242,24 @@ export function petView(ctx) {
           redraw();
         } }, art, h('b', {}, open ? f.name : '???'), h('small', {}, open ? `Cấp ${f.lv}` : `🔒 Cấp ${f.lv} · còn ${need} bữa`));
       });
+      // Bé chọn chăm bé mèo mình thích; mỗi bé lớn riêng.
+      const chooser = h('div', { class: 'cat-choose' }, P.CATS.map((c) => {
+        const info = P.catInfo(state, c.id);
+        const on = P.catKind(state) === c.id;
+        const art = h('span', { class: 'form-art', 'aria-hidden': 'true' });
+        art.innerHTML = catSvg('happy', info.wear, null, info.form, c.id);
+        return h('button', { class: `form-cell ${on ? 'on' : ''}`, type: 'button', 'aria-pressed': String(on), onclick: () => {
+          if (on) return;
+          change((s) => { P.switchCat(s, c.id); });
+          sfx('win');
+          speak(`Hello, ${info.name}!`);
+          next.flash = true;
+          redraw();
+        } }, art, h('b', {}, info.name), h('small', {}, `${on ? '💗 Đang chăm · ' : ''}cấp ${info.lv}`));
+      }));
       return [
+        h('h2', {}, '🐱 Bé chọn chăm mèo nào?'),
+        chooser,
         h('section', { class: 'card' },
           h('label', { class: 'row' }, 'Tên mèo: ', nameBox),
           h('div', { class: 'meters' },
@@ -320,7 +337,7 @@ export function petView(ctx) {
       const hunt = P.huntLeft(state);
       return [
         h('section', { class: 'card play-card' },
-          h('h3', {}, '👩‍🍳 Bếp của Mimi'),
+          h('h3', {}, `👩‍🍳 Bếp của ${pet.name}`),
           h('p', {}, `Tự cắt, nhào, nướng để làm pizza, bánh kem và kem cho ${pet.name} ăn! Nấu bao nhiêu cũng được, ${P.COOK_PER_DAY} món đầu mỗi ngày được thưởng 🐟.`),
           h('button', { class: 'btn primary wide', type: 'button', onclick: () => kitchenView(ctx, redraw) }, '▶ Vào bếp')),
         h('section', { class: 'card play-card' },
@@ -328,11 +345,11 @@ export function petView(ctx) {
           h('p', {}, `Chọn đồ cho bé hoặc cho ${pet.name} theo chủ đề rồi lên sàn diễn! ${P.STYLE_PER_DAY} lần đầu mỗi ngày được 2 🐟.`),
           h('button', { class: 'btn primary wide', type: 'button', onclick: () => fashionView(ctx, redraw) }, '▶ Đi diễn')),
         h('section', { class: 'card play-card' },
-          h('h3', {}, '🍰 Tiệc trà cùng Mimi'),
-          h('p', {}, 'Mimi nói món muốn ăn bằng tiếng Anh, bé nghe rồi chọn đúng món cho mèo nhé! 8 món, đúng 2 món được 1 🐟 (đúng hết thưởng thêm).'),
+          h('h3', {}, `🍰 Tiệc trà cùng ${pet.name}`),
+          h('p', {}, `${pet.name} nói món muốn ăn bằng tiếng Anh, bé nghe rồi chọn đúng món cho mèo nhé! 8 món, đúng 2 món được 1 🐟 (đúng hết thưởng thêm).`),
           h('button', { class: 'btn game wide', type: 'button', disabled: !party, onclick: () => partyGame(ctx, redraw) }, party ? `▶ Cùng chơi (còn ${party}/${P.PARTY_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
-          h('h3', {}, '🐭 Mimi bắt chuột'),
+          h('h3', {}, `🐭 ${pet.name} bắt chuột`),
           h('p', {}, 'Nghe từ tiếng Anh rồi đập đúng chuột đang cầm món đó! Đập trúng liên tiếp được combo, phô mai 🧀 được 5 điểm. Cứ 8 điểm được 1 🐟 (tối đa 5 🐟).'),
           h('button', { class: 'btn game wide', type: 'button', disabled: !hunt, onclick: () => huntGame(ctx, redraw) }, hunt ? `▶ Chơi (còn ${hunt}/${P.HUNT_PER_DAY} lượt hôm nay)` : 'Hết lượt hôm nay, mai chơi tiếp nhé')),
         h('section', { class: 'card play-card' },
@@ -536,6 +553,7 @@ function yarnGame(ctx, back) {
 
 /** Mimi bắt chuột: nghe từ tiếng Anh, đập đúng chuột đang cầm món đó. Đập trúng liên tiếp được combo, phô mai 🧀 được nhiều điểm. */
 function huntGame(ctx, back) {
+  const catName = ctx.store.state.pet.name;
   let ok = false;
   ctx.store.update((s) => { ok = P.startHunt(s); });
   if (!ok) return back();
@@ -565,7 +583,7 @@ function huntGame(ctx, back) {
   const grid = h('div', { class: 'hunt-grid' }, holes.map((x) => x.el));
   const stop = () => { stopped = true; clearInterval(clock); clearInterval(spawner); };
   ctx.root.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, '🐭 Mimi bắt chuột'), timeEl),
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: () => { stop(); ctx.busy(false); back(); } }, '✕ Thoát'), h('strong', {}, `🐭 ${catName} bắt chuột`), timeEl),
     h('section', { class: 'card center' }, h('div', { class: 'row' }, scoreEl, comboEl), prompt, grid));
 
   const newTarget = () => {
@@ -892,6 +910,7 @@ function fishingGame(ctx, back, level = FISH_LEVELS[0]) {
 }
 /** Tiệc trà cùng Mimi: mèo nói món muốn ăn bằng tiếng Anh, bé nghe và chọn đúng món cho mèo. */
 function partyGame(ctx, back) {
+  const catName = ctx.store.state.pet.name;
   let ok = false;
   ctx.store.update((s) => { ok = P.startParty(s); });
   if (!ok) return back();
@@ -912,7 +931,7 @@ function partyGame(ctx, back) {
   const info = h('strong', {}, `1/${ROUNDS}`);
   const exit = () => { stopped = true; ctx.busy(false); back(); };
   ctx.root.replaceChildren(
-    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: exit }, '✕ Thoát'), h('strong', {}, '🍰 Tiệc trà cùng Mimi'), info),
+    h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: exit }, '✕ Thoát'), h('strong', {}, `🍰 Tiệc trà cùng ${catName}`), info),
     h('section', { class: 'card center party' }, h('div', { class: 'party-table' }, cat, bubble), choices));
   const finish = () => {
     if (stopped) return;
@@ -925,7 +944,7 @@ function partyGame(ctx, back) {
     speak(correct === ROUNDS ? 'Perfect! Thank you!' : 'Yummy! Thank you!');
     ctx.root.replaceChildren(h('section', { class: 'card center pop' },
       h('p', { class: 'emoji bob' }, correct === ROUNDS ? '🏆' : '🍰'),
-      h('h2', {}, `Mimi ăn no rồi! ${correct}/${ROUNDS} món đúng`),
+      h('h2', {}, `${catName} ăn no rồi! ${correct}/${ROUNDS} món đúng`),
       h('p', { class: 'meaning' }, fish ? `+${fish} 🐟${correct === ROUNDS ? ' (đúng hết, thưởng thêm!)' : ''}` : 'Mình chơi lại để được cá nhé!'),
       h('button', { class: 'btn primary wide', type: 'button', onclick: back }, 'Về với mèo')));
   };
@@ -937,7 +956,7 @@ function partyGame(ctx, back) {
     mood('ok');
     const options = shuffle([word, ...shuffle(source.filter((w) => w.id !== word.id && w.emoji !== word.emoji)).slice(0, 2)]);
     bubble.replaceChildren(
-      h('small', {}, 'Mimi muốn ăn:'),
+      h('small', {}, `${catName} muốn ăn:`),
       h('b', {}, word.en),
       h('button', { class: 'btn soft', type: 'button', onclick: () => speak(word.en) }, '🔊 Nghe'));
     speak(`I want ${word.en}, please!`);
@@ -956,7 +975,7 @@ function partyGame(ctx, back) {
       } else {
         mood('hungry');
         sfx('bad');
-        bubble.replaceChildren(h('b', {}, `Mimi muốn ${word.en} (${word.vi})`));
+        bubble.replaceChildren(h('b', {}, `${catName} muốn ${word.en} (${word.vi})`));
         [...choices.children].forEach((c, k) => { if (options[k].id === word.id) c.classList.add('right'); });
       }
       at += 1;

@@ -55,6 +55,16 @@ export const WARDROBE = {
     ['police uniform', ['school'], () => '<path d="M46 112 H94 L96 150 H44Z" fill="#4c6ef5"/><path d="M44 150 H96 L100 188 H74 L70 166 L66 188 H40Z" fill="#1f2a5c"/><circle cx="56" cy="130" r="6" fill="#ffd43b"/>'],
     ['galaxy dress', ['party', 'princess'], () => gown('#1c1650', `${star(54, 154, '#74c0fc')}${star(88, 172, '#f783ac')}${star(68, 186, '#ffe27a')}${star(70, 132, '#fff', 5)}`, 116), 100],
     ['wedding dress', ['princess'], () => gown('#ffffff', dots([[54, 162], [86, 170], [70, 188]], '#ffd6e7', 6), 124), 130],
+    ['cherry dress', ['party', 'school'], () => gown('#fff5f5', dots([[56, 146], [84, 158], [64, 178], [90, 182], [46, 182]], '#e03131', 5))],
+    ['raincoat', ['school'], () => '<path d="M48 112 H92 L104 186 H36Z" fill="#ffd43b" stroke="#f08c00" stroke-width="2"/><path d="M70 114 V186" stroke="#f08c00" stroke-width="3"/>'],
+    ['winter coat', ['school', 'princess'], () => '<path d="M46 112 H94 L100 178 H40Z" fill="#c92a2a"/><path d="M40 176 H100" stroke="#fff" stroke-width="9"/><path d="M70 114 V172" stroke="#fff" stroke-width="5"/>'],
+    ['hoodie', ['school', 'beach'], () => '<path d="M44 112 H96 L98 158 H42Z" fill="#845ef7"/><path d="M48 158 H92 L94 198 H74 L70 170 L66 198 H46Z" fill="#364fc7"/><path d="M54 140 H86 V156 H54Z" fill="#b197fc"/>'],
+    ['tennis outfit', ['beach', 'school'], () => '<path d="M48 112 H92 L90 148 H50Z" fill="#fff" stroke="#c5cbe0"/><path d="M50 146 H90 L104 170 H36Z" fill="#37b24d"/>'],
+    ['hula skirt', ['beach', 'party'], () => '<path d="M52 112 H88 L86 132 H54Z" fill="#ff6fa8"/><path d="M50 148 L34 186 M60 148 L52 192 M70 148 V194 M80 148 L88 192 M90 148 L106 186" stroke="#82c91e" stroke-width="7" stroke-linecap="round"/>'],
+    ['astronaut suit', ['school', 'party'], () => '<path d="M44 112 H96 L98 154 H92 L94 198 H74 L70 164 L66 198 H46 L48 154 H42Z" fill="#f1f3f5" stroke="#adb5bd" stroke-width="2"/><rect x="58" y="126" width="24" height="16" rx="3" fill="#4dabf7"/>'],
+    ['pilot uniform', ['school'], () => '<path d="M46 112 H94 L96 152 H44Z" fill="#1c3d7a"/><path d="M46 152 H94 L96 198 H74 L70 166 L66 198 H44Z" fill="#14284f"/><path d="M70 114 V134" stroke="#fff" stroke-width="6"/><path d="M52 128 H64 M76 128 H88" stroke="#ffd43b" stroke-width="5"/>'],
+    ['butterfly dress', ['party', 'princess'], () => gown('#15aabf', `<path d="M70 160 C50 140 42 172 66 170 C48 184 66 192 70 174 C74 192 92 184 74 170 C98 172 90 140 70 160Z" fill="#ffd8f0"/>`, 104)],
+    ['ice cream dress', ['party', 'beach'], () => '<path d="M50 112 H90 L94 144 H46Z" fill="#ff8fc3"/><path d="M46 142 H94 L102 172 H38Z" fill="#fff3bf"/><path d="M38 170 H102 L112 200 H28Z" fill="#96f2d7"/>'],
   ] },
   hair: { label: '💇', name: 'Kiểu tóc', view: '6 0 128 140', items: [
     ['long hair', [], (c) => `<path d="M30 70 Q24 10 70 10 Q116 10 110 70 L116 134 Q100 140 98 100 L42 100 Q40 140 24 134Z" fill="${c}"/>`],
@@ -229,7 +239,7 @@ export function fashionView(ctx, back) {
   const total = () => pet().styleStars || 0;
   // Bé và mèo mỗi người một bộ trang điểm riêng.
   // Bé lớn lên cùng hình mèo đang chọn: tóc, váy và trang sức theo cấp.
-  const form = P.catForm(ctx.store.state).form;
+  const form = P.girlForm(ctx.store.state);
   let looks = { girl: { ...newLook(), ...(form ? { form, gown: true, tint: true } : {}) }, cat: newLook() };
   let look = looks.girl;
   // Mèo chỉ mặc được đồ đã mua ở cửa hàng, vào sàn diễn với đúng bộ đang mặc ở nhà.
@@ -540,7 +550,7 @@ export function fashionView(ctx, back) {
     return h('div', { class: `magazine ${small ? 'small' : ''}`, style: `background:${t.bg}` },
       h('b', {}, 'MIA STAR'),
       data.who === 'cat'
-        ? html('div', 'mag-cat', `${catSvg('happy', data.wear, data.face ? data.look : null)}${data.face && data.look.pet ? `<div class="mag-pal">${friendHtml(palOf(data.look))}</div>` : ''}`)
+        ? html('div', 'mag-cat', `${catSvg('happy', data.wear, data.face ? data.look : null, undefined, data.kind || 'mimi')}${data.face && data.look.pet ? `<div class="mag-pal">${friendHtml(palOf(data.look))}</div>` : ''}`)
         : html('div', 'mag-girl', photo(upgrade(data.look))),
       h('small', {}, `${t.en} ${'⭐'.repeat(data.stars)}`));
   }
@@ -549,7 +559,7 @@ export function fashionView(ctx, back) {
     const match = who === 'girl' ? themeMatch(look, theme.id) : Object.keys(catWear).length;
     const met = who === 'girl' && wishes ? wishes.map((w) => wishMet(look, w)) : null;
     const { scores, stars } = P.judge({ match, poses, hearts, met });
-    const data = { who, theme: theme.id, stars, look: structuredClone(look), wear: Object.values(catWear), face: who === 'cat' };
+    const data = { who, kind: P.catKind(ctx.store.state), theme: theme.id, stars, look: structuredClone(look), wear: Object.values(catWear), face: who === 'cat' };
     const before = total();
     let fish = 0;
     ctx.store.update((s) => { fish = P.finishStyle(s); P.recordShow(s, data); });

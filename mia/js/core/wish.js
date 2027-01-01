@@ -16,6 +16,7 @@ const VI = {
   'teddy bear': 'gấu bông', 'ice cream': 'cây kem', umbrella: 'cái ô', flowers: 'bó hoa', handbag: 'túi xách',
   'sun hat': 'mũ rộng vành', 'pink cap': 'mũ lưỡi trai hồng', 'party hat': 'mũ sinh nhật', beanie: 'mũ len', 'bunny ears': 'tai thỏ', 'flower crown': 'vòng hoa đội đầu', 'big bow': 'nơ to', 'chef hat': 'mũ đầu bếp', 'police cap': 'mũ cảnh sát', 'witch hat': 'mũ phù thủy', 'unicorn horn': 'sừng kỳ lân', tiara: 'vương miện công chúa',
   scarf: 'khăn quàng', 'heart necklace': 'dây chuyền trái tim', medal: 'huy chương',
+  'cherry dress': 'váy anh đào', raincoat: 'áo mưa', 'winter coat': 'áo ấm mùa đông', hoodie: 'áo nỉ có mũ', 'tennis outfit': 'đồ chơi tennis', 'hula skirt': 'váy cỏ', 'astronaut suit': 'đồ phi hành gia', 'pilot uniform': 'đồ phi công', 'butterfly dress': 'váy bướm', 'ice cream dress': 'váy kem',
 };
 
 const article = (name) => (/(s|hair|ice cream|pajamas|flowers)$/.test(name) && !/dress/.test(name) ? '' : /^[aeiou]/.test(name) ? 'an ' : 'a ');

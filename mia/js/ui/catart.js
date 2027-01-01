@@ -3,8 +3,9 @@
 let uid = 0;
 const INK = '#4a3126';
 let current = 0;
-/** Chọn hình mèo dùng cho mọi màn (0, 5, 6, 7). */
-export const setCatForm = (form) => { current = form; };
+let breed = 'mimi';
+/** Chọn bé mèo và hình dùng cho mọi màn. */
+export const setCatForm = (form, kind = breed) => { current = form; breed = kind; };
 
 const BASE = { fur: ['#ffffff', '#fbf3e6', '#dcc7a8'], hair: ['#fff0a0', '#ffd23f', '#eaa800'], strand: '#c88a00', back: () => '', front: () => '' };
 
@@ -152,7 +153,8 @@ const PLAIN_LIPS = '#e0567a';
  * tone: happy | ok | hungry. wear: danh sách mã đồ đang đeo. Trả về chuỗi SVG.
  * look (khi đi diễn): cảm xúc, son môi, má hồng, phấn mắt, hình dán.
  */
-export function catSvg(tone = 'ok', wear = [], look = null, form = current) {
+export function catSvg(tone = 'ok', wear = [], look = null, form = current, kind = breed) {
+  if (kind === 'bong') return bongSvg(tone, wear, look, form);
   const n = ++uid;
   const F = FORM[form] || BASE;
   const stops = (list) => list.map((c, i) => `<stop offset="${i / (list.length - 1)}" stop-color="${c}"/>`).join('');
@@ -216,5 +218,104 @@ export function catSvg(tone = 'ok', wear = [], look = null, form = current) {
   ${wear.map((id) => (WEAR[id] ? `<g class="wear-${id}">${WEAR[id]()}</g>` : '')).join('')}
   ${tone === 'hungry' ? '<path d="M178 82 Q186 96 178 104 Q170 96 178 82 Z" fill="#74c0fc" stroke="#339af0" stroke-width="1.5"/>' : ''}
   ${tone === 'happy' ? '<g fill="#ffd43b" stroke="#f59f00" stroke-width="1"><path d="M10 50 l3.5 8 8 3.5 -8 3.5 -3.5 8 -3.5 -8 -8 -3.5 8 -3.5z"/><path d="M188 36 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/></g>' : ''}
+</svg>`;
+}
+
+// ---- Mèo Bông: mèo trắng xù, tai hồng, mắt to long lanh, hai tay chắp trước ngực, chân có đệm thịt. ----
+// Toạ độ mắt, miệng, đầu, cổ giữ gần giống mèo Mimi để đồ trong cửa hàng và hình dán vẫn khớp.
+const ROSE = '#a8254c';
+// Viền lông xù bằng chấm tròn, nhẹ hơn bộ lọc mờ nên điện thoại vẽ nhanh.
+const plush = (d, n, extra = '') => `<path d="${d}" fill="none" stroke="#ecd3de" stroke-width="5.5" stroke-linecap="round" stroke-dasharray=".1 4.2" ${extra}/><path d="${d}" fill="url(#f${n})" ${extra}/>`;
+const oval = (x, y, rx, ry) => `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${rx * 2} 0 a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
+const bigEye = (cx, n, glint = '') => `<ellipse cx="${cx}" cy="116" rx="15" ry="18" fill="url(#i${n})"/><ellipse cx="${cx + 6}" cy="108" rx="6" ry="7" fill="#fff"/><circle cx="${cx - 6}" cy="124" r="3.4" fill="#fff"/><circle cx="${cx + 3}" cy="129" r="1.5" fill="#fff"/>${glint}
+  <path d="M${cx - 15} 108 Q${cx - 10} 96 ${cx + 2} 97 Q${cx + 12} 98 ${cx + 16} 107" fill="none" stroke="#b81f45" stroke-width="3.6" stroke-linecap="round"/>`;
+const arcEye = (cx) => `<path d="M${cx - 15} 121 Q${cx} 100 ${cx + 15} 121" fill="none" stroke="#b81f45" stroke-width="5.5" stroke-linecap="round"/>`;
+const smile = `<path d="M100 134 L100 137 M88 137 Q94 143 100 138 Q106 143 112 137" fill="none" stroke="${ROSE}" stroke-width="2.6" stroke-linecap="round"/>`;
+const openMouth = (deep) => `<path d="M92 139 Q100 ${deep} 108 139 Q100 143 92 139Z" fill="#e8527a" stroke="${ROSE}" stroke-width="2.2" stroke-linejoin="round"/>${smile}`;
+const frown = `<path d="M92 146 Q100 136 108 146" fill="none" stroke="${ROSE}" stroke-width="3" stroke-linecap="round"/>`;
+const brows = (a, b) => `<path d="M56 ${a} L82 ${b} M144 ${a} L118 ${b}" fill="none" stroke="#b81f45" stroke-width="2.8" stroke-linecap="round"/>`;
+const openEyes = (n) => `${bigEye(70, n)}${bigEye(130, n)}`;
+const wetEyes = (n) => `${bigEye(70, n, '<circle cx="64" cy="112" r="3" fill="#cfeaff"/>')}${bigEye(130, n, '<circle cx="124" cy="112" r="3" fill="#cfeaff"/>')}`;
+
+const bongFace = (tone, mood, n) => {
+  if (mood === 'laugh') return arcEye(70) + arcEye(130) + openMouth(164);
+  if (mood === 'wink') return bigEye(70, n) + arcEye(130) + openMouth(157);
+  if (mood === 'surprised') return `${openEyes(n)}<ellipse cx="100" cy="145" rx="7" ry="9" fill="#c2425f" stroke="${ROSE}" stroke-width="2.4"/>`;
+  if (mood === 'sad') return openEyes(n) + brows(96, 90) + frown;
+  if (mood === 'cry') return wetEyes(n) + brows(96, 90) + frown + tear(58) + tear(142);
+  if (tone === 'hungry') return wetEyes(n) + brows(94, 90) + frown;
+  return openEyes(n) + openMouth(tone === 'happy' ? 164 : 153);
+};
+
+const bowArt = (x, y, c, line) => `<path d="M${x} ${y} L${x - 24} ${y - 15} V${y + 15}Z M${x} ${y} L${x + 24} ${y - 15} V${y + 15}Z" fill="${c}" stroke="${line}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x}" cy="${y}" r="7" fill="${c}" stroke="${line}" stroke-width="2.5"/>`;
+const blossom = (x, y, r, c) => `${petal(x, y, r, c)}<circle cx="${x}" cy="${y}" r="${r * 0.7}" fill="#ffe27a"/>`;
+const collar = (c, w = 9) => `<path d="M62 156 Q100 176 138 156" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const tiara = (c, gem) => `<path d="M68 48 L72 22 L86 36 L100 10 L114 36 L128 22 L132 48 Q100 36 68 48Z" fill="${c}" stroke="#e0a800" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="32" r="5" fill="${gem}"/>`;
+// Mỗi hình: phần phía sau lưng và phần mặc phía trước (head = đang đội mũ mua ở cửa hàng thì bỏ phần trên đầu).
+const BONG = {
+  2: { front: (head) => `${head ? '' : bowArt(146, 48, '#ff5fa2', '#c2185b')}${collar('#ff9ecb', 7)}${sparkle(6, 44, 9, '#ff86bb')}` },
+  3: { front: (head) => `${head ? '' : `<path d="M60 54 Q54 14 100 14 Q146 14 140 54 Q100 38 60 54Z" fill="#ff4d6d" stroke="#c9184a" stroke-width="3"/><path d="M100 16 q-16 -18 -26 -4 q12 2 18 10 q2 -14 8 -20 q6 6 8 20 q6 -8 18 -10 q-10 -14 -26 4z" fill="#2f9e44"/>${[[76, 34], [92, 28], [110, 30], [124, 38], [102, 42]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="3.2" fill="#fff3bf"/>`).join('')}`}${collar('#2f9e44')}` },
+  4: {
+    back: () => [38, 162].map((x) => `<ellipse cx="${x}" cy="150" rx="26" ry="36" fill="#e3fafc" opacity=".9" stroke="#66d9e8" stroke-width="2.5" transform="rotate(${x < 100 ? -40 : 40} ${x} 150)"/>`).join(''),
+    front: (head) => `${head ? '' : '<path d="M78 44 Q66 10 52 4 M122 44 Q134 10 148 4" fill="none" stroke="#3b2a1a" stroke-width="3" stroke-linecap="round"/><circle cx="52" cy="4" r="9" fill="#ffd43b" stroke="#3b2a1a" stroke-width="2.5"/><circle cx="148" cy="4" r="9" fill="#ffd43b" stroke="#3b2a1a" stroke-width="2.5"/>'}${collar('#ffd43b', 13)}<path d="M72 163 l6 7 M90 169 l4 8 M110 169 l-4 8 M128 163 l-6 7" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round"/>`,
+  },
+  5: { front: (head) => `${head ? '' : [[48, 58], [70, 42], [100, 36], [130, 42], [152, 58]].map(([x, y], i) => blossom(x, y, i % 2 ? 7 : 9, i % 2 ? '#fff0f6' : '#ff8fc3')).join('')}${blossom(72, 166, 5, '#ff8fc3')}${blossom(128, 166, 5, '#ff8fc3')}${sparkle(4, 40, 9, '#ff8fc3')}${sparkle(196, 150, 8, '#ff8fc3', 0.6)}` },
+  6: { front: (head) => `${head ? '' : '<path d="M62 46 Q62 10 100 10 Q138 10 138 46 Q100 34 62 46Z" fill="#fff" stroke="#1c7ed6" stroke-width="3"/><path d="M62 46 Q100 32 138 46" fill="none" stroke="#1c7ed6" stroke-width="8" stroke-linecap="round"/><circle cx="100" cy="24" r="7" fill="#1c7ed6"/>'}<path d="M54 154 L100 180 L146 154 L138 170 L100 188 L62 170Z" fill="#1c7ed6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>${bowArt(100, 178, '#f03e3e', '#c92a2a')}` },
+  7: {
+    back: () => [false, true].map((flip) => `<g transform="${flip ? 'translate(200 0) scale(-1 1)' : ''}"><g>${flap(40, 110, -9)}<path d="M44 108 C14 60 -20 52 -14 88 C-10 112 18 118 40 118Z" fill="#c5f6fa" stroke="#3bc9db" stroke-width="3" opacity=".92"/><path d="M42 122 C6 122 -10 148 8 162 C24 172 40 148 48 134Z" fill="#e5dbff" stroke="#9775fa" stroke-width="3" opacity=".92"/></g></g>`).join(''),
+    front: (head) => `${head ? '' : tiara('#e5dbff', '#da77f2')}${collar('#b197fc')}<path d="M168 184 L188 134" stroke="#c98a5b" stroke-width="4" stroke-linecap="round"/><path d="${starPath(189, 128, 13)}" fill="#ffd54f" stroke="#e0a800" stroke-width="2"/>${sparkle(6, 38, 10, '#b197fc')}${sparkle(198, 60, 8, '#66d9e8', 0.7)}`,
+  },
+  8: {
+    back: () => `${fin(-1)}${fin(1)}`,
+    front: (head) => `${head ? '' : '<path d="M146 62 C126 60 124 42 130 38 L137 45 L140 34 L146 43 L152 34 L155 45 L162 38 C168 42 166 60 146 62Z" fill="#ffc2d9" stroke="#d6336c" stroke-width="2.5" stroke-linejoin="round"/>'}${[64, 78, 92, 108, 122, 136].map((x, i) => `<circle cx="${x}" cy="${[160, 166, 169, 169, 166, 160][i]}" r="5.5" fill="#fff" stroke="#66d9e8" stroke-width="2"/>`).join('')}${bubble(2, 46, 9)}${bubble(16, 22, 5, 0.6)}${bubble(196, 34, 7, 1.1)}`,
+  },
+  9: {
+    back: () => '<path d="M52 120 C10 140 4 184 14 190 Q100 204 186 190 C196 184 190 140 148 120Z" fill="#ff6fa8" stroke="#c2255c" stroke-width="3"/><path d="M30 184 Q100 198 170 184" fill="none" stroke="#ffd43b" stroke-width="4" stroke-dasharray="2 10" stroke-linecap="round"/>',
+    front: (head) => `${head ? '' : tiara('#ffd54f', '#ff4f93')}${collar('#ffd43b', 7)}<path d="M100 164 l9 10 -9 13 -9 -13Z" fill="#74c0fc" stroke="#f0b429" stroke-width="2.5"/>${sparkle(6, 40, 11, '#ffd43b')}${sparkle(196, 50, 9, '#ff86bb', 0.5)}${sparkle(186, 10, 7, '#ffd43b', 1)}`,
+  },
+  10: {
+    back: () => `<circle cx="100" cy="100" r="92" fill="#fff3bf" opacity=".55"/>${angel(-1)}${angel(1)}`,
+    front: (head) => `${head ? '' : '<ellipse cx="100" cy="6" rx="42" ry="11" fill="none" stroke="#ffd43b" stroke-width="7"/>'}${['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc'].map((c, k) => `<circle cx="${68 + k * 13}" cy="${[161, 167, 170, 170, 167, 161][k]}" r="6" fill="${c}" stroke="#fff" stroke-width="1.5"/>`).join('')}${sparkle(2, 32, 12, '#ffd43b')}${sparkle(198, 44, 10, '#ff86bb', 0.4)}${sparkle(10, 158, 9, '#4dabf7', 0.8)}${sparkle(192, 164, 9, '#69db7c', 1.2)}`,
+  },
+};
+
+const pads = (x, side) => `<g fill="#f5859f"><ellipse cx="${x}" cy="178" rx="9" ry="7"/>${[[-12, -8], [-4, -13], [5, -13], [13, -8]].map(([dx, dy]) => `<ellipse cx="${x + dx * side}" cy="${178 + dy}" rx="3.4" ry="4"/>`).join('')}</g>`;
+
+function bongSvg(tone, wear, look, form) {
+  const n = ++uid;
+  const F = BONG[form] || {};
+  const lips = look && look.lips !== PLAIN_LIPS ? look.lips : '';
+  const shadow = look?.shadow ? [70, 130].map((x) => `<ellipse cx="${x}" cy="102" rx="20" ry="12" fill="${look.shadow}" opacity="${look.shadowOn}"/>`).join('') : '';
+  const blush = look?.blush ? [42, 158].map((x) => `<ellipse cx="${x}" cy="137" rx="21" ry="15" fill="${look.blush}" opacity="${look.blushOn}"/>`).join('') : '';
+  const stickers = (look?.stickers || []).map((s) => `<text x="${s.x}" y="${s.y}" font-size="24" text-anchor="middle" dominant-baseline="central">${s.icon}</text>`).join('');
+  const headwear = wear.some((id) => HEADWEAR.includes(id));
+  return `<svg viewBox="-10 -24 220 220" overflow="visible" style="overflow:visible" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true">
+  <defs>
+    <radialGradient id="f${n}" cx="40%" cy="28%" r="78%"><stop offset="0" stop-color="#fff"/><stop offset=".65" stop-color="#fffafb"/><stop offset=".87" stop-color="#f8e6ed"/><stop offset="1" stop-color="#dfbccd"/></radialGradient>
+    <linearGradient id="i${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a0a18"/><stop offset=".55" stop-color="#6d1535"/><stop offset="1" stop-color="#ff7a9c"/></linearGradient>
+    <radialGradient id="k${n}"><stop offset="0" stop-color="#ff7fa8" stop-opacity=".75"/><stop offset="1" stop-color="#ff7fa8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="s${n}"><stop offset="0" stop-color="#2d1b3a" stop-opacity=".35"/><stop offset="1" stop-color="#2d1b3a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="100" cy="188" rx="86" ry="9" fill="url(#s${n})"/>
+  ${F.back?.() || ''}
+  ${plush('M22 78 Q10 18 28 13 Q48 10 82 44Z', n)}${plush('M178 78 Q190 18 172 13 Q152 10 118 44Z', n)}
+  <path d="M30 60 Q22 26 33 23 Q46 22 67 44Z M170 60 Q178 26 167 23 Q154 22 133 44Z" fill="#ff9dbd"/>
+  ${plush(oval(100, 162, 46, 26), n)}
+  ${plush('M100 36 C151 36 182 64 183 99 C192 128 166 158 100 158 C34 158 8 128 17 99 C18 64 49 36 100 36Z', n)}
+  <ellipse cx="74" cy="62" rx="30" ry="11" fill="#fff" opacity=".9" transform="rotate(-16 74 62)"/>
+  ${plush(oval(38, 176, 29, 17), n, 'transform="rotate(12 38 176)"')}${plush(oval(162, 176, 29, 17), n, 'transform="rotate(-12 162 176)"')}
+  ${pads(34, 1)}${pads(166, -1)}
+  ${plush(oval(85, 164, 17, 13), n, 'transform="rotate(-24 85 164)"')}${plush(oval(115, 164, 17, 13), n, 'transform="rotate(24 115 164)"')}
+  <circle cx="42" cy="137" r="20" fill="url(#k${n})"/><circle cx="158" cy="137" r="20" fill="url(#k${n})"/>
+  <path d="M33 140 l5 -9 M41 142 l5 -9 M154 133 l5 9 M162 131 l5 9" stroke="#f26d92" stroke-width="2.6" stroke-linecap="round"/>
+  ${blush}${shadow}
+  <path d="M95 129 Q100 125 105 129 Q103 133 100 133 Q97 133 95 129Z" fill="#f2779a"/>
+  ${bongFace(tone, look?.mood, n)}
+  ${lips ? `<path d="M88 139 Q94 134 100 138 Q106 134 112 139 Q100 156 88 139Z" fill="${lips}" opacity=".85"/>` : ''}
+  ${stickers}
+  ${F.front?.(headwear) || ''}
+  ${wear.map((id) => (WEAR[id] ? `<g class="wear-${id}">${WEAR[id]()}</g>` : '')).join('')}
+  ${tone === 'hungry' ? '<path d="M182 76 Q190 90 182 98 Q174 90 182 76 Z" fill="#74c0fc" stroke="#339af0" stroke-width="1.5"/>' : ''}
+  ${tone === 'happy' ? `${sparkle(4, 96, 9, '#ffd43b')}${sparkle(196, 110, 8, '#ff86bb', 0.8)}` : ''}
 </svg>`;
 }

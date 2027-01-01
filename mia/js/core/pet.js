@@ -309,14 +309,56 @@ export const FORMS = [
   { form: 10, lv: 10, name: 'Mèo Phượng Hoàng' },
 ];
 
+/** Mèo Bông (theo bé mèo bông của Mia): mỗi cấp từ 1 đến 10 một bộ trang phục riêng. */
+export const BONG_FORMS = ['Bông Bé Xíu', 'Bông Nơ Hồng', 'Bông Dâu Tây', 'Bông Ong Vàng', 'Bông Hoa Đào', 'Bông Thủy Thủ', 'Bông Tiên Nữ', 'Bông Tiên Cá', 'Bông Công Chúa', 'Bông Thiên Thần']
+  .map((name, i) => ({ form: i ? i + 1 : 0, lv: i + 1, name }));
+
+// Hai bé mèo: cá, đồ đã mua, phòng và bạn thú dùng chung; còn tên, cấp, bụng, sạch, yêu thương, đồ đang mặc thì riêng.
+export const CATS = [{ id: 'mimi', name: 'Mimi' }, { id: 'bong', name: 'Bông' }];
+const OWN = ['name', 'fed', 'form', 'food', 'foodAt', 'clean', 'cleanAt', 'love', 'loveAt', 'wear'];
+export const catKind = (state) => (state.pet?.kind === 'bong' ? 'bong' : 'mimi');
+export const formsOf = (state) => (catKind(state) === 'bong' ? BONG_FORMS : FORMS);
+
+/** Đổi sang chăm bé mèo kia. Mèo đang chăm được cất nguyên vẹn. */
+export function switchCat(state, kind, now = Date.now()) {
+  const p = ensurePet(state, now);
+  const cat = CATS.find((c) => c.id === kind);
+  if (!cat || kind === catKind(state)) return false;
+  const keep = Object.fromEntries(OWN.filter((k) => p[k] !== undefined).map((k) => [k, p[k]]));
+  const coming = p.other || { name: cat.name, fed: 0, food: 55, foodAt: now, clean: 70, cleanAt: now, love: 30, loveAt: now, wear: {} };
+  OWN.forEach((k) => delete p[k]);
+  Object.assign(p, coming);
+  p.other = keep;
+  p.kind = kind;
+  return true;
+}
+
+/** Tên, cấp, hình và đồ đang mặc của một bé mèo, dù đang chăm hay đang cất. */
+export function catInfo(state, kind) {
+  const p = ensurePet(state);
+  const data = kind === catKind(state) ? p : p.other || { name: CATS.find((c) => c.id === kind).name, fed: 0, wear: {} };
+  const lv = Math.floor((data.fed || 0) / FED_PER_LEVEL) + 1;
+  const open = (kind === 'bong' ? BONG_FORMS : FORMS).filter((f) => lv >= f.lv);
+  const form = (open.find((f) => f.form === data.form) || open[open.length - 1]).form;
+  return { name: data.name, lv, form, wear: Object.values(data.wear || {}) };
+}
+
+/** Bé gái lớn lên theo mèo cấp cao nhất, để đổi sang mèo mới không bị mất tóc và váy đã mở. */
+export function girlForm(state) {
+  const lv = Math.max(...CATS.map((c) => catInfo(state, c.id).lv));
+  const open = FORMS.filter((f) => lv >= f.lv);
+  const mimi = catKind(state) === 'mimi' ? state.pet : state.pet.other;
+  return (open.find((f) => f.form === mimi?.form) || open[open.length - 1]).form;
+}
+
 /** Hình đang dùng: bé đã chọn thì theo bé, chưa thì hình mới nhất đã mở. */
 export function catForm(state) {
-  const open = FORMS.filter((f) => level(state) >= f.lv);
+  const open = formsOf(state).filter((f) => level(state) >= f.lv);
   return open.find((f) => f.form === state.pet?.form) || open[open.length - 1];
 }
 
 export function chooseForm(state, form) {
-  const found = FORMS.find((f) => f.form === form);
+  const found = formsOf(state).find((f) => f.form === form);
   if (!found || level(state) < found.lv) return false;
   ensurePet(state).form = form;
   return true;
@@ -340,7 +382,7 @@ export function feed(state, foodId = 'fish', now = Date.now()) {
   pet.foodAt = now;
   pet.fed += 1;
   // Vừa mở hình mới thì mặc định hiện hình mới.
-  if (FORMS.some((f) => f.lv > 1 && pet.fed === (f.lv - 1) * FED_PER_LEVEL)) delete pet.form;
+  if (formsOf(state).some((f) => f.lv > 1 && pet.fed === (f.lv - 1) * FED_PER_LEVEL)) delete pet.form;
   if (food.love) addLove(state, food.love, now);
   const daily = ensureDaily(state, now);
   daily.feeds += 1;

@@ -231,3 +231,25 @@ test('bắt chuột: 3 lượt mỗi ngày, 8 điểm được 1 cá, tối đa 
   assert.equal(P.finishHunt(s, 99, T(22)), 5);
   assert.equal(P.huntLeft(s, T(23)), 3);
 });
+
+test('hai bé mèo: cấp, tên, đồ đang mặc riêng; cá và đồ đã mua dùng chung', () => {
+  const s = { pet: { name: 'Mimi', fish: 40, fed: 12, wear: { head: 'bow' }, owned: ['bow'], tv: 2, sv: 2 } };
+  assert.ok(P.switchCat(s, 'bong'));
+  assert.equal(s.pet.name, 'Bông');
+  assert.equal(P.level(s), 1);
+  assert.deepEqual(s.pet.wear, {});
+  assert.equal(s.pet.fish, 40);
+  assert.deepEqual(s.pet.owned, ['bow']);
+  assert.equal(P.girlForm(s), 0);
+  for (let i = 0; i < P.FED_PER_LEVEL * 9; i++) { s.pet.food = 0; s.pet.fish = 5; P.feed(s, 'fish'); }
+  assert.equal(P.level(s), 10);
+  assert.equal(P.catForm(s).form, 10);
+  assert.ok(P.chooseForm(s, 2));
+  assert.ok(P.switchCat(s, 'mimi'));
+  assert.equal(s.pet.name, 'Mimi');
+  assert.equal(s.pet.fed, 12);
+  assert.deepEqual(s.pet.wear, { head: 'bow' });
+  assert.equal(P.catInfo(s, 'bong').lv, 10);
+  assert.equal(P.catInfo(s, 'bong').form, 2);
+  assert.ok(!P.switchCat(s, 'mimi'));
+});

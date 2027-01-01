@@ -415,13 +415,23 @@ function dress(b, name) {
   if (name === 'police uniform') { top('#4c6ef5'); b.lathe([[0, 18, '#1f2a5c'], [-20, 20, '#1f2a5c']]); belt('#111a40'); b.ball([-7, 10, 15], [4, 4.5, 2], '#ffd43b', { gloss: 1, seg: 8 }); }
   if (name === 'galaxy dress') { top('#1c1650'); skirt('#1c1650', -102, 56, { wave: 0.07 }); belt('#b197fc'); const far = SPRINKLES.map(([a, y]) => [a, y * 1.7]); onDress(b, far, '#74c0fc', 3, (y) => 24 - y * 0.32); onDress(b, far.map(([a, y]) => [a + 1.6, y * 0.6]), '#ffe27a', 2.2, (y) => 24 - y * 0.32); }
   if (name === 'wedding dress') { top('#ffffff'); skirt('#ffffff', -108, 64, { wave: 0.1 }); b.lathe([[0, 19, '#fff0f6'], [-45, 42, '#fff0f6']], { wave: 0.14 }); belt('#ffc9de'); onDress(b, SPRINKLES.map(([a, y]) => [a, y * 1.7]), '#ffd6e7', 3, (y) => 25 - y * 0.38); }
+  if (name === 'cherry dress') { top('#fff5f5'); skirt('#fff5f5', -58, 44); belt('#e03131'); onDress(b, SPRINKLES, '#e03131', 4.2); }
+  if (name === 'raincoat') { top('#ffd43b'); skirt('#ffd43b', -56, 34); belt('#f08c00'); for (const y of [14, 2, -18, -34]) b.ball([0, y, y > 0 ? 15 : 23], [2.4, 2.4, 2], '#f08c00', { seg: 8 }); }
+  if (name === 'winter coat') { top('#c92a2a'); skirt('#c92a2a', -44, 31); b.lathe([[-40, 30, '#ffffff'], [-50, 33, '#ffffff']]); b.lathe([[24, 10, '#ffffff'], [17, 16, '#ffffff']]); for (const y of [8, -6, -22]) b.ball([0, y, y > 0 ? 16 : 20], [3, 3, 2.4], '#ffffff', { seg: 8 }); }
+  if (name === 'hoodie') { top('#845ef7'); b.lathe([[0, 18, '#845ef7'], [-20, 21, '#845ef7']]); b.ball([0, 20, -12], [16, 11, 9], '#7048e8'); b.ball([0, -8, 17], [11, 7, 3], '#b197fc'); for (const s of [-1, 1]) b.tube([s * 5, 18, 14], [s * 5, 4, 18], 0.9, 0.9, '#ffffff'); }
+  if (name === 'tennis outfit') { top('#ffffff'); skirt('#37b24d', -30, 35, { wave: 0.14 }); belt('#ffffff'); b.tube([-12, 14, 14], [12, 14, 14], 1.6, 1.6, '#37b24d'); }
+  if (name === 'hula skirt') { top('#ff6fa8', 6); b.lathe([[6, 16, SKIN], [-6, 17, SKIN]]); belt('#f59f00'); for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; b.tube([Math.sin(a) * 18, -2, Math.cos(a) * 13], [Math.sin(a) * 34, -52, Math.cos(a) * 26], 2.6, 1.8, i % 2 ? '#82c91e' : '#5c940d', { seg: 6 }); } for (let i = -3; i <= 3; i++) b.ball([i * 5, 20 - Math.abs(i) * -1 - 6, 14], [3, 3, 3], i % 2 ? '#ffd43b' : '#ff6fa8', { seg: 8 }); }
+  if (name === 'astronaut suit') { top('#f1f3f5'); b.lathe([[0, 19, '#f1f3f5'], [-22, 21, '#f1f3f5']]); belt('#adb5bd'); b.ball([0, 6, 16], [9, 6.5, 3], '#4dabf7', { gloss: 0.9 }); for (const [x, c] of [[-4, '#ff6b6b'], [4, '#ffd43b']]) b.ball([x, -10, 20], [2.6, 2.6, 2], c, { seg: 8 }); b.lathe([[27, 11, '#adb5bd'], [21, 13, '#adb5bd']], { gloss: 0.8 }); }
+  if (name === 'pilot uniform') { top('#1c3d7a'); b.lathe([[0, 18, '#1c3d7a'], [-20, 20, '#1c3d7a']]); belt('#14284f'); b.tube([0, 20, 13], [0, 6, 16], 1.8, 2.8, '#ffffff'); for (const s of [-1, 1]) { b.tube([s * 5, 9, 16], [s * 13, 11, 14], 1.4, 1.4, '#ffd43b', { gloss: 0.9 }); b.ball([s * 17, 17, 2], [7, 2.6, 7], '#ffd43b', { gloss: 0.9 }); } }
+  if (name === 'butterfly dress') { top('#15aabf'); skirt('#15aabf', -84, 52, { wave: 0.07 }); belt('#ffd8f0'); for (const [y, z] of [[-34, 30], [11, 16]]) for (const s of [-1, 1]) { b.ball([s * 7, y + 4, z], [7, 6, 2], '#ffd8f0', { roll: s * 0.5, gloss: 0.7 }); b.ball([s * 5, y - 5, z], [4.5, 4.5, 2], '#f783ac', { gloss: 0.7 }); } }
+  if (name === 'ice cream dress') { top('#ff8fc3'); b.lathe([[2, 17.5, '#ff8fc3'], [-18, 28, '#ff8fc3']], { wave: 0.06 }); b.lathe([[-16, 25, '#fff3bf'], [-40, 38, '#fff3bf']], { wave: 0.08 }); b.lathe([[-38, 35, '#96f2d7'], [-66, 49, '#96f2d7']], { wave: 0.1 }); belt('#ffffff'); onDress(b, SPRINKLES, '#ffffff', 2.4); }
 }
 
 function leg(b, s, names) {
   const x = s * 10;
   b.tube([s * 9, -18, 0], [x, -112, 0], 7, 4.6, SKIN);
   if (names.dress === 'ao dai') b.tube([s * 9, -18, 0], [x, -108, 0], 8.6, 8, '#fdfdff', { gloss: 0.3 });
-  const pants = { pajamas: '#a5d8ff', 'police uniform': '#1f2a5c' }[names.dress];
+  const pants = { pajamas: '#a5d8ff', 'police uniform': '#1f2a5c', hoodie: '#364fc7', 'astronaut suit': '#f1f3f5', 'pilot uniform': '#14284f', 'winter coat': '#343a40' }[names.dress];
   if (pants) b.tube([s * 9, -18, 0], [x, -106, 0], 8.8, 7.6, pants);
   const shoe = (color, ry = 5.5) => b.ball([x + s, -114, 4], [8.5, ry, 12], color, { gloss: 0.6 });
   if (names.shoes === 'pink shoes') { shoe('#ff4f93'); b.ball([x + s, -109, 13], [3, 2, 2], '#ffffff', { seg: 8 }); }

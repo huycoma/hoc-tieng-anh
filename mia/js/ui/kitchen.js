@@ -37,7 +37,7 @@ export function kitchenView(ctx, back) {
     h('header', { class: 'bar' }, h('button', { class: 'btn soft', type: 'button', onclick: leave }, '✕ Thoát'), h('strong', {}, title), h('span', {})),
     ...body);
 
-  const menu = () => frame('👩‍🍳 Bếp của Mimi',
+  const menu = () => frame(`👩‍🍳 Bếp của ${ctx.store.state.pet?.name || 'Mimi'}`,
     h('div', { class: 'shops' }, SHOPS.map((shop) => h('button', { class: 'card shop', type: 'button', onclick: () => cook(shop) },
       h('span', { 'aria-hidden': 'true' }, shop.icon), h('b', {}, shop.name)))));
 
